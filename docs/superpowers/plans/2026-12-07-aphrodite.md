@@ -37,8 +37,9 @@ sunucusu (yalnızca standart kütüphane).
 
 ## Riskli noktalar (testlerle sabitlenir)
 
-1. **Tıklama geçirme yanlış giderse** kullanıcı masaüstünü kullanamaz → pencere şekli kedinin o anki karesiyle
-   güncellenir; şekil boşsa (kare boş) pencere hiç tıklama almaz. Test: `test_mask_from_frame_empty_frame_is_empty`.
+1. **Tıklama geçirme yanlış giderse** kullanıcı masaüstünü kullanamaz → pencere **kedi boyunda** (ekran boyunda
+   değil; GNOME 42 sorunu, tasarım belgesi 7. madde), odak almaz, tıklama şekli `xshape.set_input_region` ile
+   kedinin o anki karesinden ayarlanır; şekil boşsa (kare boş) pencere hiç tıklama almaz. Test: `test_mask_from_frame_empty_frame_is_empty`.
 2. **Eksik ya da bozuk kare dosyası** → uygulama çökmez, o animasyonu atlar ve günlüğe yazar; en az `sit_idle`
    yoksa yer tutucuya düşer. Test: `test_load_library_skips_broken_sheet`.
 3. **Geçiş yolu olmayan iki durum** → beyin asla ani atlama yapmaz; graf bağlı olmalı. Test:
@@ -98,8 +99,8 @@ oturumda (Opus) yapılır.
       (venv: projeye özel Python kutusu; libxcb-cursor0: Qt'nin XWayland'de açılması için gereken küçük kütüphane).
 - [ ] `python3 -m venv .venv` ve `.venv/bin/pip install -r app/requirements-dev.txt`
       (`requirements.txt`: `PySide6-Essentials==6.8.*`; `-dev`: `-r requirements.txt` + `pytest`).
-- [ ] **Pencere denemesi** `tools/smoke_window.py`: ekran boyunda şeffaf, çerçevesiz, her zaman üstte, görev
-      çubuğunda görünmeyen pencere; ortada 112×112 renkli bir kare; `setMask` ile yalnızca kare tıklanır.
+- [x] **Pencere denemesi** `tools/smoke_window.py`: 112×112 şeffaf, çerçevesiz, her zaman üstte, odak almayan,
+      görev çubuğunda görünmeyen pencere; tıklama şekli `app/aphrodite/xshape.py` ile (ShapeInput).
       Çalıştır: `QT_QPA_PLATFORM=xcb .venv/bin/python tools/smoke_window.py`.
       Beklenen: kare görünür, karenin dışına tıklayınca alttaki pencere tıklanır, kareyi tıklayınca konsola
       "tık" yazar, Esc ile kapanır. Kullanıcıyla birlikte denenir.
@@ -263,11 +264,15 @@ zinciri parçaları (`loaf_stretch` yatarken gerinme, `sit_yawn`); `stand_stretc
     karede kalır (beyin hemen yenisini verir).
 - `world.py`:
   - `class World(floor_y: int, left: int, right: int)`, `clamp_x(x: int, frame_w: int) -> int`,
-    `from_screen(screen: QScreen) -> World` (sol = `availableGeometry().left()`, zemin = `geometry().bottom()+1`).
+    `from_screen(screen: QScreen) -> World` (sol = `availableGeometry().left()`, zemin = `geometry().bottom()+1`;
+    ölçüm: sol = 52, zemin = 1080; 112 px pencere y=968'e GNOME tarafından itilmeden konuyor).
 - `window.py`:
-  - `class CatWindow(QWidget)`: bayraklar `FramelessWindowHint | WindowStaysOnTopHint | Tool`,
-    `WA_TranslucentBackground`, `WA_ShowWithoutActivating`; ekran boyunda. `show_frame(frame, x, facing_left)`:
-    yalnızca kedinin eski + yeni dikdörtgenini yeniden çizer, maskeyi `setMask(mask.translated(...))` ile günceller.
+  - `class CatWindow(QWidget)`: **kare boyunda (112×112)** pencere; bayraklar `FramelessWindowHint |
+    WindowStaysOnTopHint | Tool | WindowDoesNotAcceptFocus`, öznitelikler `WA_TranslucentBackground`,
+    `WA_ShowWithoutActivating`, `WA_X11DoNotAcceptFocus`, `NoFocus` (çalışan örnek: `tools/smoke_window.py`).
+    `show_frame(frame, x, facing_left)`: pencereyi `move(x - ax, floor_y - 1 - ay)` ile taşır (zemin noktası zemine
+    oturur), kareyi çizer, maske değiştiyse `setMask(mask)` **ve** `xshape.set_input_region(winId, mask)` çağırır
+    (maske, kare için önbelleklenir).
     Sinyaller: `clicked`, `drag_started`, `dragged(QPoint)`, `dropped(QPoint)`.
 
 - [ ] Testler önce (kırmızı), sonra kod (yeşil):
@@ -350,7 +355,7 @@ Adım 4 ve 6 bitmiş olmalı.
 - [ ] Gerçek karelerle çalıştır: `./run.sh`. Kullanıcı en az bir gün kullanır; geri bildirimler (süreler, ihtiyaç
       oranları) `needs.py`/`brain.py` sabitlerinde ayarlanır.
 - [ ] `denetci`: 5 dk boşta `pidstat`/`ps` ile ortalama CPU < %2 ve bellek ölçümü raporlar. Aşarsa yönetici düzeltir
-      (yalnızca kare değişince çiz, yalnızca kirli dikdörtgeni boya).
+      (yalnızca kare değişince çiz, maskeyi yalnızca değişince güncelle).
 - [ ] Commit: `feat: v1 — Afrodit masaüstünde`.
 
 **Bitti ölçüsü:** kullanıcı "canlı ve Afrodit" diyor; CPU hedefi tutuyor; tüm `pytest` yeşil.

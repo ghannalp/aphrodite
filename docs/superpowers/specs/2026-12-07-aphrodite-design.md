@@ -141,8 +141,9 @@ Yandan (sağa bakan çizilir, sola ayna):
 - **İzleme:** ilgi isteği yüksekken önden oturup kullanıcıya bakar.
 
 ### 6.4 Masaüstü uygulaması (`app/`, Python 3.10 + PySide6)
-- Ekran boyunda şeffaf, çerçevesiz, her zaman üstte, görev çubuğunda görünmeyen pencere; giriş bölgesi yalnızca
-  kedinin şekli (ve kapların).
+- **Kedi boyunda (112×112)** şeffaf, çerçevesiz, her zaman üstte, görev çubuğunda görünmeyen, **odak almayan**
+  pencere; kedi hareket ettikçe pencere taşınır. Tıklama bölgesi yalnızca kedinin şekli. Kapların her biri de
+  kendi küçük penceresinde. (Ekran boyunda pencere denendi ve elendi, bkz. 7. madde.)
 - Kedi ekranın **alt kenarında** yaşar (yatay hareket). Zıplama dikey hareket ekler ama zemine döner.
 - **Mama ve su kabı:** sağ alt köşede küçük piksel kaplar (Claude önerisi; kullanıcı sürükleyerek yerini değiştirebilir,
   yer hatırlanır). Kaplar zamanla boşalır, tıklayınca dolar (Claude önerisi).
@@ -170,7 +171,11 @@ Yandan (sağa bakan çizilir, sola ayna):
    olmaz, çünkü indirme son adımdır). Elle düzeltme yok.
 6. **Uygulama stüdyodan bağımsız:** Önce kare dizisi + JSON biçimi tanımlanır; uygulama geçici yer tutucu karelerle
    geliştirilebilir.
-7. **Tıklama alanı:** Pencerenin giriş bölgesi (XShape) kedinin o anki karesinin şekline göre güncellenir.
+7. **Tıklama alanı:** Pencerenin tıklama bölgesi (X Shape **input** şekli, `app/aphrodite/xshape.py`) kedinin o anki
+   karesinin şekline göre güncellenir; Qt'nin `setMask`'i tek başına yetmez (yalnızca görünüm şeklini ayarlar).
+   2026-12-07 denemesi: ekran boyunda pencerede, kedinin üstüne bir kez tıklanınca GNOME 42 tıklamaları bir daha
+   alttaki pencerelere vermiyordu → pencere kedi boyunda yapıldı ve sorun kalmadı. Pencere odak da almaz
+   (`WindowDoesNotAcceptFocus`), yoksa klavye kediye gider.
    Zemin ekranın alt kenarıdır; sol kenar sınırı dock'un sağıdır (dock genişliği ekrandan okunur).
 8. **Takip paneli:** `/takip` kullanıcının mevcut aracıdır; `CLAUDE.md` yol haritası `[ ]` / `[~]` / `[x]` biçiminde tutulur.
 9. **Testler:** Davranış beyni (ihtiyaçlar, geçiş kuralları) için otomatik testler (pytest); işlemci kullanımı elle ölçülür.

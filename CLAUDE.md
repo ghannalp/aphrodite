@@ -80,7 +80,7 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
 Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 
 - [x] **Planlama:** beyin fırtınası, tasarım belgesi, uygulama planı (2026-12-07)
-- [~] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
+- [x] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
 - [x] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
 - [ ] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
 - [ ] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
@@ -103,5 +103,6 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 
 - 2026-12-07: Tasarım belgesi kullanıcı tarafından onaylandı; tüm adımların uygulama planı yazıldı. Sıradaki: plan onayı, sonra Adım 0.
-- 2026-12-07: Adım 0 neredeyse bitti — Git, alt ajanlar, `.venv` (PySide6 6.8.3, pytest), pencere denemesi açıldı, kare tıklanıyor ve sürükleniyor; **kare dışı tıklamanın geçmesi henüz denenmedi** (kullanılabilir alan x=52'den başlıyor). Sıradaki: Adım 1.
-- 2026-12-07: Adım 1 bitti — `docs/sprite-format.md` (sözleşme v1, 20 animasyon adı), `tools/make_placeholders.py` ile yer tutucu kareler `app/assets/`'te, `tests/test_placeholders.py` yeşil. Sıradaki: Adım 0'ın kalan kontrolü (kare dışı tıklama), sonra iki paralel oturum: "Stüdyo" (Adım 2–4, Opus) ve "Uygulama" (Adım 5–6, Sonnet).
+- 2026-12-07: Adım 0 — Git, alt ajanlar, `.venv` (PySide6 6.8.3, pytest). Kullanılabilir alan x=52'den başlıyor.
+- 2026-12-07: Adım 1 bitti — `docs/sprite-format.md` (sözleşme v1, 20 animasyon adı), `tools/make_placeholders.py` ile yer tutucu kareler `app/assets/`'te, `tests/test_placeholders.py` yeşil. Sıradaki: iki paralel oturum: "Stüdyo" (Adım 2–4, Opus) ve "Uygulama" (Adım 5–6, Sonnet).
+- 2026-12-07: Adım 0 bitti — pencere denemesi kullanıcının ekranında geçti. Bulgu: ekran boyunda pencerede kediye bir kez tıklanınca GNOME 42 tıklamaları alttaki pencerelere vermiyordu → **pencere kedi boyunda (112×112), kediyle birlikte taşınır**, odak almaz, tıklama şekli `app/aphrodite/xshape.py` (ShapeInput) ile. Tasarım belgesi 6.4/7.7 ve plan Adım 5 güncellendi. Sıradaki: "Stüdyo" (Adım 2–4) ve "Uygulama" (Adım 5–6) oturumları.
