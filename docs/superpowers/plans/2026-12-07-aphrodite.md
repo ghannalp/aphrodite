@@ -28,6 +28,10 @@ sunucusu (yalnızca standart kütüphane).
 - Piksel kuralları: sınırlı palet, koyu dış çizgi, **yarı saydamlık yok** (alfa yalnızca 0 veya 255).
 - Kare hızı: 12–15 fps civarı; uygulamanın çizim zamanlayıcısı yalnızca kare değişince yeniden çizer.
 - Boşta işlemci kullanımı **< %2**.
+- **Sakin varsayılan:** simülasyonda zamanın **≥ %85**'i `sleep`/`loaf`/`sit` (ve geçişleri hariç boşta döngüleri);
+  yürüme toplamı ≤ %10; hareketli anlar (Adım 11–12: koşma, zıplama, imleçle oyun) ortalama **saatte ≤ 1**.
+- **Çevrimdışı:** uygulama ağ kullanmaz; `app/aphrodite/` içinde `socket`, `urllib`, `http`, `requests`, `ssl`
+  içe aktarılmaz (test: `test_no_network_imports`). Stüdyo yalnızca `127.0.0.1`'e bağlanır.
 - Kedi hiçbir durumda donmaz: her durumda en az bir hareket (nefes, kuyruk ucu, kulak, göz kırpma) sürer.
 - Durumlar arası ani atlama yok: geçiş animasyonu araya girer.
 - Gizlilik: `kaynak-fotograflar/` ve `.superpowers/` Git'e **girmez**.
@@ -312,7 +316,7 @@ zinciri parçaları (`loaf_stretch` yatarken gerinme, `sit_yawn`); `stand_stretc
   - Seçim: her hedef durum için puan = ihtiyaç uyumu × kişilik ağırlığı × rastgele (0.7–1.3). Hedefe
     `states.path` ile gidilir. Süreler: uyku 4–20 dk, loaf 1–6 dk, oturma 30 sn–4 dk, yürüme 3–15 sn.
   - Uyanma zinciri sabit sıra: `sleep_to_loaf → loaf_stretch → (loaf_lick %50) → loaf_to_sit → sit_yawn → …`.
-  - Kişilik: çoğu zaman uyuşuk; "enerji patlaması" küçük olasılıkla (Adım 11'de koşma/zıplama bağlanır).
+  - Kişilik: **sakin varsayılan** (Genel kısıtlar); "enerji patlaması" nadir (Adım 11'de koşma/zıplama bağlanır).
   - `user_idle(seconds: float)` — 10 dk'dan uzun boşta → hedef uyku; `user_returned()` → yavaş uyanma zinciri.
 - `idle.py`: `class IdleWatcher(QObject)` — QtDBus ile `org.gnome.Mutter.IdleMonitor`
   (`/org/gnome/Mutter/IdleMonitor/Core`, `GetIdletime`), 5 sn'de bir sorar; `idle_changed(float)` sinyali.
@@ -328,6 +332,8 @@ zinciri parçaları (`loaf_stretch` yatarken gerinme, `sit_yawn`); `stand_stretc
   - `test_wake_chain_order` — uykudan çıkışta sıra yukarıdaki gibi.
   - `test_user_idle_leads_to_sleep_within_two_actions`.
   - `test_sleep_duration_in_range` — tohumlu rng ile süre 240–1200 sn.
+  - `test_calm_time_budget` — tohumlu rng, 8 saatlik simülasyon: sakin durumlarda geçen süre ≥ %85, yürüme ≤ %10.
+  - `test_no_network_imports` — `app/aphrodite/*.py` kaynaklarında yasaklı ağ modülleri içe aktarılmıyor.
 - [ ] `python -m aphrodite --demo` beyinle çalışır (yer tutucu karelerle); 10 dk izlenir, ani atlama yok.
 - [ ] Commit: `feat(app): davranış beyni ve boşta kalma izleyicisi`.
 
@@ -399,7 +405,8 @@ Adım 4 ve 6 bitmiş olmalı.
 
 - Çizim: `run`, `jump` (yerinde aşağı-yukarı), `side_sleep` (yan yatma), uykuda `sleep_twitch` (kulak/pati
   seğirmesi), `face_wash`, `sit_tail_swish`.
-- Kod: "enerji patlaması" (küçük olasılık, ardından uzun dinlenme), koşma hızı yürümenin ~2,5 katı.
+- Kod: "enerji patlaması" (nadir: ortalama saatte ≤ 1, ardından uzun dinlenme), koşma hızı yürümenin ~2,5 katı.
+  `test_calm_time_budget` yeni durumlarla yeniden yeşil olmalı.
 - Testler: `test_burst_is_rare_and_followed_by_rest` (tohumlu simülasyon, oran aralığı), grafa eklenen her durum için
   `test_every_state_reachable_from_every_state` yeniden yeşil.
 

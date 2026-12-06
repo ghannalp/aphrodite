@@ -40,6 +40,12 @@ Kural: Reels'te görülen benzer projeye bakılmaz, ondan kopyalanmaz. Benzer bi
   (kullanıcıya dönüp oturur ve izler; 2D ama derinlik hissi veren bir poz).
 - Tıklamalar kedinin arkasındaki pencerelere geçer; yalnızca kedinin kendi gövdesi tıklanabilir.
 - Hafif: boşta işlemci kullanımı %2'nin altında.
+- **Sakin varsayılan (kullanıcı kararı, 2026-12-07):** Uygulama kullanıcı çalışırken hep açık durur, dikkat
+  dağıtmamalı. Zamanın büyük kısmı (≥ %85) uyku, loaf ve oturma gibi sakin durumlarda geçer; canlılık küçük ve
+  yumuşak hareketlerle verilir (nefes, yavaş göz kırpma, kuyruk ucu). Yürüme kısa ve seyrek; koşma/zıplama/oyun
+  gibi hareketli anlar **nadir** (ortalama saatte en fazla bir kez) ve kısa sürer, ardından uzun dinlenme gelir.
+- **Bağımsız çalışma (kullanıcı kararı, 2026-12-07):** Uygulama **internete ve yapay zekâya bağlı değildir**;
+  tüm davranış yerel kuralla çalışır, ağ bağlantısı açmaz, dışarıya veri göndermez.
 
 **Hedef olmayanlar (ilk sürümde yok)**
 - Pencerelerin üstünde yürümek (Wayland pencere konumlarını vermiyor).
@@ -133,7 +139,8 @@ Yandan (sağa bakan çizilir, sola ayna):
   oturma → kalkma). Bir durumdan diğerine geçerken gerekirse geçiş animasyonu araya girer; ani atlama yoktur.
 - **Seçim:** ihtiyaçlar + ruh hâli + rastgelelik (ağırlıklı). Süreler uzun ve değişken (uyku dakikalarca sürer).
 - **Mikro hareketler:** her durumda nefes; rastgele aralıklarla göz kırpma, kulak, kuyruk ucu.
-- **Kişilik ayarları** (sabit, koda gömülü): çoğu zaman uyuşuk, ara sıra enerji patlaması (koşma, zıplama).
+- **Kişilik ayarları** (sabit, koda gömülü): **sakin varsayılan** (bkz. 3. bölüm): çoğu zaman uyuşuk; enerji
+  patlaması (koşma, zıplama, oyun) nadir ve kısa.
 - **Kullanıcıyla birlikte uyuma:** bilgisayar uzun süre boşta kalınca (IdleMonitor) Afrodit de uykuya gider;
   kullanıcı geri dönünce yavaşça uyanır.
 - **İmleç:** yalnızca kedi uyumuyor/yemiyor/izlemiyor ve "oyun isteği" yüksekken, imleç yakındaysa bazen oynar,

@@ -35,6 +35,9 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
   "Kim neyi yapar" tablosunda yazar. Alt ajanlar: `kesifci` (Haiku), `uygulayici` (Sonnet), `denetci` (Haiku).
 - Çizim (stüdyo) alt ajana verilmez: uzun soluklu ayrı **"Stüdyo"** oturumunda (Opus) yapılır.
 - Alt ajan / oturum sonucu yönetici tarafından doğrulanmadan "bitti" denmez.
+- **İletişim yönetici üzerinden (kullanıcı kararı, 2026-12-07):** Kullanıcı diğer oturumlarla konuşmaz.
+  Oturumlar raporu yöneticiye verir; kullanıcının görmesi/onaylaması gereken şeyi (çizim, deneme) yönetici
+  ona getirir (resim gönderir), cevabını oturuma iletir.
 - Takip paneli (`/takip`) ilerlemeyi aşağıdaki Yol Haritası'ndaki `[ ]` / `[~]` / `[x]` işaretlerinden okur —
   bu biçimi bozma.
 
@@ -72,6 +75,8 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
 | Testler | `pytest` (uygulama), `node --test studio/test` (stüdyo mantığı) |
 | Boşta kalma | GNOME `org.gnome.Mutter.IdleMonitor` (QtDBus) |
 | Lisans | Kod MIT, sanat CC BY 4.0 |
+| Bağımsızlık | İnternet ve yapay zekâ yok; ağ bağlantısı açılmaz |
+| Davranış | **Sakin varsayılan**: zamanın ≥ %85'i uyku/loaf/oturma; hareketli anlar nadir (saatte ≤ 1). Kullanıcı çalışırken açık durur, dikkat dağıtmamalı |
 
 ---
 
@@ -82,10 +87,10 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Planlama:** beyin fırtınası, tasarım belgesi, uygulama planı (2026-12-07)
 - [x] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
 - [x] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
-- [ ] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
+- [~] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
 - [ ] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
 - [ ] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
-- [ ] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
+- [~] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
 - [ ] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
 - [ ] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [ ] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
