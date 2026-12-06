@@ -1,0 +1,105 @@
+# CLAUDE.md — Proje Rehberi (Aphrodite)
+
+Bu dosyayı her oturumun başında oku. Projenin amacı, kararlar ve nasıl çalışacağımız burada.
+Önemli bir karar değiştiğinde bu dosyayı güncelle.
+
+---
+
+## 1. Proje nedir?
+
+Kullanıcının eski kedisi **Afrodit**'in masaüstünde kendi kendine yaşayan, küçük (~100 px), detaylı **piksel sanat**
+hâli. Ekranın alt kenarında dolaşır, uyur, gerinir, patisini yalar, mama yer, bazen imleçle oynar, bazen dönüp
+kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin. Bütçe yok, tarih yok.
+
+- Tasarım belgesi: `docs/superpowers/specs/2026-12-07-aphrodite-design.md`
+- Uygulama planı (tüm adımlar, kim yapar, testler): `docs/superpowers/plans/2026-12-07-aphrodite.md`
+
+---
+
+## 2. Kullanıcı hakkında. ÇOK ÖNEMLİ
+
+- Yazılım bilgisi az; iletişim dili **Türkçe**. Sade dil; yeni terimi ilk geçtiğinde tek cümleyle açıkla.
+- Kullanıcı çizmez; çizimleri stüdyoda görüp onaylar. "Bu Afrodit" onayı olmadan çizim adımı bitmiş sayılmaz.
+- Reels'teki benzer projeye bakılmaz, ondan kopyalanmaz.
+
+### Nasıl çalışacağız
+
+1. İşe başlamadan önce ne yapacağını ve neden yapacağını sade dille anlat.
+2. Kullanıcının neye bakarak deneyeceğini söyle.
+3. Çalışıyorsa Git'e kaydet (commit) ve ne kaydettiğini söyle.
+4. Oturum sonunda **Yol Haritası**'nı ve **Oturum notları**nı güncelle.
+
+### Ajanlar ve oturumlar
+
+- Ana oturum yöneticidir. Hangi adımın hangi oturuma / alt ajana (model + efor) gideceği plan belgesindeki
+  "Kim neyi yapar" tablosunda yazar. Alt ajanlar: `kesifci` (Haiku), `uygulayici` (Sonnet), `denetci` (Haiku).
+- Çizim (stüdyo) alt ajana verilmez: uzun soluklu ayrı **"Stüdyo"** oturumunda (Opus) yapılır.
+- Alt ajan / oturum sonucu yönetici tarafından doğrulanmadan "bitti" denmez.
+- Takip paneli (`/takip`) ilerlemeyi aşağıdaki Yol Haritası'ndaki `[ ]` / `[~]` / `[x]` işaretlerinden okur —
+  bu biçimi bozma.
+
+---
+
+## 3. Güvenlik kuralları
+
+- `sudo` gerektiren her komuttan önce ne yapacağını açıkla ve kullanıcı onayı al.
+- Proje klasörü dışındaki dosyaları silme/değiştirme (uygulamanın kendi `~/.config/aphrodite/` ve
+  `~/.config/autostart/aphrodite.desktop` dosyaları hariç).
+- `kaynak-fotograflar/` (Afrodit'in gerçek fotoğrafları, Reels ekran görüntüleri), `.superpowers/` ve
+  `studio/local/` **asla Git'e girmez**.
+- Önizleme/sunucu başlatmadan önce proje klasöründe büyük gereksiz klasör var mı bak; şüpheli sunucuyu
+  bellek sınırıyla dene (`systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 ...`).
+
+---
+
+## 4. Geliştirme ortamı
+
+- Ubuntu 22.04.5, GNOME 42.9, **Wayland**, 1920×1080, ölçek 1.0, dock solda; GTX 1650 Ti.
+- Python 3.10.12 (proje sanal ortamı `.venv/`), Node 26 (yalnızca stüdyo testleri için), `gh` kurulu.
+- Gerekli sistem paketleri: `python3.10-venv`, `libxcb-cursor0` (kullanıcı `sudo apt` ile kurar).
+- Tepsi simgesi için `ubuntu-appindicators` eklentisi açık.
+
+---
+
+## 5. Teknik kararlar
+
+| Konu | Karar |
+|---|---|
+| Uygulama | Python 3.10 + PySide6-Essentials 6.8.x, **XWayland** üzerinden (`QT_QPA_PLATFORM=xcb`) |
+| Çizim | Tarayıcıda stüdyo (`studio/`), **kukla (cut-out)** yöntemi: bezier parçalar, eklemler, her kare 1:1 piksele indirilir |
+| Kare biçimi | Şerit PNG + JSON, `docs/sprite-format.md` (iki tarafın ortak sözleşmesi) |
+| Boyut | Kare 112×112, kedi ~96–100 px, ekrana 1:1 |
+| Testler | `pytest` (uygulama), `node --test studio/test` (stüdyo mantığı) |
+| Boşta kalma | GNOME `org.gnome.Mutter.IdleMonitor` (QtDBus) |
+| Lisans | Kod MIT, sanat CC BY 4.0 |
+
+---
+
+## 6. Yol Haritası
+
+Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
+
+- [x] **Planlama:** beyin fırtınası, tasarım belgesi, uygulama planı (2026-12-07)
+- [~] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
+- [ ] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
+- [ ] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
+- [ ] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
+- [ ] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
+- [ ] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
+- [ ] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
+- [ ] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
+- [ ] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
+- [ ] **Adım 9. Mama ve su:** kaplar, yeme/içme
+- [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
+- [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
+- [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma
+- [ ] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
+- [ ] **Adım 14. Kapanış:** proje raporu, son README, devir notu
+
+---
+
+## 7. Oturum notları
+
+Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
+
+- 2026-12-07: Tasarım belgesi kullanıcı tarafından onaylandı; tüm adımların uygulama planı yazıldı. Sıradaki: plan onayı, sonra Adım 0.

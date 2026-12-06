@@ -1,0 +1,11 @@
+# Kişisel kaynaklar (asla Git'e girmez)
+kaynak-fotograflar/
+.superpowers/
+studio/local/
+handoff.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
