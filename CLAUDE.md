@@ -81,7 +81,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 
 - [x] **Planlama:** beyin fırtınası, tasarım belgesi, uygulama planı (2026-12-07)
 - [~] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
-- [ ] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
+- [x] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
 - [ ] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
 - [ ] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
 - [ ] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
@@ -103,3 +103,5 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 
 - 2026-12-07: Tasarım belgesi kullanıcı tarafından onaylandı; tüm adımların uygulama planı yazıldı. Sıradaki: plan onayı, sonra Adım 0.
+- 2026-12-07: Adım 0 neredeyse bitti — Git, alt ajanlar, `.venv` (PySide6 6.8.3, pytest), pencere denemesi açıldı, kare tıklanıyor ve sürükleniyor; **kare dışı tıklamanın geçmesi henüz denenmedi** (kullanılabilir alan x=52'den başlıyor). Sıradaki: Adım 1.
+- 2026-12-07: Adım 1 bitti — `docs/sprite-format.md` (sözleşme v1, 20 animasyon adı), `tools/make_placeholders.py` ile yer tutucu kareler `app/assets/`'te, `tests/test_placeholders.py` yeşil. Sıradaki: Adım 0'ın kalan kontrolü (kare dışı tıklama), sonra iki paralel oturum: "Stüdyo" (Adım 2–4, Opus) ve "Uygulama" (Adım 5–6, Sonnet).

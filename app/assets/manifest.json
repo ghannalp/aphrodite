@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "animations": [
+  "walk",
+  "turn",
+  "stand_idle",
+  "sit_idle",
+  "loaf_idle",
+  "sleep",
+  "stand_blink",
+  "sit_blink",
+  "loaf_blink",
+  "stand_to_sit",
+  "sit_to_stand",
+  "sit_to_loaf",
+  "loaf_to_sit",
+  "loaf_to_sleep",
+  "sleep_to_loaf",
+  "loaf_stretch",
+  "sit_yawn",
+  "stand_stretch",
+  "sit_lick",
+  "loaf_lick"
+ ]
+}
