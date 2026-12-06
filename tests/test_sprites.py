@@ -1,0 +1,82 @@
+import json
+import shutil
+from pathlib import Path
+
+from PySide6.QtGui import QColor, QImage
+
+from aphrodite.sprites import Animation, Frame, load_library, mask_from_frame, mirrored
+
+
+def _manifest_names(assets: Path) -> list[str]:
+    return json.loads((assets / "manifest.json").read_text())["animations"]
+
+
+def test_load_library_reads_placeholders(assets_dir):
+    lib = load_library(assets_dir)
+    names = _manifest_names(assets_dir)
+    assert set(lib) == set(names)
+    for name in names:
+        meta = json.loads((assets_dir / f"{name}.json").read_text())
+        anim = lib[name]
+        assert len(anim.frames) == len(meta["frames"])
+        assert anim.loop == meta["loop"]
+        assert anim.view == meta["view"]
+        assert anim.frames[0].image.width() == meta["frame_w"]
+        assert anim.frames[0].image.height() == meta["frame_h"]
+
+
+def test_load_library_skips_broken_sheet(assets_dir, tmp_path):
+    work = tmp_path / "assets"
+    shutil.copytree(assets_dir, work)
+    # walk.png'yi daha dar bir resimle değiştir: genişlik kare sayısına uymaz
+    img = QImage(50, 112, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    assert img.save(str(work / "walk.png"))
+    (work / "turn.json").write_text("{bozuk json")  # bozuk JSON da atlanır
+    (work / "sleep.png").unlink()                    # eksik dosya da atlanır
+    lib = load_library(work)
+    assert "walk" not in lib and "turn" not in lib and "sleep" not in lib
+    assert "sit_idle" in lib and "stand_idle" in lib
+
+
+def test_load_library_missing_dir_returns_empty(tmp_path):
+    assert load_library(tmp_path / "yok") == {}
+
+
+def _anim(ax=10, dx=3, w=20):
+    img = QImage(w, 8, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    img.setPixelColor(0, 0, QColor(255, 0, 0, 255))
+    return Animation("t", "side", True, [Frame(img, 80, ax, 7, dx)])
+
+
+def test_mirrored_flips_anchor_and_dx():
+    a = _anim(ax=5, dx=3, w=20)
+    m = mirrored(a)
+    f = m.frames[0]
+    assert f.ax == 20 - 1 - 5
+    assert f.dx == -3
+    assert f.ay == 7 and f.ms == 80
+    # piksel de yatay aynalandı: sol üstteki kırmızı artık sağ üstte
+    assert f.image.pixelColor(19, 0).alpha() == 255
+    assert f.image.pixelColor(0, 0).alpha() == 0
+    assert mirrored(a) is m  # önbellekli
+
+
+def test_mask_from_frame_empty_frame_is_empty():
+    img = QImage(112, 112, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    assert mask_from_frame(img).isEmpty()
+
+
+def test_mask_from_frame_counts_opaque_pixels():
+    img = QImage(16, 16, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    opaque = [(1, 1), (2, 1), (3, 1), (5, 9), (15, 15), (0, 15)]
+    for x, y in opaque:
+        img.setPixelColor(x, y, QColor(10, 20, 30, 255))
+    region = mask_from_frame(img)
+    area = sum(r.width() * r.height() for r in region)
+    assert area == len(opaque)
+    for x, y in opaque:
+        assert region.contains(__import__("PySide6.QtCore", fromlist=["QPoint"]).QPoint(x, y))

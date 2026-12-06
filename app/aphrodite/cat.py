@@ -1,0 +1,118 @@
+"""Kediyi yöneten parça: politika (beyin) → animasyon → konum → pencere."""
+from __future__ import annotations
+
+import logging
+import time
+
+from PySide6.QtCore import QObject, QTimer
+
+from .animator import Animator
+from .brain import Action
+from .sprites import Animation, mirrored
+from .window import CatWindow
+from .world import World
+
+log = logging.getLogger(__name__)
+
+FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
+
+
+class Cat(QObject):
+    """`policy.next_action(now_s) -> Action` veren herhangi bir nesneyle çalışır."""
+
+    def __init__(self, library: dict[str, Animation], world: World, window: CatWindow, policy,
+                 x: int | None = None) -> None:
+        super().__init__()
+        self.library, self.world, self.window, self.policy = library, world, window, policy
+        self.animator = Animator()
+        self.x = world.clamp_anchor(x if x is not None else (world.left + world.right) // 2, 112)
+        self.facing_left = False
+        self.action: Action | None = None
+        self._action_elapsed = 0.0
+        self._action_done = False
+        self._last = time.monotonic()
+        self._warned: set[str] = set()
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self._on_timer)
+
+    # --- yaşam döngüsü ---
+    def start(self) -> None:
+        self._begin(self._next())
+        self._render()
+        self.window.show()
+        self._render()
+        self._last = time.monotonic()
+        self._schedule()
+
+    def stop(self) -> None:
+        self._timer.stop()
+
+    def now_s(self) -> float:
+        return time.monotonic()
+
+    # --- eylem ---
+    def _next(self) -> Action:
+        for _ in range(8):  # eksik animasyon varsa o eylemi atla
+            act = self.policy.next_action(self.now_s())
+            if act.anim in self.library:
+                return act
+            if act.anim not in self._warned:
+                self._warned.add(act.anim)
+                log.warning("animasyon kütüphanede yok, atlanıyor: %s", act.anim)
+        for name in FALLBACK_ANIMS:
+            if name in self.library:
+                return Action(name, 5.0, facing_left=self.facing_left)
+        raise RuntimeError("kullanılabilir hiç animasyon yok")
+
+    def _begin(self, act: Action) -> None:
+        self.action = act
+        self.facing_left = act.facing_left
+        self._action_elapsed = 0.0
+        self._action_done = False
+        anim = self.library[act.anim]
+        if act.facing_left:
+            anim = mirrored(anim)
+        self.animator.play(anim, on_done=self._one_shot_done if not anim.loop else None)
+
+    def _one_shot_done(self) -> None:
+        self._action_done = True
+
+    def _action_finished(self) -> bool:
+        act = self.action
+        assert act is not None
+        if self._action_done:
+            return True
+        if act.duration_s is not None and self._action_elapsed >= act.duration_s:
+            return True
+        if act.move_to_x is not None:
+            if (not act.facing_left and self.x >= act.move_to_x) or (act.facing_left and self.x <= act.move_to_x):
+                return True
+        interrupt = getattr(self.policy, "interrupt_pending", False)
+        return bool(interrupt) and self.animator.animation is not None and self.animator.animation.loop
+
+    # --- zamanlayıcı ---
+    def _on_timer(self) -> None:
+        now = time.monotonic()
+        dt = now - self._last
+        self._last = now
+        self._action_elapsed += dt
+        self.animator.tick(max(1, round(dt * 1000)))
+        self.x = self.world.clamp_anchor(self.x + self.animator.consumed_dx(), 112)
+        guard = 0
+        while self._action_finished() and guard < 4:
+            self._begin(self._next())
+            guard += 1
+        self._render()
+        self._schedule()
+
+    def _render(self) -> None:
+        self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y)
+
+    def _schedule(self) -> None:
+        act = self.action
+        wait = self.animator.ms_to_next()
+        if act is not None and act.duration_s is not None:
+            wait = min(wait, max(1, int((act.duration_s - self._action_elapsed) * 1000)))
+        # policy kesinti isteyebilir (kullanıcı döndü vb.): en geç 250 ms'de bir bak
+        self._timer.start(max(10, min(wait, 250)))

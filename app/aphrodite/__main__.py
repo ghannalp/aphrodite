@@ -1,0 +1,77 @@
+"""Başlatıcı:  python -m aphrodite [--demo]   (çalışma klasörü app/)"""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import signal
+import sys
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+
+from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from .brain import Action  # noqa: E402
+from .cat import Cat  # noqa: E402
+from .sprites import load_library  # noqa: E402
+from .window import CatWindow  # noqa: E402
+from .world import World  # noqa: E402
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+
+
+class PacingPolicy:
+    """Adım 5 denemesi: ekranın altında sağa-sola yürür, kenarda `turn` oynar."""
+
+    def __init__(self, world: World, x: int) -> None:
+        self.lo, self.hi = world.left + 56, world.right - 56
+        self.x, self.left = x, False
+        self._queue: list[Action] = []
+
+    def next_action(self, _now: float) -> Action:
+        if self._queue:
+            return self._queue.pop(0)
+        target = self.lo if self.left else self.hi
+        walk = Action("walk", None, target, self.left)
+        turn = Action("turn", None, None, self.left)
+        self.left = not self.left
+        self._queue = [turn]
+        return walk
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="aphrodite")
+    ap.add_argument("--demo", action="store_true", help="kısa deneme (çift tıkla ya da --seconds sonra kapanır)")
+    ap.add_argument("--pace", action="store_true", help="Adım 5 yürüme denemesi (beyin yok)")
+    ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+
+    app = QApplication(sys.argv[:1])
+    world = World.from_screen(QGuiApplication.primaryScreen())
+    library = load_library(ASSETS)
+    window = CatWindow()
+    x = (world.left + world.right) // 2
+    policy = PacingPolicy(world, x)
+    cat = Cat(library, world, window, policy, x)
+    logging.info("platform=%s zemin=%d sol=%d sağ=%d", QGuiApplication.platformName(), world.floor_y,
+                 world.left, world.right)
+    if args.demo or args.pace:
+        window.clicked.connect(lambda: logging.info("kediye tıklandı"))
+    cat.start()
+    logging.info("pencere=%s", window.geometry().getRect())
+
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    tick = QTimer()  # Python'un Ctrl+C'yi görebilmesi için
+    tick.start(500)
+    tick.timeout.connect(lambda: None)
+    if args.seconds:
+        QTimer.singleShot(args.seconds * 1000, app.quit)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
