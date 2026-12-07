@@ -87,3 +87,20 @@ export function sampleSegments(segs, steps = 8) {
   for (const s of segs) for (let i = 0; i < steps; i++) out.push(cubicPoint(s.from, s.c1, s.c2, s.to, i / steps));
   return out;
 }
+
+/**
+ * İki kemikli ters kinematik (IK): kök `a`, hedef `t`, kemik boyları L1, L2.
+ * `bend` (+1/-1) dirseğin/dizin hangi yana kırılacağını seçer. Hedef erişilemezse uzuv düz uzanır.
+ * Dönüş: {joint, end}
+ */
+export function ik2(a, t, L1, L2, bend = 1) {
+  const dx = t[0] - a[0], dy = t[1] - a[1];
+  let d = Math.hypot(dx, dy) || 1e-9;
+  const ux = dx / d, uy = dy / d;
+  const dc = clamp(d, Math.abs(L1 - L2) + 1e-6, L1 + L2 - 1e-9);
+  const along = (L1 * L1 - L2 * L2 + dc * dc) / (2 * dc);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - along * along));
+  const joint = [a[0] + ux * along - uy * h * bend, a[1] + uy * along + ux * h * bend];
+  const end = d > L1 + L2 ? [a[0] + ux * (L1 + L2), a[1] + uy * (L1 + L2)] : [t[0], t[1]];
+  return { joint, end };
+}

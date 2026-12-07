@@ -38,7 +38,7 @@ export function drawHi(model, pose, canvas = hi()) {
 /** Pozdan 112×112 piksel kare: {width, height, data}. */
 export function renderFrame(model, pose) {
   const { canvas, world } = drawHi(model, pose);
-  const img = pixelize(canvas, PALETTE, { w: W, h: H, outline: true, dither: true, ...(model.pixelOpts || {}) });
+  const img = pixelize(canvas, PALETTE, { w: W, h: H, outline: true, dither: false, ...(model.pixelOpts || {}) });
   if (model.overlay) model.overlay(img, world, pose);
   return img;
 }

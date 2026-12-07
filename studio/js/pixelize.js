@@ -40,7 +40,7 @@ export function pixelize(src, palette, opts = {}) {
   const { w = 112, h = 112, outline = true, dither = false } = opts;
   const alphaThreshold = opts.alphaThreshold ?? 0.5;
   const ditherMaxDist = opts.ditherMaxDist ?? 70;
-  const dead = opts.ditherDeadZone ?? 0.18;
+  const dead = opts.ditherDeadZone ?? 0.3;
   const S = sourceData(src);
   const sw = S.width, sh = S.height, sd = S.data;
   const out = new Uint8ClampedArray(w * h * 4);

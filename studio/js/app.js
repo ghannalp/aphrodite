@@ -246,8 +246,62 @@ $("export-all").onclick = async () => {
     status(`✔ ${names.length} animasyon app/assets/'e yazıldı`);
   } catch (e) { status("✖ " + e.message); console.error(e); }
 };
+// İnceleme: pozları/kareleri büyütülmüş tek PNG olarak studio/local/snaps/'e yazar.
+async function snap(name, items, zoom = 4, cols = 4) {
+  const M = MODELS[state.model];
+  const rows = Math.ceil(items.length / cols);
+  const c = document.createElement("canvas");
+  c.width = cols * W * zoom; c.height = rows * H * zoom;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#c9c9d0"; ctx.fillRect(0, 0, c.width, c.height);
+  items.forEach((pose, i) => {
+    const id = toImageData(renderFrame(M.model, pose));
+    off1.getContext("2d").putImageData(id, 0, 0);
+    ctx.drawImage(off1, (i % cols) * W * zoom, Math.floor(i / cols) * H * zoom, W * zoom, H * zoom);
+  });
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/snap/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+  return `${c.width}x${c.height}`;
+}
+async function snapSmooth(name, items, size = 448, cols = 4) {
+  const M = MODELS[state.model];
+  const c = document.createElement("canvas");
+  c.width = cols * size; c.height = Math.ceil(items.length / cols) * size;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#c9c9d0"; ctx.fillRect(0, 0, c.width, c.height);
+  items.forEach((pose, i) => ctx.drawImage(drawHi(M.model, pose).canvas, (i % cols) * size, Math.floor(i / cols) * size, size, size));
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/snap/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+}
+// Kullanıcıya gösterilecek inceleme görseli: üstte pozlar büyük (zoom×), altta sahte masaüstünde 1:1.
+async function snapReview(name, poses, zoom = 3, labels = null) {
+  const M = MODELS[state.model];
+  const n = poses.length, cw = W * zoom;
+  const c = document.createElement("canvas");
+  const deskH = 170;
+  c.width = Math.max(n * cw, 900); c.height = H * zoom + 28 + deskH;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#e4e2dc"; ctx.fillRect(0, 0, c.width, H * zoom + 28);
+  ctx.font = "16px system-ui"; ctx.fillStyle = "#333";
+  const ids = poses.map((p) => toImageData(renderFrame(M.model, p)));
+  ids.forEach((id, i) => {
+    off1.getContext("2d").putImageData(id, 0, 0);
+    ctx.drawImage(off1, i * cw, 24, cw, H * zoom);
+    if (labels) ctx.fillText(labels[i], i * cw + 8, 18);
+  });
+  const y0 = H * zoom + 28;
+  if (desktop.complete && desktop.naturalWidth) ctx.drawImage(desktop, 300, desktop.naturalHeight - deskH, c.width, deskH, 0, y0, c.width, deskH);
+  ids.forEach((id, i) => {
+    off1.getContext("2d").putImageData(id, 0, 0);
+    ctx.drawImage(off1, 120 + i * 150, c.height - 1 - 109);
+  });
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/snap/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+}
 // Otomasyon için (konsoldan): window.studio.exportAll()
-window.studio = { exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
+window.studio = { snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
 
 // ---------- olaylar ----------
 $("model").onchange = () => { state.model = $("model").value; fillAnims(); state.mode === "poses" ? renderPoses() : loadAnim(); };

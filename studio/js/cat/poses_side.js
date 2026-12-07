@@ -1,0 +1,59 @@
+// Temel pozlar (yandan, sağa bakar). Birim: kare pikseli; zemin y = 109.
+// x, y   : kalça ekleminin konumu
+// angles : spine (omurga eğimi), chest (göğüs düzeltmesi), neck, head (mutlak), tail0 (mutlak) + tail1..5 (kıvrım),
+//          earN / earF (kulak kıpırtısı)
+// legs   : fn/ff (ön yakın/uzak), hn/hf (arka yakın/uzak): paw = patinin yere değdiği nokta, hock = topuk açısı,
+//          state = pati durumu, pawAng = pati eğimi
+// face   : eyeOpen 0..1, mouth 0..1, tongue 0..1 · breath 0..1 · body.fat (loaf'ta göbek yayılması)
+// tailFront: kuyruk bacakların önünde mi (oturuşta/loaf'ta patilerin önüne dolanır)
+import { GROUND } from "./rig_side.js";
+
+const G = GROUND - 0.5; // patiler zemine tam bassın
+
+export const stand = {
+  x: 37, y: 77, rot: 0,
+  angles: { spine: -2, chest: 2, neck: 12, head: 0, tail0: -118, tail1: 10, tail2: 12, tail3: 14, tail4: 18, tail5: 20, earN: 0, earF: 0 },
+  legs: {
+    fn: { paw: [66, G], state: "stand" },
+    ff: { paw: [62, G - 1], state: "stand" },
+    hn: { paw: [36, G], hock: 18, state: "stand" },
+    hf: { paw: [41, G - 1], hock: 18, state: "stand" },
+  },
+  face: { eyeOpen: 1, mouth: 0, tongue: 0 },
+  breath: 0, body: { fat: 0 }, tailFront: false,
+};
+
+export const sit = {
+  x: 42, y: 95, rot: 0,
+  angles: { hips: -25, spine: -25, chest: 40, neck: 8, head: 0, tail0: 4, tail1: 0, tail2: 0, tail3: -4, tail4: -16, tail5: -22, earN: 0, earF: 0 },
+  legs: {
+    fn: { paw: [64, G], state: "sit" },
+    ff: { paw: [59, G - 1], state: "sit" },
+    hn: { paw: [55, G], hock: 84, state: "sit" },
+    hf: { paw: [58, G - 1], hock: 84, state: "sit" },
+  },
+  face: { eyeOpen: 1, mouth: 0, tongue: 0 },
+  breath: 0, body: { fat: 0 }, tailFront: true, shifts: { tail0: [0, 8] },
+};
+
+export const loaf = {
+  x: 40, y: 95, rot: 0,
+  angles: { hips: 6, spine: -10, chest: 4, neck: 25, head: 0, tail0: 95, tail1: -30, tail2: -55, tail3: -10, tail4: -8, tail5: -14, earN: 0, earF: 0 },
+  legs: {
+    fn: { paw: [74, G], state: "curl" },
+    ff: { paw: [70, G - 1], state: "curl" },
+    hn: { paw: [50, G], hock: 86, state: "sit" },
+    hf: { paw: [54, G - 1], hock: 86, state: "sit" },
+  },
+  face: { eyeOpen: 1, mouth: 0, tongue: 0 },
+  breath: 0, body: { fat: 2 }, tailFront: true, shifts: { tail0: [1, 7] },
+};
+
+export const sleep = {
+  ...structuredClone(loaf),
+  angles: { ...loaf.angles, neck: 45, head: 14, earN: 4, earF: 4 },
+  face: { eyeOpen: 0, mouth: 0, tongue: 0 },
+  y: 97,
+};
+
+export const POSES = { ayakta: stand, oturma: sit, loaf, uyku: sleep };

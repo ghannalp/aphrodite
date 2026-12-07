@@ -22,3 +22,17 @@ test("cubic_bezier_endpoints", () => {
   const mid = cubicPoint(...p, 0.5);
   close(mid[0], 2); close(mid[1], 1.5);
 });
+
+import { ik2 } from "../js/geom.js";
+test("two_bone_ik_reaches_target", () => {
+  const { joint, end } = ik2([0, 0], [0, 10], 6, 6, 1);
+  close(end[0], 0); close(end[1], 10);
+  close(Math.hypot(joint[0], joint[1]), 6);
+  close(Math.hypot(joint[0] - 0, joint[1] - 10), 6);
+  // bend işareti dizin hangi yana kırılacağını seçer
+  const other = ik2([0, 0], [0, 10], 6, 6, -1).joint;
+  assert.ok(Math.sign(joint[0]) === -Math.sign(other[0]) && joint[0] !== 0);
+  // erişilemeyen hedef: düz uzanır
+  const far = ik2([0, 0], [0, 30], 6, 6, 1);
+  close(far.end[1], 12);
+});

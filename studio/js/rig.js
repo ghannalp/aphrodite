@@ -1,6 +1,7 @@
 // İskelet (rig): kemikler ve pozdan dünya dönüşümleri.
 //
-// Kemik: {name, parent, x, y, len, angle}
+// Kemik: {name, parent, x, y, len, angle, absRot?}
+//   absRot: yön ebeveynden miras alınmaz (açı mutlak)
 //   x, y  : eklem noktası, ebeveynin yerel koordinatında (kökte: kök konumuna göre)
 //   len   : kemik uzunluğu (yerel +x yönünde)
 //   angle : dinlenme açısı (derece)
@@ -34,8 +35,17 @@ export function worldTransforms(rig, pose, opts = {}) {
   for (const b of rig.bones) {
     const parent = b.parent == null ? base : joint.get(b.parent);
     const sh = shifts[b.name] || [0, 0];
-    const local = mul(translate(b.x + sh[0], b.y + sh[1]), rotate(deg(b.angle + (angles[b.name] || 0))));
-    const w = mul(parent, local);
+    const rot = rotate(deg(b.angle + (angles[b.name] || 0)));
+    let w;
+    if (b.absRot) {
+      // Konum ebeveynden gelir, yön gelmez (ör. kafa gövde eğilse de dik kalır). Yön yalnızca pose.rot'a bağlı.
+      const p = parent;
+      const px = p[0] * (b.x + sh[0]) + p[2] * (b.y + sh[1]) + p[4];
+      const py = p[1] * (b.x + sh[0]) + p[3] * (b.y + sh[1]) + p[5];
+      w = mul(translate(px, py), rot);
+    } else {
+      w = mul(parent, mul(translate(b.x + sh[0], b.y + sh[1]), rot));
+    }
     joint.set(b.name, w);
     const s = scales[b.name];
     draw.set(b.name, s ? mul(w, scale(s[0], s[1])) : w);
