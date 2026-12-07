@@ -17,7 +17,7 @@ const bones = [
   { name: "spine", parent: "hips", x: 0, y: 0, len: 26, angle: 0 },
   { name: "chest", parent: "spine", x: 26, y: 0, len: 6, angle: 0 },
   { name: "neck", parent: "chest", x: 2, y: -6, len: 10, angle: -70 },
-  { name: "head", parent: "neck", x: 10, y: 0, len: 0, angle: 0, absRot: true },
+  { name: "head", parent: "neck", x: 11.5, y: 0, len: 0, angle: 0, absRot: true },
   { name: "shoulder_n", parent: "chest", x: 0, y: 5, len: 0, angle: 0 },
   { name: "shoulder_f", parent: "chest", x: -2, y: 3, len: 0, angle: 0 },
   { name: "hip_n", parent: "hips", x: -2, y: 2, len: 0, angle: 0 },

@@ -26,7 +26,7 @@ export function draw(ctx, S) {
   ctx.globalAlpha = 1;
   addFill(S.layers, fl);
   // kafanın altına düşen gölge (boyun)
-  const h = P(S, "head", [0, 9]);
+  const h = P(S, "head", [0, 11]);
   ctx.save();
   ctx.beginPath(); polyPath(ctx, S.bodyOutline); ctx.clip();
   ctx.fillStyle = radGrad(ctx, h[0], h[1], 0, 9, [[0, "rgba(198,188,177,0.95)"], [0.6, "rgba(220,211,200,0.6)"], [1, "rgba(220,211,200,0)"]]);
