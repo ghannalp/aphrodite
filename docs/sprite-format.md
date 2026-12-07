@@ -115,3 +115,33 @@ değiştirsin".
 | `sleep_twitch`, `sleep_sigh` | ✘ | uyku mikroları: kulak/pati seğirmesi; derin iç çekiş (göğüs belirgin kalkıp iner) |
 
 Uyku nefesi: `sleep`, `sleep_curl`, `sleep_side` döngülerinde nefes **belirgin** (göğüs/sırt 1–2 px, ~3–4 sn döngü).
+
+---
+
+# Sürüm 2 eki-2 — önden pozlar, köşe oturuşu, yön serbestliği (kullanıcı kararı, 2026-12-08)
+
+Kullanıcı: "top gibi uyurken kafasını kuyruğa doğru kıvırsın, kollar bana doğru"; videodaki gibi yatarken patilerle
+tırmalama (yoğurma); ekranın sağ/sol köşesindeyken Buda oturuşu (sırtını yaslayıp bacakları öne uzatarak); bana
+dönük yatma ve kafasını patilerine sıkıştırarak uyuma; "uyuma ve oturmayı tek yönlü yapma, sağda da solda da iki
+yöne bakabilsin"; "bol animasyonlu olsun". Referanslar (Git'e girmez): `kaynak-fotograflar/afrodit/poz-b.jpeg`
+(Buda oturuşu), `poz-a.jpeg` (önden yatış), `video-tirmalama.mp4` + `video-kareler/` (yoğurma).
+
+## Yön serbestliği (uygulama)
+Yandan durumlarda (`sit`, `loaf`, `sleep*`) kedinin baktığı yön, ekrandaki yerinden bağımsız, iki yön de olabilir.
+Uygulama durmadan önce rastgele (%50) `turn` oynatıp yönü değiştirebilir. Ayna ile üretildiği için yeni kare gerekmez.
+
+## Yeni adlar
+| Ad | Görünüm | Döngü | Ne |
+|---|---|---|---|
+| `sleep_curl` (yeniden) | side | ✔ | top gibi kıvrılmış: **kafa kuyruğa doğru kıvrık**, ön patiler izleyiciye doğru (öne) |
+| `sit_corner` | front | ✔ | Buda oturuşu: sırt ekran kenarına yaslı, arka bacaklar öne uzanmış, göbek açık, izleyiciye dönük; **yalnızca ekranın sol/sağ kenarına dayanınca** |
+| `sit_to_corner`, `corner_to_sit` | front | ✘ | yandan oturuştan köşe oturuşuna ve geri (yavaş) |
+| `loaf_front` | front | ✔ | izleyiciye dönük yatış, ön patiler öne uzanmış (poz-a) |
+| `loaf_to_front`, `front_to_loaf` | front | ✘ | yandan loaf'tan önden yatışa dönme ve geri |
+| `knead` | front | ✘ | `loaf_front` mikrosu: ön patilerle sırayla tırmalama/yoğurma (video) |
+| `sleep_front` | front | ✔ | önden yatarken kafasını patilerine sıkıştırarak uyuma |
+| `front_to_sleep_front`, `sleep_front_to_front` | front | ✘ | uykuya dalma / uyanma (önden) |
+| `front_blink`, `front_slow_blink` | front | ✘ | önden mikrolar |
+
+`sit_ear_twitch` ve diğer kulak mikroları 1:1'de fark edilir olmalı: kulak hareketi abartılı (2–3 px), yanında küçük
+kafa eğmesi ya da kulak "çift seğirme" (iki hızlı kıpırtı) ile.
