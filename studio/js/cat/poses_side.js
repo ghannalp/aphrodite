@@ -10,24 +10,25 @@ import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5; // patiler zemine tam bassın
 
-// Ayakta: Afrodit'in ayakta fotoğrafından (afrodit-ayakta.jpg) yandan görünüşe çevrildi.
-// Bacaklar düz, ince-orta, uzunca (zarif); arka bacak neredeyse düz iner, topuk çok hafif.
-// Kuyruk dik, kalın, ucu öne kıvrık. Sırt düz, gövde orantılı uzun (chest kayması), karın hafif çekik.
+// Ayakta: tam yan profil (bacak/duruş referansı: yandan duran kedi; renk/yüz Afrodit'in).
+// Gövde uzun ve yatay, sırt düz; ön bacaklar omzun altında dik sütun; arka bacak sağrının altında,
+// topuk yukarıda ve yumuşak, topuktan aşağısı neredeyse dik; bacak boyu ≈ gövde derinliği; aralarında geniş boşluk.
+// Kuyruk kökten dik, ucu hafif öne kıvrık (afrodit-ayakta.jpg).
 // legX: bu pozda bacak uzunluğuna eklenen pay (f ön, h arka, m arka taban); thigh: uyluk iriliği.
 export const stand = {
-  x: 38, y: 72, rot: 0,
-  angles: { spine: 0, chest: 0, neck: -6, head: 0, tail0: -106, tail1: 4, tail2: 4, tail3: 8, tail4: 14, tail5: 22, earN: 0, earF: 0 },
-  shifts: { chest: [5, 0] },
+  x: 30, y: 66, rot: 0,
+  angles: { spine: -1, chest: 1, neck: 10, head: 0, tail0: -96, tail1: 2, tail2: 2, tail3: 5, tail4: 12, tail5: 20, earN: 0, earF: 0 },
+  shifts: { chest: [12, 0] },
   legs: {
-    fn: { paw: [72, G], state: "stand" },
-    ff: { paw: [66, G - 1], state: "stand" },
-    hn: { paw: [39, G], hock: 8, state: "stand" },
-    hf: { paw: [45, G - 1], hock: 8, state: "stand" },
+    fn: { paw: [71, G], state: "stand" },
+    ff: { paw: [65, G - 1], state: "stand" },
+    hn: { paw: [35, G], hock: 28, state: "stand" },
+    hf: { paw: [43, G - 1], hock: 28, state: "stand" },
   },
-  legX: { f: 3.4, h: 1.2, m: 2 },
-  thigh: 0.78,
+  legX: { f: 5.9, h: 4, m: 5.5 },
+  thigh: 0.85,
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
-  breath: 0, body: { fat: -1.5, tuck: 2.5 }, tailFront: false,
+  breath: 0, body: { fat: -3, tuck: 1 }, tailFront: false,
 };
 
 export const sit = {
