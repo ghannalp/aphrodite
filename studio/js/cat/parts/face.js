@@ -1,107 +1,63 @@
-// Yüz ayrıntıları piksel katmanında: gözler, burun, ağız, bıyık yastıkları, çene, bıyıklar, dil.
-// 112×112 çıktıya doğrudan piksel basılır; konumlar kafa merkezinden piksel cinsinden (kafa eğilince yalnızca
-// parça çapaları döner). Küçük boyutta net ve tutarlı kalsın diye elle tasarlanmıştır.
+// Yüz ayrıntıları piksel katmanında: göz, burun, ağız, bıyıklar, dil. 112×112 çıktıya doğrudan piksel basılır;
+// konumlar kafa merkezinden piksel cinsinden (kafa eğilince yalnızca parça çapaları döner). Kafa gerçek oranında
+// (HS 0,74; yükseklik ~19 px) olduğu için damgalar küçük ve elle tasarlanmış: göz 4×4 (iris + bebek + parlama),
+// burun 2–3 px. Görünüm pose.face.view: < 0,5 yan profil (varsayılan), ≥ 0,5 izleyiciye dönük (*_watch).
 // Durumlar: face.eyeOpen (1 açık … 0 kapalı), face.mouth (0 … 1 esneme), face.tongue (0/1 dil).
 import { rgb } from "../../palette.js";
 import { apply } from "../../geom.js";
 import { rasterize } from "../../lines.js";
 
 const K = {
-  k: rgb("lineCool"), p: rgb("pupil"), a: rgb("eye0"), b: rgb("eye1"), c: rgb("eye2"), w: rgb("shine"),
-  n: rgb("nose"), N: rgb("noseD"), m: rgb("mist1"), h: rgb("cream0"), d: rgb("blue3"), D: rgb("blue4"),
-  L: rgb("blue3"), M: rgb("mouth"), g: rgb("blue2"), G: rgb("blue3"), q: rgb("blue5"), t: rgb("tongue"), T: rgb("tongue2"),
+  k: rgb("lineCool"), p: rgb("pupil"), a: rgb("eye0"), b: rgb("eye1"), w: rgb("shine"),
+  N: rgb("noseD"), g: rgb("blue2"), G: rgb("blue3"), q: rgb("blue5"), L: rgb("blue3"),
+  M: rgb("mouth"), t: rgb("tongue"), T: rgb("tongue2"),
 };
 // Siluet dışına taşabilen karakterler (bıyık, dil)
 const FREE = new Set(["w", "t", "T"]);
 
-const EYE_NEAR = {
-  open: [".kkkk.", "kbpwbk", "kappak", "kappak", "kaaaak", ".kkkk."],
-  half: ["......", ".LLLL.", "kkkkkk", "kappak", "kaaaak", ".kkkk."],
-  closed: ["......", "......", "......", "k....k", ".kkkk.", "......"],
+// ---- yan profil (varsayılan) ----
+// Göz: badem, bebek öne (sağa) yakın, üstte parlama. Sol üst = kafa merkezine göre (6, -3).
+// (ölçü: afrodit-profil.jpg — göz burun ucunun ~%23 kafa yüksekliği gerisinde, ~%13 yukarısında)
+const EYE_PROFILE = {
+  open: [".kk.", "kwpk", "kapk", ".kk."],
+  half: ["....", "kkkk", "kapk", ".kk."],
+  closed: ["....", "....", "k..k", ".kk."],
 };
-const EYE_FAR = {
-  open: [".kkk.", "kpwbk", "kppak", "kppak", "kaaak", ".kkk."],
-  half: [".....", ".LLL.", "kkkkk", "kppak", "kaaak", ".kkk."],
-  closed: [".....", ".....", ".....", "k...k", ".kkk.", "....."],
+// Burun + ağız. Sol üst = (8, 0): burun ucu x 11..12, ağız burnun altından geriye-aşağı.
+const MUZZLE_PROFILE = {
+  closed: ["...G.", "...NN", "...qN", "..q..", "qq..."],
+  yawn: ["...G.", "...NN", "..qqN", ".qMMq", ".qtq.", "..q.."],
+  tongue: ["...G.", "...NN", "...qN", "..qtt", "qq.TT"],
 };
-// Burun + ağız + bıyık yastıkları + çene. Sol üst = kafa merkezine göre (-4, +1). Burun x 0..2.
-const MUZZLE = {
-  closed: [
-    "...GNNNG...",
-    "....GNG....",
-    "...gdqdg...",
-    "..gdqGqdg..",
-    "..gqgggqg..",
-    "...gGGGg...",
-    "....GGG....",
-  ],
-  yawn: [
-    "...GNNNG...",
-    "...gGNGg...",
-    "..gqqqqqg..",
-    "..qMMMMMq..",
-    "..qMtttMq..",
-    "...qtttq...",
-    "....qqq....",
-  ],
-  tongue: [
-    "...GNNNG...",
-    "....GNG....",
-    "...gdqdg...",
-    "..gdqGqdg..",
-    "..gqgttqg..",
-    "...gGTTg...",
-    "....GGG....",
-  ],
-};
-// Bıyıklar: kafa merkezine göre [başlangıç, orta, bitiş] (uzak taraf sağa-aşağı, yakın taraf sola-aşağı yelpaze)
-const WHISKERS = [
-  [[8, 3], [14, 3], [20, 4]],
-  [[8, 5], [14, 7], [19, 10]],
-  [[-7, 3], [-13, 3], [-19, 4]],
-  [[-7, 5], [-13, 7], [-18, 10]],
+// Bıyıklar: ağız-çene çıkıntısının önünden öne-aşağı.
+const WHISKERS_PROFILE = [
+  [[13, 3], [17, 2], [21, 1]],
+  [[13, 5], [17, 6], [20, 8]],
+  [[11, 7], [14, 10], [16, 13]],
 ];
 
-// ---- yan profil (varsayılan görünüm): tek göz, öne çıkan burun, geriye kıvrılan ağız, öne-aşağı bıyıklar ----
-// Ölçümler (afrodit-profil.jpg): göz burun ucunun ~7 px gerisinde, ~4 px yukarısında; burun ucu yüzün en önü.
-// Göz: badem biçimli, bebek öne (sağa) yakın. Sol üst = kafa merkezine göre (10, -4).
-const EYE_PROFILE = {
-  open: [".kkk.", "kaawk", "kaapk", "kaapk", ".kkk."],
-  half: [".....", ".LLL.", "kkkkk", "kaapk", ".kkk."],
-  closed: [".....", ".....", ".....", "k...k", ".kkk."],
+// ---- izleyiciye dönük (yalnız *_watch) ----
+const EYE_NEAR = {
+  open: [".kk.", "kwpk", "kapk", ".kk."],
+  half: ["....", "kkkk", "kapk", ".kk."],
+  closed: ["....", "....", "k..k", ".kk."],
 };
-// Burun + ağız (profil). Sol üst = (12, 0): burun ucu x 16..18, y 1..2; ağız burnun altından geriye-aşağı.
-const MUZZLE_PROFILE = {
-  closed: [
-    "....GG.",
-    "....NNN",
-    "....GNN",
-    "....q..",
-    "...q...",
-    ".qq....",
-  ],
-  yawn: [
-    "....GG.",
-    "....NNN",
-    "...qGNN",
-    "..qMMq.",
-    ".qMttq.",
-    ".qqqq..",
-  ],
-  tongue: [
-    "....GG.",
-    "....NNN",
-    "....GNN",
-    "....qtt",
-    "...q.TT",
-    ".qq....",
-  ],
+const EYE_FAR = {
+  open: [".k.", "kpk", "kak", ".k."],
+  half: ["...", "kkk", "kak", ".k."],
+  closed: ["...", "...", "k.k", ".k."],
 };
-// bıyıklar ağız-çene çıkıntısının önünden öne-aşağı
-const WHISKERS_PROFILE = [
-  [[18, 4], [22, 3], [27, 2]],
-  [[18, 6], [22, 7], [26, 9]],
-  [[16, 9], [19, 12], [22, 16]],
+// Burun + ağız (dönük). Sol üst = (-1, 1).
+const MUZZLE = {
+  closed: [".NN.", "..q.", ".q.q"],
+  yawn: [".NN.", ".qq.", "qMMq", "qttq", ".qq."],
+  tongue: [".NN.", "..q.", ".qtq", "..T."],
+};
+const WHISKERS = [
+  [[4, 3], [9, 2], [13, 2]],
+  [[4, 4], [9, 5], [12, 7]],
+  [[-3, 3], [-8, 2], [-12, 2]],
+  [[-3, 4], [-8, 5], [-11, 7]],
 ];
 
 function put(img, x, y, ch) {
@@ -143,16 +99,16 @@ export function overlay(img, S) {
     }
   }
   if (profile) {
-    const [px, py] = at(12, 0);
+    const [px, py] = at(8, 0);
     stamp(img, px, py, MUZZLE_PROFILE[mouth]);
-    const [ex, ey] = at(10, -4);
+    const [ex, ey] = at(6, -3);
     stamp(img, ex, ey, EYE_PROFILE[es]);
     return;
   }
-  const [mx, my] = at(-4, 1);
+  const [mx, my] = at(-1, 1);
   stamp(img, mx, my, MUZZLE[mouth]);
-  const [nx, ny] = at(-9, -5);
+  const [nx, ny] = at(-5, -4);
   stamp(img, nx, ny, EYE_NEAR[es]);
-  const [fx, fy] = at(3, -5);
+  const [fx, fy] = at(2, -4);
   stamp(img, fx, fy, EYE_FAR[es]);
 }

@@ -1,7 +1,9 @@
 // Parçaların ortak yardımcıları.
 
 /** Kafa ölçeği (kafa/kulak/yüz yerel koordinatları bununla büyür). */
-export const HS = 1.14;
+// Ölçü (2026-12-07): yan profilde kafa uzunluğu gövde uzunluğunun ~0,33'ü (referans 0,31; Scottish Fold'un
+// yuvarlak kafası için biraz büyük), kafa yüksekliği ~0,28 L; oturan Afrodit'te kafa toplam yüksekliğin %27'si → 0,74.
+export const HS = 0.74;
 import { apply } from "../geom.js";
 
 /** Bir kemiğin yerel noktasını dünya (kare) koordinatına çevir. */

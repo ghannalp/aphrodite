@@ -14,13 +14,15 @@ function ear(ctx, cx, cy, s, rot, flip, side = false) {
   // kapak: dışta yüksek, içe/aşağı doğru katlanan uç
   ctx.beginPath();
   pathSmooth(ctx, [[-4.4, 1.8], [-4.2, -1.6], [-1.6, -3.6], [2.0, -3.4], [4.2, -1.2], [4.0, 2.0], [1.2, 2.4]], true, 0.9);
-  ctx.fillStyle = side ? C.blue3 : C.blue4; // profilde kafanın yanına yatık kulak bir ton açık (fotoğraf)
+  ctx.fillStyle = C.blue4;
   ctx.fill();
-  // içte koyu kat gölgesi
+  // içte koyu kat gölgesi (yalnız dönük görünümde; profilde kafa üstündeki kapakta iç çizgi yok)
+  if (!side) {
   ctx.beginPath();
   pathSmooth(ctx, [[-1.4, 0.4], [1.6, -0.6], [3.4, 0.8], [2.2, 2.2], [-0.6, 1.8]], true, 0.9);
-  ctx.fillStyle = side ? C.blue4 : C.blue5;
+  ctx.fillStyle = C.blue5;
   ctx.fill();
+  }
   // üst kenarda açık tüy
   ctx.beginPath();
   pathSmooth(ctx, [[-3.8, -1.4], [-1.4, -3.3], [2.0, -3.1], [3.6, -1.6], [1.6, -2.2], [-1.4, -2.2]], true, 0.9);
@@ -36,10 +38,9 @@ export function draw(ctx, S) {
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
     // uzak kulak önce: profilde yakın kulağın arkasında saklanır, dönükte sağ üst köşeye açılır
-    ear(ctx, L(-2.4, 9.2), L(-5.0, -9.4), L(0.5, 0.56), L(18, 30) - (a.earF || 0), -1, v < 0.5);
-    // yakın kulak: profilde kafanın üst-arka yanına yatık, ucu öne-aşağı katlı kapak (silüeti yükseltmez,
-    // profil fotoğrafındaki gibi); dönükte sol üst köşe
-    // (ölçü: kulak ortası gözün kafa yüksekliğinin ~%53'ü kadar gerisinde, ~%12'si kadar yukarısında)
-    ear(ctx, L(-3.2, -8.6), L(-5.4, -9.6), L(0.82, 0.62), L(22, -30) + (a.earN || 0), 1, v < 0.5);
+    ear(ctx, L(2.4, 9.2), L(-12.6, -9.4), L(0.5, 0.56), L(16, 30) - (a.earF || 0), -1, v < 0.5);
+    // yakın kulak — dönükte sol üst köşe;
+    // profil: kafanın TEPESİNDE, gözün üstünün biraz gerisinde; öne-aşağı katlı küçük kapak, siluetten ~1 px taşar
+    ear(ctx, L(1.4, -8.6), L(-12.4, -9.6), L(0.72, 0.62), L(16, -30) + (a.earN || 0), 1, v < 0.5);
   });
 }

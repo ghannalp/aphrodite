@@ -6,7 +6,7 @@
 import { C } from "../../palette.js";
 import { fluffOutline, polyPath, radGrad, xf } from "../../draw.js";
 import { inBone, HS } from "../common.js";
-import { addFill } from "../../lines.js";
+import { addFill, addLine } from "../../lines.js";
 import { mul, scale, lerp } from "../../geom.js";
 
 // izleyiciye dönük (onaylı yüz, 2026-12-07)
@@ -35,7 +35,10 @@ export function draw(ctx, S) {
   const v = viewOf(S.pose);
   const L = (a, b) => lerp(a, b, v); // a: profil, b: dönük
   const fl = outline(v);
-  addFill(S.layers, xf(mul(S.world.get("head"), scale(HS)), fl));
+  const toWorld = mul(S.world.get("head"), scale(HS));
+  addFill(S.layers, xf(toWorld, fl));
+  // profil: çeneden yanağın arkasına iç çizgi — kafa boyundan ayrışsın (fotoğraftaki çene–yanak hattı)
+  if (v < 0.5) addLine(S.layers, xf(toWorld, [[11.5, 9.6], [6, 11.2], [-1, 11.4], [-7, 9.4]]), 1);
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
     ctx.beginPath();
@@ -52,17 +55,22 @@ export function draw(ctx, S) {
     ctx.fillRect(-14, -15, 30, 20);
     // maske: göz çevresi, burun köprüsü, ağız ve çene (profilde yüzün ön yarısında, ağız-çeneye inen koyu oval)
     ctx.save();
-    ctx.translate(L(11.6, 1.4), L(2.0, 2.2));
-    ctx.rotate(L(-0.35, 0));
-    ctx.scale(L(0.82, 0.88), L(1.14, 1.08));
-    ctx.fillStyle = radGrad(ctx, 0, 0, 0, L(9.4, 10.4), [
+    ctx.translate(L(12.6, 1.4), L(1.6, 2.2));
+    ctx.rotate(L(-0.3, 0));
+    ctx.scale(L(0.95, 0.88), L(1.05, 1.08));
+    // profil: sert sınır yok — ağız/burunda koyu, göz çevresinde orta, yanak ve alına doğru 4 tonla açılır
+    ctx.fillStyle = radGrad(ctx, 0, 0, 0, L(12, 10.4), v < 0.5 ? [
+      [0, C.blue4], [0.2, C.blue3], [0.42, C.blue2], [0.62, C.blue1], [0.8, "rgba(184,181,186,0.75)"], [1, "rgba(184,181,186,0)"],
+    ] : [
       [0, C.blue3], [0.45, C.blue3], [0.7, C.blue2], [0.86, C.blue1], [0.95, "rgba(164,166,179,0.5)"], [1, "rgba(164,166,179,0)"],
     ]);
     ctx.fillRect(-16, -16, 32, 32);
     ctx.restore();
     // burun köprüsü ve ağız çevresi biraz daha koyu
-    ctx.fillStyle = radGrad(ctx, L(14.6, 1.6), L(2.6, 3), 0, L(4.4, 5), [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
-    ctx.fillRect(-4 + L(11, 0), -4, 14, 13);
+    if (v >= 0.5) {
+      ctx.fillStyle = radGrad(ctx, 1.6, 3, 0, 5, [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
+      ctx.fillRect(-4, -4, 14, 13);
+    }
     // yanak (profilde kafanın arka-alt yarısı): açık, dolgun
     ctx.fillStyle = radGrad(ctx, L(-5.5, -9.5), L(4.5, 6), 0, L(8, 6), [[0, "rgba(236,229,220,0.9)"], [1, "rgba(236,229,220,0)"]]);
     ctx.fillRect(-16, -4, 22, 18);

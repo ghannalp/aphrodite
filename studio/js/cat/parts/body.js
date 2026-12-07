@@ -17,9 +17,9 @@ export function bodyPoints(S) {
     Q(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
     Q(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
     Q(S, "chest", [-2, -16 - b * 0.4]),             // 2 omuz üstü (cidago)
-    Q(S, "neck", [6, -8 - fr * 0.5]),               // 3 ense
-    Q(S, "neck", [14, -8]),                         // 4 ense (kafanın altında kalır)
-    Q(S, "neck", [13, 9 + fr]),                     // 5 boğaz (kafanın altında)
+    Q(S, "neck", [5, -6 - fr * 0.4]),               // 3 ense (kısa, kalın boyun; kafa gerçek oranında)
+    Q(S, "neck", [9, -5]),                          // 4 ense (kafanın altında kalır)
+    Q(S, "neck", [9, 6.3 + fr]),                    // 5 boğaz (kafanın altında)
     Q(S, "chest", [11 + fr, 4 + fr * 0.8 + b * 0.3]), // 6 göğüs önü
     Q(S, "chest", [6 + fr * 0.6, 15 + b * 0.6 + fat]), // 7 göğüs altı
     Q(S, "spine", [15, 17.5 + b * 1.0 + fat * 1.4]),// 8 karın önü

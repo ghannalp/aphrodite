@@ -21,7 +21,7 @@ export const stand = {
   x: 30.5, y: 74, rot: 0,
   angles: { spine: 0, chest: 0, neck: -2, head: 0, tail0: -116, tail1: 4, tail2: 14, tail3: 18, tail4: 30, tail5: 34, earN: 0, earF: 0 },
   shifts: {
-    chest: [12, 0], head: [-2.5, 0],
+    chest: [12, 0], head: [0, 0],
     shoulder_n: [7.9, -4.7], shoulder_f: [6.2, -4.2],
     hip_n: [-7.2, -4.3], hip_f: [-4.8, -4.6],
     tail0: [0, -5.5], tail1: [1.8, 0], tail2: [1.8, 0], tail3: [1.8, 0], tail4: [1.8, 0], tail5: [1.8, 0],
