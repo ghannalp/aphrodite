@@ -33,7 +33,9 @@ export function draw(ctx, S, side) {
   const center = [L.sh, mid1, L.elbow, [(L.elbow[0] + L.wrist[0]) / 2, (L.elbow[1] + L.wrist[1]) / 2], L.wrist];
   // kalınlık: referans ölçüsü × 1,12 (Scottish Fold); legW ek çarpan
   const lw = S.pose.legW ?? 1;
-  const radii = [7, 5.4 * lw, 4.0 * lw, 3.6 * lw, 3.0 * lw];
+  // foreW: üst kısım kalınlık çarpanları [omuz–kol, dirsek, önkol] (ayakta: arka uyluğu dengeleyecek kadar dolgun)
+  const [wa, wb, wc] = S.pose.foreW || [1, 1, 1];
+  const radii = [7 * wa, 5.4 * lw * wa, 4.0 * lw * wb, 3.6 * lw * wc, 3.0 * lw];
   if (L.pawTop) { center.push(L.pawTop); radii.push(2.8 * lw); }
   const out = tubeOutline(center, radii, 7);
   ctx.beginPath();

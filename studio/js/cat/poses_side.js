@@ -19,9 +19,9 @@ const G = GROUND - 0.5; // patiler zemine tam bassın
 // legX: bacak boy payları (f1/f2 ön kol/önkol, h1/h2 uyluk/incik, m taban); shifts: eklemlerin ölçülen yerleri.
 export const stand = {
   x: 30.5, y: 74, rot: 0,
-  angles: { spine: 0, chest: 0, neck: 14, head: 0, tail0: -116, tail1: 4, tail2: 14, tail3: 18, tail4: 30, tail5: 34, earN: 0, earF: 0 },
+  angles: { spine: 0, chest: 0, neck: -2, head: 0, tail0: -116, tail1: 4, tail2: 14, tail3: 18, tail4: 30, tail5: 34, earN: 0, earF: 0 },
   shifts: {
-    chest: [12, 0], head: [2.9, 0],
+    chest: [12, 0], head: [-2.5, 0],
     shoulder_n: [7.9, -4.7], shoulder_f: [6.2, -4.2],
     hip_n: [-7.2, -4.3], hip_f: [-4.8, -4.6],
     tail0: [0, -5.5], tail1: [1.8, 0], tail2: [1.8, 0], tail3: [1.8, 0], tail4: [1.8, 0], tail5: [1.8, 0],
@@ -33,8 +33,9 @@ export const stand = {
     hf: { paw: [27, G - 1], hock: 11.3, state: "stand" },
   },
   legX: { f1: 3.92, f2: 4.2, h1: 7.57, h2: 3.83, m: 3.78 },
+  foreW: [1.25, 1.3, 1.15],
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
-  breath: 0, body: { sy: 0.76, tuck: 3.5, fat: -1.4 }, tailFront: false,
+  breath: 0, body: { sy: 0.76, tuck: 3.5, fat: -1.4, front: 3 }, tailFront: false,
 };
 
 export const sit = {

@@ -12,15 +12,16 @@ export function bodyPoints(S) {
   const b = S.pose.breath || 0;      // 0..1 nefes
   const fat = S.pose.body?.fat || 0; // loaf/uyku: göbek yanlara yayılır
   const tuck = S.pose.body?.tuck || 0; // ayakta: karın arka bacaklara doğru içeri çekilir
+  const fr = S.pose.body?.front || 0;  // ön yarı dolgunluğu: kalın boyun, öne taşan dolgun göğüs (px)
   return [
     Q(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
     Q(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
     Q(S, "chest", [-2, -16 - b * 0.4]),             // 2 omuz üstü (cidago)
-    Q(S, "neck", [6, -8]),                          // 3 ense
+    Q(S, "neck", [6, -8 - fr * 0.5]),               // 3 ense
     Q(S, "neck", [14, -8]),                         // 4 ense (kafanın altında kalır)
-    Q(S, "neck", [13, 9]),                          // 5 boğaz (kafanın altında)
-    Q(S, "chest", [11, 4 + b * 0.3]),               // 6 göğüs önü
-    Q(S, "chest", [6, 15 + b * 0.6 + fat]),         // 7 göğüs altı
+    Q(S, "neck", [13, 9 + fr]),                     // 5 boğaz (kafanın altında)
+    Q(S, "chest", [11 + fr, 4 + fr * 0.8 + b * 0.3]), // 6 göğüs önü
+    Q(S, "chest", [6 + fr * 0.6, 15 + b * 0.6 + fat]), // 7 göğüs altı
     Q(S, "spine", [15, 17.5 + b * 1.0 + fat * 1.4]),// 8 karın önü
     Q(S, "spine", [4, 17 + b * 0.8 + fat * 1.2 - tuck]),   // 9 karın arkası
     Q(S, "hips", [-6, 14 + fat - tuck * 1.3]),                   // 10 böğür / uyluk altı
@@ -33,7 +34,7 @@ export function draw(ctx, S) {
   const pts = bodyPoints(S);
   const N = pts.length;
   const tufts = [
-    { from: 5.3 / N, to: 7.6 / N, amp: 1.0, n: 3 },   // göğüs yelesi
+    { from: 5.3 / N, to: 7.6 / N, amp: 1.0 + (S.pose.body?.front || 0) * 0.15, n: 3 }, // göğüs yelesi
     { from: 7.6 / N, to: 10.2 / N, amp: 0.8, n: 5 },  // karın tüyü
     { from: 10.4 / N, to: 12.4 / N, amp: 0.9, n: 3 }, // "pantolon"
   ];
