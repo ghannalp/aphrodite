@@ -63,6 +63,17 @@ class Cat(QObject):
     def stop(self) -> None:
         self._timer.stop()
 
+    def pause(self) -> None:
+        """Gizlenince: pencereyi gizle, zamanlayıcıyı durdur (işlemci harcama)."""
+        self._timer.stop()
+        self.window.hide()
+
+    def resume(self) -> None:
+        self._last = time.monotonic()
+        self.window.show()
+        self._render()
+        self._schedule()
+
     def now_s(self) -> float:
         return time.monotonic()
 

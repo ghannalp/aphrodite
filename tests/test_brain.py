@@ -148,3 +148,16 @@ def test_no_network_imports():
     src = Path(__file__).resolve().parent.parent / "app" / "aphrodite"
     for f in src.glob("*.py"):
         assert not banned.search(f.read_text(encoding="utf-8")), f.name
+
+
+def test_manual_sleep_and_wake():
+    b = make(11)
+    b.next_action(0.0)
+    b.set_manual_sleep(True)
+    seen = [b.next_action(1.0).anim for _ in range(4)]
+    assert "sleep" in seen and b.state == "sleep"
+    b.user_idle(0.0)               # sistem "boşta değil" demesi elle uykuyu bozmaz
+    assert b._user_idle
+    b.set_manual_sleep(False)
+    assert b.interrupt_pending
+    assert b.next_action(2.0).anim == "sleep_to_loaf"

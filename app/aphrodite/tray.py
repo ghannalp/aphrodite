@@ -1,0 +1,74 @@
+"""Sistem tepsisi simgesi ve menüsü."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QPoint, Qt, Signal
+from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+
+ICON = Path(__file__).with_name("tray_icon.png")
+
+
+def placeholder_icon() -> QIcon:
+    """Yer tutucu: koyu zemin üstünde turuncu kedi kafası (stüdyodan gerçek simge gelince tray_icon.png olur)."""
+    if ICON.exists():
+        return QIcon(str(ICON))
+    img = QImage(32, 32, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    p = QPainter(img)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(224, 150, 80))
+    p.drawEllipse(4, 8, 24, 20)
+    p.drawPolygon([QPoint(5, 14), QPoint(6, 2), QPoint(14, 9)])
+    p.drawPolygon([QPoint(27, 14), QPoint(26, 2), QPoint(18, 9)])
+    p.setBrush(QColor(40, 30, 40))
+    p.drawEllipse(10, 15, 3, 4)
+    p.drawEllipse(19, 15, 3, 4)
+    p.end()
+    return QIcon(QPixmap.fromImage(img))
+
+
+class Tray(QObject):
+    toggle_visible = Signal(bool)    # True = göster
+    toggle_sleep = Signal(bool)      # True = uyut
+    autostart_changed = Signal(bool)
+    quit_requested = Signal()
+
+    def __init__(self, autostart_on: bool, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.icon = QSystemTrayIcon(placeholder_icon(), self)
+        self.icon.setToolTip("Afrodit")
+        self.menu = QMenu()
+        self.act_visible = QAction("Gizle", self.menu)
+        self.act_sleep = QAction("Uyut", self.menu)
+        self.act_auto = QAction("Oturum açılınca başlat", self.menu)
+        self.act_auto.setCheckable(True)
+        self.act_auto.setChecked(autostart_on)
+        self.act_quit = QAction("Çıkış", self.menu)
+        for a in (self.act_visible, self.act_sleep, self.act_auto):
+            self.menu.addAction(a)
+        self.menu.addSeparator()
+        self.menu.addAction(self.act_quit)
+        self._visible, self._sleeping = True, False
+        self.act_visible.triggered.connect(self._on_visible)
+        self.act_sleep.triggered.connect(self._on_sleep)
+        self.act_auto.toggled.connect(self.autostart_changed)
+        self.act_quit.triggered.connect(self.quit_requested)
+        self.icon.setContextMenu(self.menu)
+
+    def _on_visible(self) -> None:
+        self._visible = not self._visible
+        self.act_visible.setText("Gizle" if self._visible else "Göster")
+        self.toggle_visible.emit(self._visible)
+
+    def _on_sleep(self) -> None:
+        self._sleeping = not self._sleeping
+        self.act_sleep.setText("Uyandır" if self._sleeping else "Uyut")
+        self.toggle_sleep.emit(self._sleeping)
+
+    def show(self) -> bool:
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return False
+        self.icon.show()
+        return True

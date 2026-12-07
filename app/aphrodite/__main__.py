@@ -49,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--log", default="/tmp/aphrodite-demo.log", help="teşhis kaydı dosyası (tık, fare, eylemler)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     args = ap.parse_args(argv)
+    if not (args.demo or args.pace):
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+        from .app import run
+        return run(args.seconds)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s",
                         handlers=[logging.StreamHandler(), logging.FileHandler(args.log, mode="w", encoding="utf-8")])
 

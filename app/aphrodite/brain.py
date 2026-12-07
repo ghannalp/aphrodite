@@ -46,22 +46,33 @@ class Brain:
         self._dwell_end = 0.0
         self._micro_next = False
         self._user_idle = False
+        self._sys_idle = False
+        self._manual = False
         self._sleep_for_idle = False
 
     # --- dış olaylar ---
     def user_idle(self, seconds: float) -> None:
-        idle = seconds >= USER_IDLE_SLEEP_AFTER_S
+        self._sys_idle = seconds >= USER_IDLE_SLEEP_AFTER_S
+        self._update_idle()
+
+    def user_returned(self) -> None:
+        self._sys_idle = False
+        self._update_idle()
+
+    def set_manual_sleep(self, on: bool) -> None:
+        """Tepsi menüsünden Uyut/Uyandır."""
+        self._manual = on
+        self._update_idle()
+
+    def _update_idle(self) -> None:
+        idle = self._sys_idle or self._manual
         if idle and not self._user_idle:
             self._user_idle = True
             self.interrupt_pending = True
         elif not idle and self._user_idle:
-            self.user_returned()
-
-    def user_returned(self) -> None:
-        was = self._user_idle
-        self._user_idle = False
-        if was and self.state == "sleep" and self._sleep_for_idle:
-            self.interrupt_pending = True
+            self._user_idle = False
+            if self.state == "sleep" and self._sleep_for_idle:
+                self.interrupt_pending = True
 
     # --- ana giriş ---
     def next_action(self, now_s: float) -> Action:
