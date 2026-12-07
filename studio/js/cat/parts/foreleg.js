@@ -37,6 +37,20 @@ export function draw(ctx, S, side) {
   const [wa, wb, wc] = S.pose.foreW || [1, 1, 1];
   const radii = [7 * wa, 5.4 * lw * wa, 4.0 * lw * wb, 3.6 * lw * wc, 3.0 * lw];
   if (L.pawTop) { center.push(L.pawTop); radii.push(2.8 * lw); }
+  // foreBack: borunun merkezini gövdeye doğru (geri) kaydır [px, nokta başına]. Kalınlık aynı kalır ama hacim
+  // öne değil gövdeye verilir; ön kenar referansta ölçülen göğüs–ön kol hattına oturur (ayakta).
+  const fb = S.pose.foreBack;
+  if (fb) {
+    const nrm = center.map((c, i) => {
+      const a2 = center[Math.max(0, i - 1)], b2 = center[Math.min(center.length - 1, i + 1)];
+      const tx = b2[0] - a2[0], ty = b2[1] - a2[1], l = Math.hypot(tx, ty) || 1;
+      return [-ty / l, tx / l];
+    });
+    for (let i = 0; i < center.length; i++) {
+      const d = fb[i] || 0;
+      center[i] = [center[i][0] + nrm[i][0] * d, center[i][1] + nrm[i][1] * d];
+    }
+  }
   const out = tubeOutline(center, radii, 7);
   ctx.beginPath();
   pathSmooth(ctx, out, true, 0.8);

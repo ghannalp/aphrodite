@@ -34,6 +34,7 @@ export const stand = {
   },
   legX: { f1: 3.92, f2: 4.2, h1: 7.57, h2: 3.83, m: 3.78 },
   foreW: [1.25, 1.3, 1.15],
+  foreBack: [4.5, 2.6, 0.2],
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
   breath: 0, body: { sy: 0.76, tuck: 3.5, fat: -1.4, front: 3 }, tailFront: false,
 };

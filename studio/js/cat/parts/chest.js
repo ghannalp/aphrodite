@@ -6,12 +6,13 @@ import { addFill } from "../../lines.js";
 import { radGrad } from "../../draw.js";
 
 export function draw(ctx, S) {
-  const fr = S.pose.body?.front || 0; // ayakta: daha dolgun, öne taşan yele
+  // ayakta (body.front): yele göğüs hattının içinde kalır, öne taşmaz
+  const k = Math.min(1, (S.pose.body?.front || 0) / 3);
   const pts = [
     P(S, "neck", [12, 2]),
-    P(S, "neck", [15, 6.5 + fr * 0.8]),
-    P(S, "chest", [9 + fr, 3 + fr * 0.8]),
-    P(S, "chest", [6 + fr * 0.6, 9 + fr * 0.5]),
+    P(S, "neck", [15, 6.5]),
+    P(S, "chest", [9 - 1.5 * k, 3]),
+    P(S, "chest", [6 - 2.5 * k, 9 - 1.5 * k]),
     P(S, "chest", [1, 8]),
     P(S, "chest", [1, 0]),
     P(S, "neck", [7, 0]),
