@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject, QTimer
 
 from .animator import Animator
 from .brain import Action
+from .states import ANIM_STATES as ANIM_STATE
 from .sprites import Animation, mirrored
 from .window import CatWindow
 from .world import World
@@ -21,7 +22,7 @@ class Cat(QObject):
     """`policy.next_action(now_s) -> Action` veren herhangi bir nesneyle çalışır."""
 
     def __init__(self, library: dict[str, Animation], world: World, window: CatWindow, policy,
-                 x: int | None = None) -> None:
+                 x: int | None = None, on_tick=None) -> None:
         super().__init__()
         self.library, self.world, self.window, self.policy = library, world, window, policy
         self.animator = Animator()
@@ -32,6 +33,7 @@ class Cat(QObject):
         self._action_done = False
         self._last = time.monotonic()
         self._warned: set[str] = set()
+        self.on_tick = on_tick   # on_tick(dt_s, durum_adı): ihtiyaçları ilerletmek için
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_timer)
@@ -54,6 +56,8 @@ class Cat(QObject):
     # --- eylem ---
     def _next(self) -> Action:
         for _ in range(8):  # eksik animasyon varsa o eylemi atla
+            if hasattr(self.policy, "x"):
+                self.policy.x = self.x   # beyin gerçek konumu bilsin
             act = self.policy.next_action(self.now_s())
             if act.anim in self.library:
                 return act
@@ -97,6 +101,8 @@ class Cat(QObject):
         dt = now - self._last
         self._last = now
         self._action_elapsed += dt
+        if self.on_tick is not None and self.action is not None:
+            self.on_tick(dt, ANIM_STATE.get(self.action.anim, ("", ""))[1])
         self.animator.tick(max(1, round(dt * 1000)))
         self.x = self.world.clamp_anchor(self.x + self.animator.consumed_dx(), 112)
         guard = 0

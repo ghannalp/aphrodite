@@ -44,7 +44,7 @@ class PacingPolicy:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aphrodite")
-    ap.add_argument("--demo", action="store_true", help="kısa deneme (çift tıkla ya da --seconds sonra kapanır)")
+    ap.add_argument("--demo", action="store_true", help="beyinle çalış, tıklamaları günlüğe yaz (--seconds ile kapanır)")
     ap.add_argument("--pace", action="store_true", help="Adım 5 yürüme denemesi (beyin yok)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     args = ap.parse_args(argv)
@@ -56,7 +56,23 @@ def main(argv: list[str] | None = None) -> int:
     window = CatWindow()
     x = (world.left + world.right) // 2
     policy = PacingPolicy(world, x)
-    cat = Cat(library, world, window, policy, x)
+    if args.pace:
+        on_tick, idle = None, None
+    else:
+        import random
+        from .brain import Brain
+        from .idle import IdleWatcher
+        from .needs import Needs, tick as needs_tick
+        brain = Brain(random.Random(), Needs(), bounds=(world.left + 56, world.right - 56), x=x)
+        policy = brain
+        idle = IdleWatcher()
+        idle.idle_changed.connect(brain.user_idle)
+
+        def on_tick(dt, state):
+            brain.needs = needs_tick(brain.needs, dt, state)
+    cat = Cat(library, world, window, policy, x, on_tick=on_tick)
+    if idle is not None:
+        idle.start()
     logging.info("platform=%s zemin=%d sol=%d sağ=%d", QGuiApplication.platformName(), world.floor_y,
                  world.left, world.right)
     if args.demo or args.pace:
