@@ -93,7 +93,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(b'{"ok": true}')
 
     def log_message(self, fmt, *args):
-        if "POST" in (args[0] if args else ""):
+        if "POST" in (str(args[0]) if args else ""):  # 404 vb. durumlarda args[0] HTTPStatus olabilir
             sys.stderr.write("%s\n" % (fmt % args))
 
 
