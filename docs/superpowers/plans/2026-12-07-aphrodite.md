@@ -445,3 +445,18 @@ Adım 4 ve 6 bitmiş olmalı.
   (Adım 5→6, `app/aphrodite/` + `tests/`). Dosyaları çakışmaz. Her oturum kendi çalışma kopyasında (worktree),
   kendi dalında çalışır; yönetici dalları sırayla `main`'e birleştirir.
 - Adım 7'den sonra her adım (9–13) önce çizim, sonra kod; ikisi aynı anda değil.
+
+---
+
+## Ek (2026-12-07): canlılık çeşitlemeleri — kullanıcı kararı
+
+Ayrıntı: `docs/sprite-format.md` "Sürüm 2 eki". Etkilenen adımlar:
+- **Adım 4 (Stüdyo):** yan profil kafa (öne/hafif aşağı bakan) çizilir ve kullanıcıya onaylatılır; `walk` ve tüm boşta
+  döngüler bu kafayla yeniden yapılır; ekteki yeni adlar çizilir. İzleyiciye dönük kafa (onaylı 3. tur yüzü)
+  yalnızca `*_watch` ile kullanılır.
+- **Adım 6/7 (Uygulama):** `sprites.load_library` manifest v2'yi okur (`variants`); `Animator`/beyin döngü
+  çeşidini ağırlıklı rastgele seçer; `states.MICRO` yeni mikroları içerir (izleme seyrek: durum başına ağırlığın
+  ≤ %10'u); uyku grafı `sleep ↔ sleep_curl`, `sleep ↔ sleep_side` (uykuda ara sıra pozisyon değişir, uyku süresi
+  bölünmez). Testler: `test_load_library_reads_variants`, `test_variant_choice_weighted`,
+  `test_watch_is_rare`, `test_sleep_position_changes_stay_asleep`, graf bağlılığı ve `test_calm_time_budget`
+  (uyku çeşitleri sakin sayılır) yeşil.
