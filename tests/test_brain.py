@@ -9,7 +9,8 @@ from aphrodite.brain import Brain
 from aphrodite.needs import Needs, tick
 from aphrodite.sprites import load_library
 
-CALM = {"sleep", "loaf", "sit"}
+CALM = {"sleep", "sleep_curl", "sleep_side", "loaf", "sit"}
+SLEEPERS = set(states.SLEEP_STATES)
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def simulate(brain: Brain, durations: dict[str, float], hours: float = 8.0, step
         if step_user:
             step_user(brain, now)
         act = brain.next_action(now)
-        d = act.duration_s if act.duration_s is not None else durations[act.anim]
+        d = act.duration_s if act.duration_s is not None else durations.get(act.anim, 3.0)
         log.append((now, d, act))
         st = states.ANIM_STATES[act.anim][1]
         brain.needs = tick(brain.needs, d, st)
@@ -33,13 +34,22 @@ def simulate(brain: Brain, durations: dict[str, float], hours: float = 8.0, step
     return log
 
 
-def make(seed=1, **kw):
-    return Brain(random.Random(seed), Needs(), bounds=(110, 1800), **kw)
+def _placeholder_names() -> set[str]:
+    import json
+    from conftest import ASSETS
+    return set(json.loads((ASSETS / "manifest.json").read_text())["animations"])
 
 
-def test_brain_never_jumps_without_transition(durations):
+def make(seed=1, full=False, **kw):
+    """full=False: yalnızca yer tutucu kütüphanedeki adlar; full=True: v2'deki tüm adlar (eksik ad yok)."""
+    return Brain(random.Random(seed), Needs(), bounds=(110, 1800),
+                 available=None if full else _placeholder_names(), **kw)
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_brain_never_jumps_without_transition(durations, full):
     dur, _ = durations
-    log = simulate(make(2), dur, hours=40)
+    log = simulate(make(2, full=full), dur, hours=40)
     assert len(log) > 5000
     prev = None
     for _, _, act in log:
@@ -55,13 +65,16 @@ def test_brain_never_idles_without_animation(durations):
         assert act.anim in names
 
 
-def test_wake_chain_order(durations):
+@pytest.mark.parametrize("full", [False, True])
+def test_wake_chain_order(durations, full):
     dur, _ = durations
-    names = [a.anim for _, _, a in simulate(make(4), dur, hours=30)]
+    names = [a.anim for _, _, a in simulate(make(4, full=full), dur, hours=30)]
+    in_sleep = lambda n: states.ANIM_STATES[n][0] in SLEEPERS and states.ANIM_STATES[n][1] in SLEEPERS
     chains = 0
-    for i, n in enumerate(names):
-        if n == "sleep" and i + 1 < len(names):
-            nxt = names[i + 1 : i + 7]
+    for i, n in enumerate(names[:-1]):
+        if in_sleep(n) and not in_sleep(names[i + 1]):
+            assert states.ANIM_STATES[n][1] == "sleep", "uyanma her zaman `sleep` pozundan başlar"
+            nxt = names[i + 1 : i + 6]
             assert nxt[:2] == ["sleep_to_loaf", "loaf_stretch"]
             rest = nxt[2:]
             if rest[0] == "loaf_lick":
@@ -101,15 +114,24 @@ def test_user_idle_sleep_continues_until_user_returns_then_wakes_slowly(duration
 
 def test_sleep_duration_in_range(durations):
     dur, _ = durations
-    sleeps = [a.duration_s for _, _, a in simulate(make(7), dur, hours=40) if a.anim == "sleep"]
-    assert len(sleeps) >= 10
-    assert all(240 <= s <= 1200 for s in sleeps)
+    for full in (False, True):
+        total, periods = 0.0, []
+        for _, d, a in simulate(make(7, full=full), dur, hours=40):
+            if states.ANIM_STATES[a.anim][0] in SLEEPERS and states.ANIM_STATES[a.anim][1] in SLEEPERS:
+                total += d
+            elif total:
+                periods.append(total)
+                total = 0.0
+        assert len(periods) >= 10
+        # her uyku dönemi (pozlar ve geçişleri dahil) 4–20 dk; parçalara bölünse de uyanma araya girmez
+        assert all(240 <= p <= 1200 + 120 for p in periods), (min(periods), max(periods))
 
 
-def test_calm_time_budget(durations):
+@pytest.mark.parametrize("full", [False, True])
+def test_calm_time_budget(durations, full):
     dur, _ = durations
     total = calm = walking = 0.0
-    for _, d, act in simulate(make(8), dur, hours=8):
+    for _, d, act in simulate(make(8, full=full), dur, hours=8):
         src, dst = states.ANIM_STATES[act.anim]
         total += d
         if src in CALM and dst in CALM:
@@ -161,3 +183,48 @@ def test_manual_sleep_and_wake():
     b.set_manual_sleep(False)
     assert b.interrupt_pending
     assert b.next_action(2.0).anim == "sleep_to_loaf"
+
+
+def test_watch_is_rare():
+    for st, micros in states.MICRO.items():
+        total = sum(w for _, w in micros)
+        for n, w in micros:
+            if n.endswith("_watch"):
+                assert w / total <= 0.10, (st, n)
+    # simülasyonda da seyrek
+    dur = {}
+    names = [a.anim for _, _, a in simulate(make(12, full=True), dur, hours=40)]
+    watch = sum(n.endswith("_watch") for n in names)
+    micro = sum(n in {m for ms in states.MICRO.values() for m, _ in ms} for n in names)
+    assert 0 < watch / micro <= 0.10
+
+
+def test_sleep_position_changes_stay_asleep():
+    b = make(13, full=True)
+    names, t = [], 0.0
+    b.next_action(0.0)
+    b.set_manual_sleep(True)
+    while t < 3600 * 3:
+        a = b.next_action(t)
+        names.append(a.anim)
+        t += a.duration_s if a.duration_s is not None else 4.0
+        if a.anim == "sleep_to_loaf":
+            break
+    assert any(n in ("sleep_to_curl", "sleep_to_side") for n in names[:-1])
+    assert all(n != "sleep_to_loaf" for n in names[:-1]), "poz değişimi uyanmayı tetiklememeli"
+    # uyku süresince hep uyku pozlarında
+    for n in names[names.index("loaf_to_sleep") + 1 : -1]:
+        assert states.ANIM_STATES[n][0] in SLEEPERS
+
+
+def test_missing_anims_are_never_used():
+    only = _placeholder_names()
+    names = {a.anim for _, _, a in simulate(make(14), {}, hours=30)}
+    assert names <= only
+
+
+def test_pose_change_needs_all_anims(durations):
+    avail = _placeholder_names() | {"sleep_curl"}   # geçiş animasyonları yok: poz değişimi olmamalı
+    b = Brain(random.Random(3), Needs(), bounds=(110, 1800), available=avail)
+    names = {a.anim for _, _, a in simulate(b, {}, hours=30)}
+    assert "sleep_curl" not in names and names <= avail

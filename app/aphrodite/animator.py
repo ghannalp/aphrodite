@@ -12,6 +12,7 @@ class Animator:
         self._i = 0
         self._elapsed = 0
         self._on_done: Callable[[], None] | None = None
+        self._on_loop: Callable[[], None] | None = None
         self._done = False
         self._dx = 0
         self._changed = False
@@ -29,9 +30,10 @@ class Animator:
     def done(self) -> bool:
         return self._done
 
-    def play(self, anim: Animation, on_done: Callable[[], None] | None = None) -> None:
+    def play(self, anim: Animation, on_done: Callable[[], None] | None = None,
+             on_loop: Callable[[], None] | None = None) -> None:
         self._anim, self._i, self._elapsed = anim, 0, 0
-        self._on_done, self._done = on_done, False
+        self._on_done, self._on_loop, self._done = on_done, on_loop, False
         self._changed = True
 
     def ms_to_next(self) -> int:
@@ -63,6 +65,9 @@ class Animator:
             elif self._anim.loop:
                 self._i = 0
                 self._changed = True
+                if self._on_loop is not None:
+                    self._on_loop()   # çeşit değiştirmek için play() çağırabilir
+                    break
             else:
                 self._done = True
                 self._elapsed = 0

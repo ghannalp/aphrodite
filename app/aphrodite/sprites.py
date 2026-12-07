@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,12 +56,29 @@ def _load_one(assets_dir: Path, name: str) -> Animation:
     return Animation(str(meta.get("name", name)), str(meta.get("view", "side")), bool(meta["loop"]), frames)
 
 
-def load_library(assets_dir: Path) -> dict[str, Animation]:
+class Library(dict):
+    """Ad → Animation sözlüğü; ek olarak döngü çeşitleri (manifest v2 `variants`)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.variants: dict[str, list[str]] = {}
+
+
+def choose_variant(name: str, variants: dict[str, list[str]], rng: random.Random) -> str:
+    """Döngü adının çeşitlerinden ağırlıklı rastgele biri: ilk ad 3, diğerleri 1. Çeşidi yoksa adın kendisi."""
+    opts = variants.get(name)
+    if not opts:
+        return name
+    return rng.choices(opts, weights=[3] + [1] * (len(opts) - 1))[0]
+
+
+def load_library(assets_dir: Path) -> Library:
     """Manifestteki animasyonları yükler. Bozuk/eksik olanı atlar ve günlüğe yazar; asla çökmez."""
     assets_dir = Path(assets_dir)
-    lib: dict[str, Animation] = {}
+    lib = Library()
     try:
-        names = json.loads((assets_dir / "manifest.json").read_text(encoding="utf-8"))["animations"]
+        manifest = json.loads((assets_dir / "manifest.json").read_text(encoding="utf-8"))
+        names = manifest["animations"]
     except (OSError, ValueError, KeyError, TypeError) as e:
         log.warning("manifest okunamadı (%s): %s", assets_dir, e)
         return lib
@@ -69,6 +87,13 @@ def load_library(assets_dir: Path) -> dict[str, Animation]:
             lib[name] = _load_one(assets_dir, name)
         except Exception as e:  # noqa: BLE001 — her türlü bozukluk atlanır
             log.warning("animasyon atlandı: %s (%s)", name, e)
+    raw = manifest.get("variants", {})
+    if isinstance(raw, dict):   # sürüm 1'de yok; yüklenemeyen çeşitler listeden düşer
+        for base, opts in raw.items():
+            if isinstance(opts, list):
+                ok = [n for n in opts if n in lib]
+                if len(ok) > 1 or (ok and ok[0] != base):
+                    lib.variants[base] = ok
     return lib
 
 

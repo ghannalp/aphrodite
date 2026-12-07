@@ -97,3 +97,39 @@ def test_frame_bbox_empty_frame_is_empty():
     img = QImage(112, 112, QImage.Format_ARGB32)
     img.fill(QColor(0, 0, 0, 0))
     assert frame_bbox(img).isEmpty()
+
+
+def _fake_assets(tmp_path, manifest, names):
+    import json as _j
+    for n in names:
+        img = QImage(8, 8, QImage.Format_ARGB32)
+        img.fill(QColor(1, 2, 3, 255))
+        img.save(str(tmp_path / f"{n}.png"))
+        (tmp_path / f"{n}.json").write_text(_j.dumps({"name": n, "view": "side", "frame_w": 8, "frame_h": 8,
+            "loop": True, "frames": [{"ms": 100, "ax": 4, "ay": 7, "dx": 0}]}))
+    (tmp_path / "manifest.json").write_text(_j.dumps(manifest))
+
+
+def test_load_library_reads_variants(tmp_path):
+    _fake_assets(tmp_path, {"version": 2, "animations": ["walk", "walk_sniff", "sit_idle", "sit_idle_b", "yok"],
+                            "variants": {"walk": ["walk", "walk_sniff"], "sit_idle": ["sit_idle", "sit_idle_b", "yok"]}},
+                 ["walk", "walk_sniff", "sit_idle", "sit_idle_b"])
+    lib = load_library(tmp_path)
+    assert set(lib) == {"walk", "walk_sniff", "sit_idle", "sit_idle_b"}   # eksik "yok" atlandı
+    assert lib.variants == {"walk": ["walk", "walk_sniff"], "sit_idle": ["sit_idle", "sit_idle_b"]}
+
+
+def test_load_library_v1_manifest_has_no_variants(assets_dir):
+    lib = load_library(assets_dir)
+    assert lib.variants == {}
+
+
+def test_variant_choice_weighted():
+    import random
+    from aphrodite.sprites import choose_variant
+    rng = random.Random(1)
+    v = {"walk": ["walk", "walk_sniff"]}
+    picks = [choose_variant("walk", v, rng) for _ in range(4000)]
+    share = picks.count("walk") / len(picks)
+    assert 0.70 < share < 0.80          # 3 : 1 → %75
+    assert choose_variant("sit_idle", v, rng) == "sit_idle"   # çeşidi olmayan adın kendisi

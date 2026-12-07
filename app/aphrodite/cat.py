@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import time
 
 from PySide6.QtCore import QObject, QTimer
@@ -10,7 +11,7 @@ from PySide6.QtGui import QCursor
 from .animator import Animator
 from .brain import Action
 from .states import ANIM_STATES as ANIM_STATE
-from .sprites import Animation, mirrored
+from .sprites import Animation, choose_variant, mirrored
 from .window import CatWindow
 from .world import World
 
@@ -28,6 +29,8 @@ class Cat(QObject):
         super().__init__()
         self.library, self.world, self.window, self.policy = library, world, window, policy
         self.animator = Animator()
+        self._rng = random.Random()
+        self._variants = getattr(library, "variants", {})
         self.x = world.clamp_anchor(x if x is not None else (world.left + world.right) // 2, 112)
         self.facing_left = False
         self.action: Action | None = None
@@ -83,7 +86,7 @@ class Cat(QObject):
             if hasattr(self.policy, "x"):
                 self.policy.x = self.x   # beyin gerçek konumu bilsin
             act = self.policy.next_action(self.now_s())
-            if act.anim in self.library:
+            if choose_variant(act.anim, self._variants, self._rng) in self.library:
                 return act
             if act.anim not in self._warned:
                 self._warned.add(act.anim)
@@ -100,10 +103,17 @@ class Cat(QObject):
         self.facing_left = act.facing_left
         self._action_elapsed = 0.0
         self._action_done = False
-        anim = self.library[act.anim]
+        self._play(act)
+
+    def _play(self, act: Action) -> None:
+        """Animasyonu başlatır; döngüyse her turun sonunda çeşidi yeniden seçer (dikişsiz: ilk/son kare aynı poz)."""
+        anim = self.library[choose_variant(act.anim, self._variants, self._rng)]
         if act.facing_left:
             anim = mirrored(anim)
-        self.animator.play(anim, on_done=self._one_shot_done if not anim.loop else None)
+        if anim.loop:
+            self.animator.play(anim, on_loop=lambda: self._play(act))
+        else:
+            self.animator.play(anim, on_done=self._one_shot_done)
 
     def _one_shot_done(self) -> None:
         self._action_done = True

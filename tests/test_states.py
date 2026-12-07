@@ -33,3 +33,10 @@ def test_every_state_has_idle_loop_and_micro_except_sleep_and_walk():
 
 def test_sit_to_loaf_edge_name():
     assert states.GRAPH["sit"]["loaf"] == "sit_to_loaf"
+
+
+def test_sleep_poses_return_through_sleep():
+    assert states.path("sleep_curl", "loaf") == ["curl_to_sleep", "sleep_to_loaf"]
+    assert states.path("sleep_side", "sleep_curl") == ["side_to_sleep", "sleep_to_curl"]
+    for p in states.SLEEP_STATES:
+        assert p in states.IDLE_ANIM
