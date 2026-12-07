@@ -44,7 +44,7 @@ export function pixelize(src, palette, opts = {}) {
   const S = sourceData(src);
   const sw = S.width, sh = S.height, sd = S.data;
   const out = new Uint8ClampedArray(w * h * 4);
-  const colors = palette.colors;
+  const colors = palette.quant || palette.colors;
 
   for (let y = 0; y < h; y++) {
     const y0 = Math.floor((y * sh) / h), y1 = Math.max(y0 + 1, Math.floor(((y + 1) * sh) / h));

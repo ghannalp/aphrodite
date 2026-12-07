@@ -5,12 +5,12 @@
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 export const C = {
-  // gövde: açık sıcak gri-bej (fotoğraflarda ışığa göre kremden mavimsi griye kayıyor; ortası seçildi)
-  cream0: "#F7F3EE",
-  cream1: "#ECE5DC",
-  cream2: "#DCD3C8",
-  cream3: "#C6BCB1",
-  cream4: "#A99F97",
+  // gövde: çok açık, soğuk krem-beyaz (yakın plan fotoğraflar)
+  cream0: "#F8F6F3",
+  cream1: "#EEEBE6",
+  cream2: "#DEDAD4",
+  cream3: "#C9C4BE",
+  cream4: "#ACA7A3",
   // krem → mavi geçiş (colorpoint)
   mist1: "#D2CDCB",
   mist2: "#B8B5BA",
@@ -20,15 +20,15 @@ export const C = {
   blue3: "#6F7286",
   blue4: "#585B6E",
   blue5: "#424557",
-  // göz: soluk altın-amber (fotoğraflarda sarı-yeşilimsi amber)
-  eye0: "#EDDC8E",
-  eye1: "#CDAE58",
-  eye2: "#94793A",
+  // göz: açık buz mavisi (yakın plan fotoğraflar)
+  eye0: "#D4E7EE",
+  eye1: "#A9C6D3",
+  eye2: "#7A97A8",
   pupil: "#1C1820",
   shine: "#FFFFFF",
-  // burun derisi (koyu mavi-gri), ağız içi, dil, pati yastığı
-  nose: "#5D5868",
-  noseD: "#3A3644",
+  // burun derisi (siyah), ağız içi, dil, pati yastığı
+  nose: "#2B2830",
+  noseD: "#17151B",
   mouth: "#7A3A4A",
   tongue: "#E59AA3",
   tongue2: "#C87482",
@@ -52,6 +52,10 @@ export const PALETTE = {
   colors: FILL_NAMES.map((k) => hex(C[k])),
   outline: [hex(C.lineWarm), hex(C.lineCool)],
 };
+// Piksele indirmede yalnızca tüy tonları kullanılır; göz/burun/ağız/dil/yastık renkleri yalnızca elle basılır
+// (yoksa geçiş bölgelerinde pembe/sarı benekler çıkar).
+const STAMP_ONLY = new Set(["eye0", "eye1", "eye2", "pupil", "shine", "nose", "noseD", "mouth", "tongue", "tongue2", "pad"]);
+PALETTE.quant = FILL_NAMES.filter((k) => !STAMP_ONLY.has(k)).map((k) => hex(C[k]));
 
 export const rgb = (name) => hex(C[name]);
 

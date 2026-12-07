@@ -31,22 +31,21 @@ export function draw(ctx, S) {
     ctx.fill();
     ctx.save();
     ctx.clip();
-    // maske: göz çevresi + burun köprüsü (geniş, yumuşak)
-    ctx.fillStyle = radGrad(ctx, 1.5, -1, 0, 13, [
-      [0, C.blue2], [0.35, C.blue1], [0.62, C.mist2], [0.85, "rgba(210,205,203,0.5)"], [1, "rgba(210,205,203,0)"],
+    // alın: ortada yukarı doğru yumuşakça açılan gri
+    ctx.fillStyle = radGrad(ctx, 1.5, -6, 0, 9, [[0, C.mist2], [0.6, "rgba(184,181,186,0.5)"], [1, "rgba(184,181,186,0)"]]);
+    ctx.fillRect(-12, -15, 26, 18);
+    // maske: gözleri, burun köprüsünü, ağız ve çeneyi kaplayan koyu oval
+    ctx.save();
+    ctx.translate(1.4, 2.2);
+    ctx.scale(0.88, 1.08);
+    ctx.fillStyle = radGrad(ctx, 0, 0, 0, 10.4, [
+      [0, C.blue3], [0.45, C.blue3], [0.7, C.blue2], [0.86, C.blue1], [0.95, "rgba(164,166,179,0.5)"], [1, "rgba(164,166,179,0)"],
     ]);
-    ctx.fillRect(-16, -16, 32, 32);
-    // burun köprüsünde koyu dikey bant (fotoğraftaki gibi)
-    ctx.fillStyle = radGrad(ctx, 1.6, 0, 0, 4.5, [[0, C.blue3], [1, "rgba(111,114,134,0)"]]);
-    ctx.fillRect(-4, -6, 11, 10);
-    // bıyık yastıkları ve ağız çevresi: açık
-    ctx.fillStyle = radGrad(ctx, 1.4, 6.2, 0, 5.5, [[0, C.cream1], [0.6, "rgba(236,229,220,0.8)"], [1, "rgba(236,229,220,0)"]]);
-    ctx.fillRect(-6, 1, 15, 11);
-    // yanaklar: açık, dolgun
-    for (const cx of [-9.5, 10.5]) {
-      ctx.fillStyle = radGrad(ctx, cx, 6, 0, 6, [[0, "rgba(236,229,220,0.9)"], [1, "rgba(236,229,220,0)"]]);
-      ctx.fillRect(cx - 7, -1, 14, 14);
-    }
+    ctx.fillRect(-14, -14, 28, 28);
+    ctx.restore();
+    // burun köprüsü ve ağız çevresi biraz daha koyu
+    ctx.fillStyle = radGrad(ctx, 1.6, 3, 0, 5, [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
+    ctx.fillRect(-4, -3, 11, 12);
     ctx.restore();
   });
 }

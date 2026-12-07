@@ -12,12 +12,12 @@ const G = GROUND - 0.5; // patiler zemine tam bassın
 
 export const stand = {
   x: 37, y: 80, rot: 0,
-  angles: { spine: -2, chest: 2, neck: 12, head: 0, tail0: -118, tail1: 10, tail2: 12, tail3: 14, tail4: 18, tail5: 20, earN: 0, earF: 0 },
+  angles: { spine: 0, chest: 0, neck: -14, head: 0, tail0: -118, tail1: 10, tail2: 12, tail3: 14, tail4: 18, tail5: 20, earN: 0, earF: 0 },
   legs: {
     fn: { paw: [64, G], state: "stand" },
     ff: { paw: [59, G - 1], state: "stand" },
-    hn: { paw: [36, G], hock: 10, state: "stand" },
-    hf: { paw: [41, G - 1], hock: 10, state: "stand" },
+    hn: { paw: [37, G], hock: 16, state: "stand" },
+    hf: { paw: [42, G - 1], hock: 16, state: "stand" },
   },
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
   breath: 0, body: { fat: 0 }, tailFront: false,

@@ -4,11 +4,12 @@
 // Durumlar: face.eyeOpen (1 açık … 0 kapalı), face.mouth (0 … 1 esneme), face.tongue (0/1 dil).
 import { rgb } from "../../palette.js";
 import { apply } from "../../geom.js";
+import { rasterize } from "../../lines.js";
 
 const K = {
   k: rgb("lineCool"), p: rgb("pupil"), a: rgb("eye0"), b: rgb("eye1"), c: rgb("eye2"), w: rgb("shine"),
   n: rgb("nose"), N: rgb("noseD"), m: rgb("mist1"), h: rgb("cream0"), d: rgb("blue3"), D: rgb("blue4"),
-  L: rgb("blue3"), M: rgb("mouth"), t: rgb("tongue"), T: rgb("tongue2"),
+  L: rgb("blue3"), M: rgb("mouth"), g: rgb("blue2"), G: rgb("blue3"), q: rgb("blue5"), t: rgb("tongue"), T: rgb("tongue2"),
 };
 // Siluet dışına taşabilen karakterler (bıyık, dil)
 const FREE = new Set(["w", "t", "T"]);
@@ -26,40 +27,39 @@ const EYE_FAR = {
 // Burun + ağız + bıyık yastıkları + çene. Sol üst = kafa merkezine göre (-4, +1). Burun x 0..2.
 const MUZZLE = {
   closed: [
-    "...dNnNd...",
-    "....dNd....",
-    "..mhhDhhm..",
-    ".mhdDhDdhm.",
-    "..mhhmhhm..",
-    "...mhhhm...",
-    "....mmm....",
+    "...GNNNG...",
+    "....GNG....",
+    "...gdqdg...",
+    "..gdqGqdg..",
+    "..gqgggqg..",
+    "...gGGGg...",
+    "....GGG....",
   ],
   yawn: [
-    "...dNnNd...",
-    "..mhdNdhm..",
-    ".mhDDDDDhm.",
-    ".mhDMMMDhm.",
-    "..hDMtMDh..",
-    "...DtttD...",
-    "....DDD....",
+    "...GNNNG...",
+    "...gGNGg...",
+    "..gqqqqqg..",
+    "..qMMMMMq..",
+    "..qMtttMq..",
+    "...qtttq...",
+    "....qqq....",
   ],
   tongue: [
-    "...dNnNd...",
-    "....dNd....",
-    "..mhhDhhm..",
-    ".mhdDhDdhm.",
-    "..mhhttm...",
-    "...mhTTm...",
-    "....mmm....",
+    "...GNNNG...",
+    "....GNG....",
+    "...gdqdg...",
+    "..gdqGqdg..",
+    "..gqgttqg..",
+    "...gGTTg...",
+    "....GGG....",
   ],
 };
-// Bıyıklar: kafa merkezine göre piksel listeleri (uzak taraf sağa, yakın taraf sola)
+// Bıyıklar: kafa merkezine göre [başlangıç, orta, bitiş] (uzak taraf sağa-aşağı, yakın taraf sola-aşağı yelpaze)
 const WHISKERS = [
-  [[6, 3], [8, 2], [10, 2], [12, 1], [14, 1], [15, 0], [16, 0], [17, 0], [18, -1]],
-  [[6, 4], [8, 4], [10, 4], [12, 4], [14, 4], [15, 5], [16, 5], [17, 5], [18, 5], [19, 6]],
-  [[6, 5], [8, 6], [10, 7], [12, 7], [13, 8], [14, 8], [15, 9], [16, 9]],
-  [[-5, 3], [-8, 2], [-11, 2], [-14, 1], [-15, 1], [-16, 0], [-17, 0], [-18, 0]],
-  [[-5, 4], [-8, 4], [-11, 4], [-14, 5], [-15, 5], [-16, 5], [-17, 6], [-18, 6]],
+  [[8, 3], [14, 3], [20, 4]],
+  [[8, 5], [14, 7], [19, 10]],
+  [[-7, 3], [-13, 3], [-19, 4]],
+  [[-7, 5], [-13, 7], [-18, 10]],
 ];
 
 function put(img, x, y, ch) {
@@ -89,20 +89,13 @@ export function overlay(img, S) {
   const mouth = (f.mouth ?? 0) > 0.5 ? "yawn" : (f.tongue ?? 0) > 0.5 ? "tongue" : "closed";
   if (!f.noWhiskers) {
     for (const line of WHISKERS) {
-      const [ax, ay] = at(line[0][0], line[0][1]);
-      const pts = [];
-      for (let k = 0; k < line.length; k++) {
-        pts.push(line[k]);
-        const nx2 = line[k + 1];
-        if (nx2) for (let x = line[k][0] + Math.sign(nx2[0] - line[k][0]); x !== nx2[0]; x += Math.sign(nx2[0] - line[k][0])) pts.push([x, line[k][1]]);
-      }
-      for (const [x, y] of pts) {
-        // yalnızca siluetin dışına taşan uçlar (yüzün üstünde beyaz şerit olmasın)
-        const px = ax + (x - line[0][0]), py = ay + (y - line[0][1]);
+      const pts = line.map(([x, y]) => { const [px, py] = at(x, y); return [px + 0.5, py + 0.5]; });
+      for (const [px, py] of rasterize(pts)) {
         if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
         const i = (py * img.width + px) * 4;
-        const outline = img.data[i + 3] && img.data[i] < 70 && img.data[i + 1] < 70;
-        if (!img.data[i + 3] || outline) put(img, px, py, "w");
+        // koyu üstünde beyaz, açık tüy üstünde gri çizgi (her zeminde seçilsin)
+        const lum = img.data[i + 3] ? (img.data[i] * 3 + img.data[i + 1] * 4 + img.data[i + 2]) / 8 : 0;
+        put(img, px, py, lum < 185 ? "w" : "g");
       }
     }
   }
