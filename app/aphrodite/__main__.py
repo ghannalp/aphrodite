@@ -46,9 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aphrodite")
     ap.add_argument("--demo", action="store_true", help="beyinle çalış, tıklamaları günlüğe yaz (--seconds ile kapanır)")
     ap.add_argument("--pace", action="store_true", help="Adım 5 yürüme denemesi (beyin yok)")
+    ap.add_argument("--log", default="/tmp/aphrodite-demo.log", help="teşhis kaydı dosyası (tık, fare, eylemler)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     args = ap.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s",
+                        handlers=[logging.StreamHandler(), logging.FileHandler(args.log, mode="w", encoding="utf-8")])
 
     app = QApplication(sys.argv[:1])
     world = World.from_screen(QGuiApplication.primaryScreen())
@@ -63,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         from .brain import Brain
         from .idle import IdleWatcher
         from .needs import Needs, tick as needs_tick
-        brain = Brain(random.Random(), Needs(), bounds=(world.left + 56, world.right - 56), x=x)
+        brain = Brain(random.Random(), Needs(energy=0.05, play=0.6) if args.demo else Needs(), bounds=(world.left + 56, world.right - 56), x=x)
         policy = brain
         idle = IdleWatcher()
         idle.idle_changed.connect(brain.user_idle)
@@ -77,6 +79,14 @@ def main(argv: list[str] | None = None) -> int:
                  world.left, world.right)
     if args.demo or args.pace:
         window.clicked.connect(lambda: logging.info("kediye tıklandı"))
+    if args.demo or args.pace:
+        window.entered.connect(lambda: logging.info("fare kedinin üstüne girdi"))
+        window.left.connect(lambda: logging.info("fare kediden çıktı"))
+        window.drag_started.connect(lambda: logging.info("sürükleme başladı"))
+        window.dropped.connect(lambda p: logging.info("bırakıldı %d,%d", p.x(), p.y()))
+        cat.on_action = lambda a, cx: logging.info("eylem %s süre=%s hedef=%s sol=%s x=%d pencere=%s", a.anim,
+                                                   a.duration_s, a.move_to_x, a.facing_left, cx,
+                                                   window.geometry().getRect())
     cat.start()
     logging.info("pencere=%s", window.geometry().getRect())
 

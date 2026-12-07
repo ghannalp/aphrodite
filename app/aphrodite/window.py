@@ -16,6 +16,8 @@ class CatWindow(QWidget):
     drag_started = Signal()
     dragged = Signal(QPoint)   # fare imlecinin ekran konumu
     dropped = Signal(QPoint)
+    entered = Signal()
+    left = Signal()
 
     def __init__(self, size: int = 112) -> None:
         super().__init__(
@@ -101,3 +103,11 @@ class CatWindow(QWidget):
             self.dropped.emit(g)
         else:
             self.clicked.emit()
+
+    def enterEvent(self, e) -> None:
+        super().enterEvent(e)
+        self.entered.emit()
+
+    def leaveEvent(self, e) -> None:
+        super().leaveEvent(e)
+        self.left.emit()

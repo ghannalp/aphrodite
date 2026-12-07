@@ -22,7 +22,7 @@ class Cat(QObject):
     """`policy.next_action(now_s) -> Action` veren herhangi bir nesneyle çalışır."""
 
     def __init__(self, library: dict[str, Animation], world: World, window: CatWindow, policy,
-                 x: int | None = None, on_tick=None) -> None:
+                 x: int | None = None, on_tick=None, on_action=None) -> None:
         super().__init__()
         self.library, self.world, self.window, self.policy = library, world, window, policy
         self.animator = Animator()
@@ -33,6 +33,7 @@ class Cat(QObject):
         self._action_done = False
         self._last = time.monotonic()
         self._warned: set[str] = set()
+        self.on_action = on_action   # on_action(Action, x): her yeni eylemde (teşhis kaydı için)
         self.on_tick = on_tick   # on_tick(dt_s, durum_adı): ihtiyaçları ilerletmek için
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -71,6 +72,8 @@ class Cat(QObject):
 
     def _begin(self, act: Action) -> None:
         self.action = act
+        if self.on_action is not None:
+            self.on_action(act, self.x)
         self.facing_left = act.facing_left
         self._action_elapsed = 0.0
         self._action_done = False
