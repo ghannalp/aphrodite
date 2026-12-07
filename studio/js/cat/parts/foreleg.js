@@ -25,7 +25,7 @@ export function draw(ctx, S, side) {
   // omuzdan bileğe tüp: omuzda kalın (göğse karışır), dirsekte orta, bilekte ince
   const mid1 = [(L.sh[0] * 2 + L.elbow[0]) / 3, (L.sh[1] * 2 + L.elbow[1]) / 3];
   const center = [L.sh, mid1, L.elbow, [(L.elbow[0] + L.wrist[0]) / 2, (L.elbow[1] + L.wrist[1]) / 2], L.wrist];
-  const radii = [7, 5.2, 3.7, 3.0, 2.7];
+  const radii = [7, 5.0, 3.4, 2.8, 2.6];
   const out = tubeOutline(center, radii, 7);
   ctx.beginPath();
   pathSmooth(ctx, out, true, 0.8);

@@ -30,7 +30,7 @@ export function draw(ctx, S) {
   // Uzunluk boyunca kesintisiz renk: merkez çizgisi boyunca sık, üst üste binen dairelerle boya.
   ctx.save();
   ctx.clip();
-  const stops = [[0, C.cream2], [0.25, C.mist1], [0.5, C.blue1], [0.78, C.blue2], [1, C.blue3]];
+  const stops = [[0, C.cream1], [0.35, C.mist1], [0.6, C.blue1], [0.82, C.blue2], [1, C.blue3]];
   const steps = 48;
   for (let k = 0; k <= steps; k++) {
     const u = k / steps;

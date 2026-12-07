@@ -28,7 +28,8 @@ export function draw(ctx, S, side) {
   S[`hind_${side}`] = L;
   // alt bacak (diz → topuk → pati)
   const lower = [L.knee, [(L.knee[0] + L.hock[0]) / 2, (L.knee[1] + L.hock[1]) / 2], L.hock, L.heel];
-  const out = tubeOutline(lower, [4.6, 3.4, 2.9, 2.6], 6);
+  const lw = S.pose.thigh ?? 1;
+  const out = tubeOutline(lower, [4.6 * lw, 3.4 * lw, 2.9 * lw, 2.6 * lw], 6);
   ctx.beginPath();
   pathSmooth(ctx, out, true, 0.8);
   ctx.fillStyle = linGrad(ctx, L.knee[0], L.knee[1], L.heel[0], L.heel[1], [[0, t.mid], [0.5, t.low], [1, t.paw]]);
@@ -40,7 +41,8 @@ export function draw(ctx, S, side) {
   const ax = k[0] - hx[0], ay = k[1] - hx[1];
   const len = Math.hypot(ax, ay) || 1;
   const ux = ax / len, uy = ay / len, nx = -uy, ny = ux;
-  const pt = (s, n) => [hx[0] + ux * s + nx * n, hx[1] + uy * s + ny * n];
+  const tk = S.pose.thigh ?? 1; // uyluk iriliği (ayakta daha ince)
+  const pt = (s, n) => [hx[0] + ux * s + nx * n * tk, hx[1] + uy * s + ny * n * tk];
   const thigh = [pt(-6, -1), pt(-3, -9), pt(5, -9.5), pt(len * 0.8, -5.5), pt(len + 2.5, -1.5), pt(len + 1.5, 3.5), pt(len * 0.6, 7.5), pt(0, 9.5), pt(-6, 6.5)];
   const fl = fluffOutline(thigh, [{ from: 0.62, to: 0.98, amp: 1.0, n: 4 }], { steps: 8, seed: far ? 5 : 9 });
   ctx.beginPath();
