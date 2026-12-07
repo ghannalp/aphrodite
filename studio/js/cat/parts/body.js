@@ -13,7 +13,7 @@ export function bodyPoints(S) {
   const fat = S.pose.body?.fat || 0; // loaf/uyku: göbek yanlara yayılır
   const tuck = S.pose.body?.tuck || 0; // ayakta: karın arka bacaklara doğru içeri çekilir
   const fr = S.pose.body?.front || 0;  // ön yarı dolgunluğu: kalın boyun, öne taşan dolgun göğüs (px)
-  return [
+  const pts = [
     Q(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
     Q(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
     Q(S, "chest", [-2, -16 - b * 0.4]),             // 2 omuz üstü (cidago)
@@ -28,15 +28,39 @@ export function bodyPoints(S) {
     Q(S, "hips", [-16.5, 3]),                       // 11 sağrı arkası
     Q(S, "hips", [-15, -9]),                        // 12 sağrı arka üstü
   ];
+  if (fr > 0) {
+    // Dolgun göğüs (ayakta): çene altından ön bacağa TEK, yumuşak, dışbükey yay — bir elips çeyreği
+    // (göğüs çerçevesinde merkez (2,5; −3), yarıçaplar 16 × 20; dolgu kenarı). Piksel koşuları aşağı doğru kısalır. Noktalar göğüs çerçevesinde
+    // (derinlik çarpanı uygulanmaz); fr ile eski noktalardan yumuşakça karışır, geçişlerde sıçrama olmaz.
+    const k = Math.min(1, fr / 3);
+    const mix = (a, c) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
+    const arc = (y) => [2.5 + 16 * Math.sqrt(Math.max(0, 1 - ((y + 3) / 20) ** 2)), y + (y > 0 ? b * 0.4 : 0)];
+    const p6 = pts[6], p7 = pts[7];
+    const along = (t) => [p6[0] + (p7[0] - p6[0]) * t, p6[1] + (p7[1] - p6[1]) * t];
+    pts[5] = mix(pts[5], P(S, "chest", arc(-8)));   // boğaz (çenenin altında)
+    pts[6] = mix(p6, P(S, "chest", arc(-2)));        // göğsün en önü
+    const extra = [
+      mix(along(0.3), P(S, "chest", arc(4))),
+      mix(along(0.55), P(S, "chest", [arc(9)[0] + 0.4, arc(9)[1]])),
+      mix(along(0.8), P(S, "chest", arc(13))),
+      mix(along(0.9), P(S, "chest", [arc(15.6)[0] - 0.2, arc(15.6)[1]])),
+    ];
+    pts[7] = mix(p7, P(S, "chest", [arc(16.9)[0] - 0.6, arc(16.9)[1]]));     // göğüs altı: yay ön bacağın ön kenarına kıvrılarak iner
+    pts.splice(7, 0, ...extra);
+  }
+  return pts;
 }
 
 export function draw(ctx, S) {
   const pts = bodyPoints(S);
   const N = pts.length;
+  const ins = N - 13; // dolgun göğüste fazladan yay noktaları var
+  const k = Math.min(1, (S.pose.body?.front || 0) / 3);
   const tufts = [
-    { from: 5.3 / N, to: 7.6 / N, amp: 1.0 + (S.pose.body?.front || 0) * 0.15, n: 3 }, // göğüs yelesi
-    { from: 7.6 / N, to: 10.2 / N, amp: 0.8, n: 5 },  // karın tüyü
-    { from: 10.4 / N, to: 12.4 / N, amp: 0.9, n: 3 }, // "pantolon"
+    // göğüs yelesi: dolgun göğüste kenar temiz bir yay kalsın diye tutamlar çok hafif (tüy dokusu içte)
+    { from: 5.3 / N, to: (7.6 + ins) / N, amp: 1.0 - 0.92 * k, n: 3 + ins },
+    { from: (7.6 + ins) / N, to: (10.2 + ins) / N, amp: 0.8, n: 5 },  // karın tüyü
+    { from: (10.4 + ins) / N, to: (12.4 + ins) / N, amp: 0.9, n: 3 }, // "pantolon"
   ];
   const outline = fluffOutline(pts, tufts, { steps: 10, seed: 3 });
   S.bodyOutline = outline;
