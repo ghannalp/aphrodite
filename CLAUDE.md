@@ -87,12 +87,12 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Planlama:** beyin fırtınası, tasarım belgesi, uygulama planı (2026-12-07)
 - [x] **Adım 0. Hazırlık:** Git, `.gitignore`, alt ajanlar, `sudo apt` paketleri, sanal ortam + PySide6, şeffaf pencere denemesi
 - [x] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
-- [~] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
-- [ ] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
-- [ ] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
-- [~] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
-- [ ] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
-- [ ] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
+- [x] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
+- [x] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
+- [~] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
+- [x] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
+- [x] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
+- [~] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [ ] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
 - [ ] **Adım 9. Mama ve su:** kaplar, yeme/içme
 - [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
@@ -111,3 +111,5 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-07: Adım 0 — Git, alt ajanlar, `.venv` (PySide6 6.8.3, pytest). Kullanılabilir alan x=52'den başlıyor.
 - 2026-12-07: Adım 1 bitti — `docs/sprite-format.md` (sözleşme v1, 20 animasyon adı), `tools/make_placeholders.py` ile yer tutucu kareler `app/assets/`'te, `tests/test_placeholders.py` yeşil. Sıradaki: iki paralel oturum: "Stüdyo" (Adım 2–4, Opus) ve "Uygulama" (Adım 5–6, Sonnet).
 - 2026-12-07: Adım 0 bitti — pencere denemesi kullanıcının ekranında geçti. Bulgu: ekran boyunda pencerede kediye bir kez tıklanınca GNOME 42 tıklamaları alttaki pencerelere vermiyordu → **pencere kedi boyunda (112×112), kediyle birlikte taşınır**, odak almaz, tıklama şekli `app/aphrodite/xshape.py` (ShapeInput) ile. Tasarım belgesi 6.4/7.7 ve plan Adım 5 güncellendi. Sıradaki: "Stüdyo" (Adım 2–4) ve "Uygulama" (Adım 5–6) oturumları.
+- 2026-12-07: Paralel oturumlar. Stüdyo (dal `claude/studyo-4b9dd0`): Adım 2 bitti; Adım 3 çizim turu 3'te (kullanıcı geri bildirimi: yüz/bıyık/ağız belirgin, gözler **buz mavisi** — `kaynak-fotograflar/afrodit-goz/`, ayakta poz kambur olmasın). Uygulama (dal `claude/uygulama-d8677c`, `997d947`, 42 test): Adım 5–6 bitti; kullanıcı denemesi geçti (pencere her karede kedinin opak sınır kutusu kadar, sürükle-bırak var). Dallar henüz `main`'e birleştirilmedi. Sıradaki: Uygulama → Adım 7'nin çizimden bağımsız kısmı (kayıt, tepsi, otomatik başlatma).
+- 2026-12-07: Adım 3 onaylandı (Stüdyo `7e708b1`). Ders: tahminle düzeltme turları yerine **referans fotoğraftan ölçerek** kurmak işe yaradı (ayakta poz: `kaynak-fotograflar/referans/`, `studio/local/referans-olcumleri.md`). Gözler buz mavisi. Uygulama Adım 7 çizimsiz kısmı bitti (`233726e`, 49 test, boşta CPU %0,55, 89 MB; tepsi menüsü kullanıcıda çalıştı). Sıradaki: Adım 4 (önce walk/sit_idle/sleep, GIF önizleme).
