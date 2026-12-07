@@ -72,3 +72,46 @@ Uygulama yalnızca listede olan animasyonları yükler.
 
 Kural: bir geçişin **ilk karesi** kaynak durumun boşta döngüsünün ilk karesiyle, **son karesi** hedef durumun boşta
 döngüsünün ilk karesiyle aynı pozdadır (dikiş görünmez). Sonraki adımlarda eklenen adlar bu tabloya yazılır.
+
+---
+
+# Sürüm 2 eki — çeşitlemeler ve bakış yönü (kullanıcı kararı, 2026-12-07)
+
+Kullanıcı: "her hareketin birden fazla animasyonu olsun, kedi canlı hissetmeli"; "yürürken hep öne, hatta hafif
+yere bakar, bana bakmaz"; "oturunca da hep beni izlemesin"; "uyurken nefes daha belirgin olsun, bazen pozisyon
+değiştirsin".
+
+## Bakış yönü kuralı
+- **Varsayılan kafa yönü: yan profil, kedinin baktığı yöne (öne)**; yürürken hafif aşağı/yere.
+- Kullanıcıya (izleyiciye) dönük kafa yalnızca kısa `*_watch` tek seferlik animasyonlarında: kafa yavaşça döner,
+  birkaç saniye bakar (yavaş göz kırpma olabilir), yavaşça öne döner. Seyrek seçilir.
+
+## Manifest v2
+```json
+{"version": 2,
+ "animations": ["walk", "walk_sniff", "sit_idle", "sit_idle_b", "..."],
+ "variants": {"walk": ["walk", "walk_sniff"], "sit_idle": ["sit_idle", "sit_idle_b"], "...": []}}
+```
+- `variants`: bir **döngü** adının yerine geçebilen eş döngüler. Uygulama o duruma her girişte ve her döngü
+  turunun sonunda listeden ağırlıklı rastgele seçer (ilk ad ağırlık 3, diğerleri 1). Listede olmayan ad yalnız kendisidir.
+- Kural: aynı listedeki döngülerin **ilk ve son karesi aynı poz** (dikişsiz değişim). Geçişler bu ortak poza bağlanır.
+- Tek seferlik "mikro" animasyonlar (göz kırpma, etrafa bakma, izleme, kulak/kuyruk) manifestte ad olarak yer alır;
+  hangi durumda oynayacakları uygulamanın `states.MICRO` tablosundadır. Hepsi ilgili boşta döngünün ilk karesiyle
+  başlar ve biter.
+- Sürüm 1 manifesti (`variants` yok) geçerli kalır.
+
+## v1'e eklenen adlar
+| Ad | Döngü | Ne |
+|---|---|---|
+| `walk_sniff` | ✔ | yürüme çeşidi: kafa daha aşağıda, burun yere yakın, biraz daha yavaş |
+| `stand_look_around`, `stand_watch` | ✘ | ayakta: etrafa bakınma / kısa süre izleyiciye bakma |
+| `sit_idle_b` | ✔ | oturma çeşidi: kafa hafif eğik, gözler yarı kapalı (uyuşuk) |
+| `sit_look_around`, `sit_watch`, `sit_ear_twitch`, `sit_tail_swish` | ✘ | oturma mikroları |
+| `loaf_idle_b` | ✔ | loaf çeşidi: gözler yarı kapalı, uyuklama |
+| `loaf_look_around`, `loaf_watch` | ✘ | loaf mikroları |
+| `sleep_curl` | ✔ | uyku çeşidi **durum**: top gibi kıvrılmış, kuyruk burnunun üstünde |
+| `sleep_side` | ✔ | uyku çeşidi **durum**: yan yatmış, bacaklar uzanmış |
+| `sleep_to_curl`, `curl_to_sleep`, `sleep_to_side`, `side_to_sleep` | ✘ | uykuda pozisyon değiştirme (yavaş, gözler kapalı) |
+| `sleep_twitch`, `sleep_sigh` | ✘ | uyku mikroları: kulak/pati seğirmesi; derin iç çekiş (göğüs belirgin kalkıp iner) |
+
+Uyku nefesi: `sleep`, `sleep_curl`, `sleep_side` döngülerinde nefes **belirgin** (göğüs/sırt 1–2 px, ~3–4 sn döngü).
