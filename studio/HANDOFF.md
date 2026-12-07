@@ -69,15 +69,18 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 `window.studio.state.model='afrodit_front'` yapıp sonra geri al.
 
 ## 3. Son durum
-- Son commit: `9281285` (önden kukla ilk çizim). Testler: `node --test studio/test` → 24/24 yeşil. Çalışma kopyası temiz.
+- Son iş: `loaf_front` 2. tur (ilk çizim reddedildi: "kafa ayrı, ince boyun belli, oturuyor gibi"). poz-a'dan
+  ölçülerek yeniden kuruldu (`local/referans-olcumleri.md` "Önden yatış"): çan biçimi alçak gövde, boyun yok, kalça
+  tümseği yok, ön kollar yerde; 48×55 → 43×43 px. Ölçü araçları: `local/olcum/onden_ust_uste.py`,
+  `local/olcum/onden_karsilastirma.py` (önce `snap('front4', [poz], 4, 1)`). Testler: 24/24 yeşil.
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- **Bekleyen:** `loaf_front` önden ilk çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
+- **Bekleyen:** `loaf_front` önden 2. tur çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
   `loaf-onden-karsilastirma.png`). Onay gelmeden önden animasyonlara geçme.
 - Onaydan sonra sıra (yönetici, eki-2):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
-  3. ⏸ önden kukla `loaf_front` statik (yapıldı, onay bekliyor).
+  3. ⏸ önden kukla `loaf_front` statik (2. tur yapıldı, onay bekliyor).
   4. `loaf_front` döngü, `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
      `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
      `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`; mikrolar `front_blink`, `front_slow_blink`.
