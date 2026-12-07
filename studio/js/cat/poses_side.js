@@ -10,26 +10,31 @@ import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5; // patiler zemine tam bassın
 
-// Ayakta: tam yan profil (bacak/duruş referansı: yandan duran kedi; renk/yüz Afrodit'in).
-// Gövde uzun ve yatay, sırt düz; ön bacaklar omzun altında dik sütun; arka bacak sağrının altında,
-// topuk yukarıda ve yumuşak, topuktan aşağısı neredeyse dik; bacak boyu ≈ gövde derinliği; aralarında geniş boşluk.
-// Kuyruk kökten dik, ucu hafif öne kıvrık (afrodit-ayakta.jpg).
-// legX: bu pozda bacak uzunluğuna eklenen pay (f ön, h arka, m arka taban); thigh: uyluk iriliği.
+// Ayakta: yandan duran kedi referansından ÖLÇÜLEREK kuruldu (studio/local/referans-olcumleri.md).
+// Birim L = sağrı→göğüs önü = 65,7 px (ref 179 px, ölçek 0,367; kalın kuyruk kareye sığsın diye her şey +2 px sağda). Scottish Fold düzeltmesi: bacaklar ~%7 kısa
+// (gövde 2 px aşağı), kalınlık +%12. Kafa ve kuyruk kalınlığı Afrodit'in (fotoğraflar).
+//   sağrı (12; 71,7) · göğüs önü (77,7; 71,7) · sırt y 61,5 · karın y 85,7
+//   omuz (74,4; 74,3) → dirsek (64,9; 86,4) → bilek (67,1; 102) → ön pati (70,7; 108,5)
+//   kalça (19,3; 71,7) → diz (26; 88,6) → topuk (13,5; 95,6) → heel (15,7; 106,7) → arka pati (18,1; 108,5)
+// legX: bacak boy payları (f1/f2 ön kol/önkol, h1/h2 uyluk/incik, m taban); shifts: eklemlerin ölçülen yerleri.
 export const stand = {
-  x: 30, y: 66, rot: 0,
-  angles: { spine: -1, chest: 1, neck: 10, head: 0, tail0: -96, tail1: 2, tail2: 2, tail3: 5, tail4: 12, tail5: 20, earN: 0, earF: 0 },
-  shifts: { chest: [12, 0], hip_n: [-12, 3], hip_f: [-10, 2] },
-  legs: {
-    fn: { paw: [71, G], state: "stand" },
-    ff: { paw: [65, G - 1], state: "stand" },
-    hn: { paw: [10, G], hock: 8, state: "stand" },
-    hf: { paw: [17, G - 1], hock: 8, state: "stand" },
+  x: 30.5, y: 74, rot: 0,
+  angles: { spine: 0, chest: 0, neck: 14, head: 0, tail0: -116, tail1: 4, tail2: 14, tail3: 18, tail4: 30, tail5: 34, earN: 0, earF: 0 },
+  shifts: {
+    chest: [12, 0], head: [2.9, 0],
+    shoulder_n: [7.9, -4.7], shoulder_f: [6.2, -4.2],
+    hip_n: [-7.2, -4.3], hip_f: [-4.8, -4.6],
+    tail0: [0, -5.5], tail1: [1.8, 0], tail2: [1.8, 0], tail3: [1.8, 0], tail4: [1.8, 0], tail5: [1.8, 0],
   },
-  legX: { f: 5.9, h: 4, m: 4.5 },
-  thigh: 1.15,
-  legW: 1.3,
+  legs: {
+    fn: { paw: [72.7, G], state: "stand", wristAt: [-3.65, -6.5] },
+    ff: { paw: [66.5, G - 1], state: "stand", wristAt: [-3.65, -6.5] },
+    hn: { paw: [20.1, G], hock: 11.3, state: "stand" },
+    hf: { paw: [27, G - 1], hock: 11.3, state: "stand" },
+  },
+  legX: { f1: 3.92, f2: 4.2, h1: 7.57, h2: 3.83, m: 3.78 },
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
-  breath: 0, body: { fat: -3, tuck: 1 }, tailFront: false,
+  breath: 0, body: { sy: 0.76, tuck: 3.5 }, tailFront: false,
 };
 
 export const sit = {

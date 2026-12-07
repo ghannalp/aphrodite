@@ -7,23 +7,25 @@ import { addFill } from "../../lines.js";
 
 /** Dış hat noktaları (saat yönü, sırtın arkasından başlar). */
 export function bodyPoints(S) {
+  const sy = S.pose.body?.sy ?? 1;   // gövde derinliği çarpanı (ayakta: referans oranı)
+  const Q = (S2, bone, [x, y]) => P(S2, bone, [x, bone === "neck" ? y : y * sy]);
   const b = S.pose.breath || 0;      // 0..1 nefes
   const fat = S.pose.body?.fat || 0; // loaf/uyku: göbek yanlara yayılır
   const tuck = S.pose.body?.tuck || 0; // ayakta: karın arka bacaklara doğru içeri çekilir
   return [
-    P(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
-    P(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
-    P(S, "chest", [-2, -16 - b * 0.4]),             // 2 omuz üstü (cidago)
-    P(S, "neck", [6, -8]),                          // 3 ense
-    P(S, "neck", [14, -8]),                         // 4 ense (kafanın altında kalır)
-    P(S, "neck", [13, 9]),                          // 5 boğaz (kafanın altında)
-    P(S, "chest", [11, 4 + b * 0.3]),               // 6 göğüs önü
-    P(S, "chest", [6, 15 + b * 0.6 + fat]),         // 7 göğüs altı
-    P(S, "spine", [15, 17.5 + b * 1.0 + fat * 1.4]),// 8 karın önü
-    P(S, "spine", [4, 17 + b * 0.8 + fat * 1.2 - tuck]),   // 9 karın arkası
-    P(S, "hips", [-6, 14 + fat - tuck * 1.3]),                   // 10 böğür / uyluk altı
-    P(S, "hips", [-16.5, 3]),                       // 11 sağrı arkası
-    P(S, "hips", [-15, -9]),                        // 12 sağrı arka üstü
+    Q(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
+    Q(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
+    Q(S, "chest", [-2, -16 - b * 0.4]),             // 2 omuz üstü (cidago)
+    Q(S, "neck", [6, -8]),                          // 3 ense
+    Q(S, "neck", [14, -8]),                         // 4 ense (kafanın altında kalır)
+    Q(S, "neck", [13, 9]),                          // 5 boğaz (kafanın altında)
+    Q(S, "chest", [11, 4 + b * 0.3]),               // 6 göğüs önü
+    Q(S, "chest", [6, 15 + b * 0.6 + fat]),         // 7 göğüs altı
+    Q(S, "spine", [15, 17.5 + b * 1.0 + fat * 1.4]),// 8 karın önü
+    Q(S, "spine", [4, 17 + b * 0.8 + fat * 1.2 - tuck]),   // 9 karın arkası
+    Q(S, "hips", [-6, 14 + fat - tuck * 1.3]),                   // 10 böğür / uyluk altı
+    Q(S, "hips", [-16.5, 3]),                       // 11 sağrı arkası
+    Q(S, "hips", [-15, -9]),                        // 12 sağrı arka üstü
   ];
 }
 
@@ -48,9 +50,6 @@ export function draw(ctx, S) {
   // Sırtta hafif gri tül (colorpoint kedilerde sırt hafif koyulaşır) + omuz arkasında yumuşak gölge.
   ctx.save();
   ctx.clip();
-  const sh = P(S, "chest", [-6, 4]);
-  ctx.fillStyle = radGrad(ctx, sh[0], sh[1], 0, 9, [[0, "rgba(207,192,172,0.9)"], [1, "rgba(207,192,172,0)"]]);
-  ctx.fillRect(sh[0] - 10, sh[1] - 10, 20, 20);
   // sağrı arkasında ve göğüs altında hacim gölgesi
   for (const [bone, p, r] of [["hips", [-10, 6], 10], ["chest", [2, 12], 8]]) {
     const q = P(S, bone, p);

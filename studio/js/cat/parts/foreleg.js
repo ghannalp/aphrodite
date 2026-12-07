@@ -12,9 +12,15 @@ export function solve(S, side) {
   const sh = P(S, `shoulder_${side}`, [0, 0]);
   const g = L.paw;                               // patinin yere değdiği nokta
   const pa = L.pawAng || 0;
-  const wrist = [g[0] - 1.6 * Math.cos((pa * Math.PI) / 180) + 2.6 * Math.sin((pa * Math.PI) / 180), g[1] - 3.2];
-  const { joint: elbow, end } = ik2(sh, wrist, LEG.front.L1 + (S.pose.legX?.f || 0), LEG.front.L2 + (S.pose.legX?.f || 0), 1);
-  return { sh, elbow, wrist: end, g: [g[0] + (end[0] - wrist[0]), g[1] + (end[1] - wrist[1])], pa, state: L.state || "stand" };
+  // patinin üstü (taban ile bilek arası kısa "pastern" buradan başlar)
+  const pawTop = [g[0] - 1.6 * Math.cos((pa * Math.PI) / 180) + 2.6 * Math.sin((pa * Math.PI) / 180), g[1] - 3.2];
+  // wristAt verilirse bilek patiden yukarıda (ayakta: ölçülen pastern), yoksa bilek = patinin üstü
+  const wrist = L.wristAt ? [g[0] + L.wristAt[0], g[1] + L.wristAt[1]] : pawTop;
+  const X = S.pose.legX || {};
+  const L1 = LEG.front.L1 + (X.f1 ?? X.f ?? 0), L2 = LEG.front.L2 + (X.f2 ?? X.f ?? 0);
+  const { joint: elbow, end } = ik2(sh, wrist, L1, L2, 1);
+  const d = [end[0] - wrist[0], end[1] - wrist[1]];
+  return { sh, elbow, wrist: end, pawTop: L.wristAt ? [pawTop[0] + d[0], pawTop[1] + d[1]] : null, g: [g[0] + d[0], g[1] + d[1]], pa, state: L.state || "stand" };
 }
 
 export function draw(ctx, S, side) {
@@ -25,8 +31,10 @@ export function draw(ctx, S, side) {
   // omuzdan bileğe tüp: omuzda kalın (göğse karışır), dirsekte orta, bilekte ince
   const mid1 = [(L.sh[0] * 2 + L.elbow[0]) / 3, (L.sh[1] * 2 + L.elbow[1]) / 3];
   const center = [L.sh, mid1, L.elbow, [(L.elbow[0] + L.wrist[0]) / 2, (L.elbow[1] + L.wrist[1]) / 2], L.wrist];
-  const lw = S.pose.legW ?? 1; // bacak kalınlığı çarpanı (ayakta biraz kalın)
-  const radii = [7, 5.0 * lw, 3.4 * lw, 2.8 * lw, 2.6 * lw];
+  // kalınlık: referans ölçüsü × 1,12 (Scottish Fold); legW ek çarpan
+  const lw = S.pose.legW ?? 1;
+  const radii = [7, 5.4 * lw, 4.0 * lw, 3.6 * lw, 3.0 * lw];
+  if (L.pawTop) { center.push(L.pawTop); radii.push(2.8 * lw); }
   const out = tubeOutline(center, radii, 7);
   ctx.beginPath();
   pathSmooth(ctx, out, true, 0.8);
