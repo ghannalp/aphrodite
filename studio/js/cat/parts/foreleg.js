@@ -13,7 +13,7 @@ export function solve(S, side) {
   const g = L.paw;                               // patinin yere değdiği nokta
   const pa = L.pawAng || 0;
   const wrist = [g[0] - 1.6 * Math.cos((pa * Math.PI) / 180) + 2.6 * Math.sin((pa * Math.PI) / 180), g[1] - 3.2];
-  const { joint: elbow, end } = ik2(sh, wrist, LEG.front.L1, LEG.front.L2, 1);
+  const { joint: elbow, end } = ik2(sh, wrist, LEG.front.L1 + (S.pose.legX?.f || 0), LEG.front.L2 + (S.pose.legX?.f || 0), 1);
   return { sh, elbow, wrist: end, g: [g[0] + (end[0] - wrist[0]), g[1] + (end[1] - wrist[1])], pa, state: L.state || "stand" };
 }
 
@@ -25,7 +25,7 @@ export function draw(ctx, S, side) {
   // omuzdan bileğe tüp: omuzda kalın (göğse karışır), dirsekte orta, bilekte ince
   const mid1 = [(L.sh[0] * 2 + L.elbow[0]) / 3, (L.sh[1] * 2 + L.elbow[1]) / 3];
   const center = [L.sh, mid1, L.elbow, [(L.elbow[0] + L.wrist[0]) / 2, (L.elbow[1] + L.wrist[1]) / 2], L.wrist];
-  const radii = [7.5, 6, 4.2, 3.3, 2.9];
+  const radii = [7, 5.2, 3.7, 3.0, 2.7];
   const out = tubeOutline(center, radii, 7);
   ctx.beginPath();
   pathSmooth(ctx, out, true, 0.8);

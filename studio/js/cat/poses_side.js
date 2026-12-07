@@ -10,18 +10,35 @@ import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5; // patiler zemine tam bassın
 
-export const stand = {
-  x: 37, y: 80, rot: 0,
-  angles: { spine: 0, chest: 0, neck: -14, head: 0, tail0: -118, tail1: 10, tail2: 12, tail3: 14, tail4: 18, tail5: 20, earN: 0, earF: 0 },
+// Ayakta (A): gerçekçi rahat duruş — ön bacaklar omzun altında dik, arka bacakta "Z" (diz önde, topuk geride),
+// sırt düz, karın hafif sarkık, kafa omuz hizasının biraz üstünde, kuyruk aşağı sarkıp ucu hafif kıvrık.
+// legX: bu pozda bacak uzunluğuna eklenen pay (f ön, h arka, m arka taban).
+export const standA = {
+  x: 42, y: 74, rot: 0,
+  angles: { spine: -2, chest: 2, neck: -4, head: 0, tail0: 128, tail1: -8, tail2: -10, tail3: -4, tail4: 30, tail5: 36, earN: 0, earF: 0 },
   legs: {
-    fn: { paw: [64, G], state: "stand" },
-    ff: { paw: [59, G - 1], state: "stand" },
-    hn: { paw: [37, G], hock: 16, state: "stand" },
-    hf: { paw: [42, G - 1], hock: 16, state: "stand" },
+    fn: { paw: [70, G], state: "stand" },
+    ff: { paw: [63, G - 1], state: "stand" },
+    hn: { paw: [45, G], hock: 32, state: "stand" },
+    hf: { paw: [51, G - 1], hock: 32, state: "stand" },
   },
+  legX: { f: 2, h: 1.5, m: 1.5 },
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
-  breath: 0, body: { fat: 0 }, tailFront: false,
+  breath: 0, body: { fat: 0.6, tuck: 3 }, tailFront: false,
 };
+// B: A + kafa hafif aşağı eğik, merakla bakan
+export const standB = { ...structuredClone(standA), angles: { ...standA.angles, neck: 12, head: 14 } };
+// C: A + kuyruk yatay, "yürümeye hazır"
+export const standC = {
+  ...structuredClone(standA),
+  x: 49,
+  legs: {
+    fn: { paw: [77, G], state: "stand" }, ff: { paw: [70, G - 1], state: "stand" },
+    hn: { paw: [52, G], hock: 32, state: "stand" }, hf: { paw: [58, G - 1], hock: 32, state: "stand" },
+  },
+  angles: { ...standA.angles, tail0: 160, tail1: 4, tail2: 6, tail3: 4, tail4: 8, tail5: 10 },
+};
+export const stand = standA;
 
 export const sit = {
   x: 42, y: 95, rot: 0,
@@ -57,7 +74,7 @@ export const sleep = {
   y: 97,
 };
 
-export const POSES = { ayakta: stand, oturma: sit, loaf, uyku: sleep };
+export const POSES = { ayakta: stand, "ayakta-B": standB, "ayakta-C": standC, oturma: sit, loaf, uyku: sleep };
 
 // İnceleme için yüz ve pati durumları (oturma pozundan türetilir).
 const withFace = (face) => ({ ...structuredClone(sit), face: { ...sit.face, ...face } });

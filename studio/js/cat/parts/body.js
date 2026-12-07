@@ -9,6 +9,7 @@ import { addFill } from "../../lines.js";
 export function bodyPoints(S) {
   const b = S.pose.breath || 0;      // 0..1 nefes
   const fat = S.pose.body?.fat || 0; // loaf/uyku: göbek yanlara yayılır
+  const tuck = S.pose.body?.tuck || 0; // ayakta: karın arka bacaklara doğru içeri çekilir
   return [
     P(S, "hips", [-6, -15.5 - b * 0.3]),            // 0 sağrı üstü
     P(S, "spine", [14, -16.5 - b * 0.6]),           // 1 sırt ortası
@@ -19,8 +20,8 @@ export function bodyPoints(S) {
     P(S, "chest", [11, 4 + b * 0.3]),               // 6 göğüs önü
     P(S, "chest", [6, 15 + b * 0.6 + fat]),         // 7 göğüs altı
     P(S, "spine", [15, 17.5 + b * 1.0 + fat * 1.4]),// 8 karın önü
-    P(S, "spine", [4, 17 + b * 0.8 + fat * 1.2]),   // 9 karın arkası
-    P(S, "hips", [-6, 14 + fat]),                   // 10 böğür / uyluk altı
+    P(S, "spine", [4, 17 + b * 0.8 + fat * 1.2 - tuck]),   // 9 karın arkası
+    P(S, "hips", [-6, 14 + fat - tuck * 1.3]),                   // 10 böğür / uyluk altı
     P(S, "hips", [-16.5, 3]),                       // 11 sağrı arkası
     P(S, "hips", [-15, -9]),                        // 12 sağrı arka üstü
   ];

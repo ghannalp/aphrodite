@@ -13,8 +13,10 @@ export function solve(S, side) {
   const g = L.paw;
   const a = deg(L.hock ?? 20); // metatarsın dikeyle açısı (+ = topuk patinin arkasında)
   const heel = [g[0] - 2.4, g[1] - 2.6];
-  const hock = [heel[0] - LEG.hind.meta * Math.sin(a), heel[1] - LEG.hind.meta * Math.cos(a)];
-  const { joint: knee, end } = ik2(hip, hock, LEG.hind.L1, LEG.hind.L2, -1);
+  const X = S.pose.legX || {};
+  const meta = LEG.hind.meta + (X.m || 0);
+  const hock = [heel[0] - meta * Math.sin(a), heel[1] - meta * Math.cos(a)];
+  const { joint: knee, end } = ik2(hip, hock, LEG.hind.L1 + (X.h || 0), LEG.hind.L2 + (X.h || 0), -1);
   const d = [end[0] - hock[0], end[1] - hock[1]];
   return { hip, knee, hock: end, heel: [heel[0] + d[0], heel[1] + d[1]], g: [g[0] + d[0], g[1] + d[1]], pa: L.pawAng || 0, state: L.state || "stand" };
 }
