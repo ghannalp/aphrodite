@@ -1,4 +1,4 @@
-// Afrodit yandan model: parçaları doğru sırayla çizer, yüzü piksel katmanında ekler.
+// Afrodit yandan model: parçaları doğru sırayla çizer; iç çizgileri ve yüzü piksel katmanında ekler.
 import { rig, GROUND } from "./rig_side.js";
 import * as body from "./parts/body.js";
 import * as chest from "./parts/chest.js";
@@ -10,9 +10,10 @@ import * as ears from "./parts/ears.js";
 import * as face from "./parts/face.js";
 import { POSES, REVIEW } from "./poses_side.js";
 import { anims as ANIMS } from "./anims_side.js";
+import { newLayers, applyLayers } from "../lines.js";
 
 function draw(ctx, w, pose) {
-  const S = { world: w.draw, joint: w.joint, pose };
+  const S = { world: w.draw, joint: w.joint, pose, layers: newLayers() };
   ctx.save();
   // zemin: kedi y = GROUND çizgisinin altına taşmaz (dış çizgi o satıra oturur)
   ctx.beginPath();
@@ -29,9 +30,11 @@ function draw(ctx, w, pose) {
   head.draw(ctx, S);
   ears.draw(ctx, S);
   ctx.restore();
+  return S.layers;
 }
 
-function overlay(img, w, pose) {
+function overlay(img, w, pose, layers) {
+  if (layers) applyLayers(img, layers);
   face.overlay(img, { world: w.draw, pose });
 }
 

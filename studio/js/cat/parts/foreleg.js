@@ -5,6 +5,7 @@ import { ik2 } from "../../geom.js";
 import { LEG } from "../rig_side.js";
 import { P, tone } from "../common.js";
 import * as paw from "./paw.js";
+import { addFill, addLine } from "../../lines.js";
 
 export function solve(S, side) {
   const L = S.pose.legs[`f${side}`];
@@ -31,13 +32,23 @@ export function draw(ctx, S, side) {
   ctx.fillStyle = linGrad(ctx, L.sh[0], L.sh[1], L.wrist[0], L.wrist[1], [[0, t.top], [0.45, t.mid], [0.8, t.low], [1, t.paw]]);
   ctx.fill();
   if (!far) {
-    // dirseğin arkasında ince gölge: bacağı gövdeden ayırır
+    addFill(S.layers, out);
+    // bacağın arka kenarı boyunca iç çizgi: bacağı gövdeden ayırır
+    const back = center.map((c, i) => {
+      const a2 = center[Math.max(0, i - 1)], b2 = center[Math.min(center.length - 1, i + 1)];
+      let tx = b2[0] - a2[0], ty = b2[1] - a2[1];
+      const l = Math.hypot(tx, ty) || 1;
+      return [c[0] - (ty / l) * radii[i] * 0.85, c[1] + (tx / l) * radii[i] * 0.85];
+    });
+    addLine(S.layers, back.slice(1), 1);
+    // gövdeyle birleştiği yerde yumuşak gölge
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(mid1[0] - 5, mid1[1] + 2);
-    ctx.quadraticCurveTo(L.elbow[0] - 4.2, L.elbow[1], L.wrist[0] - 2.9, L.wrist[1] - 1);
-    ctx.strokeStyle = t.shadow; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.9; ctx.stroke();
+    pathSmooth(ctx, out, true, 0.8);
+    ctx.clip();
+    ctx.fillStyle = linGrad(ctx, back[1][0], back[1][1], center[1][0] + 3, center[1][1], [[0, "rgba(198,188,177,0.9)"], [1, "rgba(198,188,177,0)"]]);
+    ctx.fillRect(L.sh[0] - 12, L.sh[1] - 12, 24, 40);
     ctx.restore();
   }
-  paw.draw(ctx, L.g, L.pa, t, L.state);
+  paw.draw(ctx, L.g, L.pa, t, L.state, far ? null : S.layers);
 }

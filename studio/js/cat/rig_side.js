@@ -8,8 +8,8 @@ export const TAIL_SEG = 5.2;
 
 // Bacak ölçüleri (IK)
 export const LEG = {
-  front: { L1: 15, L2: 14.5 },             // omuz→dirsek→bilek
-  hind: { L1: 12, L2: 12, meta: 8 },      // kalça→diz→topuk, topuk→pati (metatars)
+  front: { L1: 11.5, L2: 11.5 },             // omuz→dirsek→bilek
+  hind: { L1: 10.5, L2: 10.5, meta: 7.5 },      // kalça→diz→topuk, topuk→pati (metatars)
 };
 
 const bones = [

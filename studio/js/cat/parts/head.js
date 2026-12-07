@@ -1,44 +1,52 @@
-// Kafa: yuvarlak, yanaklar dolgun; yüz izleyiciye 3/4 dönük (iki göz de görünür).
-// Mavi-gri maske burun–göz çevresinde yoğun, dışa doğru kreme açılır. Yanak altında yumuşak tüy.
-// Gözler/burun/ağız piksel katmanında (face.js) — küçük boyutta net kalsınlar diye.
+// Kafa: çok yuvarlak ve geniş (Scottish Fold), yüz izleyiciye büyük ölçüde dönük (fotoğraflardaki gibi iki göz,
+// ortada kısa burun). Maske: göz çevresi ve burun köprüsü mavi-gri; bıyık yastıkları ve çene açık.
+// Göz/burun/ağız/bıyık piksel katmanında (face.js).
 import { C } from "../../palette.js";
-import { fluffOutline, polyPath, radGrad } from "../../draw.js";
+import { fluffOutline, polyPath, radGrad, xf } from "../../draw.js";
 import { inBone, HS } from "../common.js";
+import { addFill } from "../../lines.js";
+import { mul, scale } from "../../geom.js";
 
 export const HEAD_PTS = [
-  [0, -13.2], [7, -12.2], [11.8, -7.6], [13.6, -1], [13.2, 5], [10, 9.6], [3.5, 12.2], [-4, 12.4], [-10.5, 8.6], [-13.8, 1.5], [-12.6, -6.8], [-7, -12],
+  [0, -13.4], [6.6, -12.2], [11.6, -7.6], [13.8, -1], [13.4, 5], [10, 9.8], [4, 12.2], [-3, 12.4], [-9.4, 10], [-13.2, 5], [-14, -1], [-11.8, -7.6], [-6.6, -12.2],
 ];
 
+export function outline() {
+  return fluffOutline(HEAD_PTS, [
+    { from: 5.6 / 13, to: 10.4 / 13, amp: 1.1, n: 5 }, // çene altı / yanak tüyü
+  ], { steps: 10, seed: 17 });
+}
+
 export function draw(ctx, S) {
+  const fl = outline();
+  addFill(S.layers, xf(mul(S.world.get("head"), scale(HS)), fl));
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
-    const fl = fluffOutline(HEAD_PTS, [
-      { from: 6.2 / 12, to: 9.6 / 12, amp: 1.2, n: 4 }, // yanak/çene altı tüyü
-      { from: 9.6 / 12, to: 10.8 / 12, amp: 0.6, n: 2 },
-    ], { steps: 10, seed: 17 });
     ctx.beginPath();
     polyPath(ctx, fl);
-    ctx.fillStyle = C.cream1;
+    // taban: yukarıdan ışık, alt kenara doğru hafif koyulaşma
+    const g = ctx.createLinearGradient(0, -13, 0, 13);
+    g.addColorStop(0, C.mist1); g.addColorStop(0.35, C.cream1); g.addColorStop(0.8, C.cream1); g.addColorStop(1, C.cream2);
+    ctx.fillStyle = g;
     ctx.fill();
     ctx.save();
     ctx.clip();
-    // alın ve kafa üstü: hafif gri
-    ctx.fillStyle = radGrad(ctx, 2, -9, 0, 12, [[0, C.mist1], [1, "rgba(211,204,201,0)"]]);
-    ctx.fillRect(-16, -16, 32, 20);
-    // maske: burun köprüsü merkezli
-    ctx.fillStyle = radGrad(ctx, 10.5, 2, 0, 11, [
-      [0, C.blue2], [0.3, C.blue1], [0.55, C.mist2], [0.8, "rgba(211,204,201,0.55)"], [1, "rgba(211,204,201,0)"],
+    // maske: göz çevresi + burun köprüsü (geniş, yumuşak)
+    ctx.fillStyle = radGrad(ctx, 1.5, -1, 0, 13, [
+      [0, C.blue2], [0.35, C.blue1], [0.62, C.mist2], [0.85, "rgba(210,205,203,0.5)"], [1, "rgba(210,205,203,0)"],
     ]);
     ctx.fillRect(-16, -16, 32, 32);
-    // gözlerin arasından alna uzanan mavi bant
-    ctx.fillStyle = radGrad(ctx, 5.5, -4, 0, 7, [[0, "rgba(165,166,180,0.8)"], [1, "rgba(165,166,180,0)"]]);
-    ctx.fillRect(-2, -12, 16, 14);
-    // bıyık yastıkları: burnun altında iki açık tümsek
-    ctx.fillStyle = radGrad(ctx, 9.2, 6.6, 0, 3.6, [[0, C.mist1], [1, "rgba(211,204,201,0)"]]);
-    ctx.fillRect(4, 2, 10, 9);
-    // yakın yanak: açık krem
-    ctx.fillStyle = radGrad(ctx, -5, 5, 0, 9, [[0, "rgba(246,239,229,0.9)"], [1, "rgba(246,239,229,0)"]]);
-    ctx.fillRect(-16, -6, 22, 20);
+    // burun köprüsünde koyu dikey bant (fotoğraftaki gibi)
+    ctx.fillStyle = radGrad(ctx, 1.6, 0, 0, 4.5, [[0, C.blue3], [1, "rgba(111,114,134,0)"]]);
+    ctx.fillRect(-4, -6, 11, 10);
+    // bıyık yastıkları ve ağız çevresi: açık
+    ctx.fillStyle = radGrad(ctx, 1.4, 6.2, 0, 5.5, [[0, C.cream1], [0.6, "rgba(236,229,220,0.8)"], [1, "rgba(236,229,220,0)"]]);
+    ctx.fillRect(-6, 1, 15, 11);
+    // yanaklar: açık, dolgun
+    for (const cx of [-9.5, 10.5]) {
+      ctx.fillStyle = radGrad(ctx, cx, 6, 0, 6, [[0, "rgba(236,229,220,0.9)"], [1, "rgba(236,229,220,0)"]]);
+      ctx.fillRect(cx - 7, -1, 14, 14);
+    }
     ctx.restore();
   });
 }

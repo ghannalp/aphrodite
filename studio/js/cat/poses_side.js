@@ -11,13 +11,13 @@ import { GROUND } from "./rig_side.js";
 const G = GROUND - 0.5; // patiler zemine tam bassın
 
 export const stand = {
-  x: 37, y: 77, rot: 0,
+  x: 37, y: 80, rot: 0,
   angles: { spine: -2, chest: 2, neck: 12, head: 0, tail0: -118, tail1: 10, tail2: 12, tail3: 14, tail4: 18, tail5: 20, earN: 0, earF: 0 },
   legs: {
-    fn: { paw: [66, G], state: "stand" },
-    ff: { paw: [62, G - 1], state: "stand" },
-    hn: { paw: [36, G], hock: 18, state: "stand" },
-    hf: { paw: [41, G - 1], hock: 18, state: "stand" },
+    fn: { paw: [64, G], state: "stand" },
+    ff: { paw: [59, G - 1], state: "stand" },
+    hn: { paw: [36, G], hock: 10, state: "stand" },
+    hf: { paw: [41, G - 1], hock: 10, state: "stand" },
   },
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
   breath: 0, body: { fat: 0 }, tailFront: false,
@@ -33,7 +33,7 @@ export const sit = {
     hf: { paw: [58, G - 1], hock: 84, state: "sit" },
   },
   face: { eyeOpen: 1, mouth: 0, tongue: 0 },
-  breath: 0, body: { fat: 0 }, tailFront: true, shifts: { tail0: [0, 8] },
+  breath: 0, body: { fat: 0 }, tailFront: true, shifts: { tail0: [0, 8], shoulder_n: [0, 6], shoulder_f: [0, 5] },
 };
 
 export const loaf = {
@@ -51,6 +51,7 @@ export const loaf = {
 
 export const sleep = {
   ...structuredClone(loaf),
+  legs: { ...structuredClone(loaf.legs), fn: { paw: [86, G], state: "curl", pawAng: 10 }, ff: { paw: [80, G - 1], state: "curl" } },
   angles: { ...loaf.angles, neck: 45, head: 14, earN: 4, earF: 4 },
   face: { eyeOpen: 0, mouth: 0, tongue: 0 },
   y: 97,

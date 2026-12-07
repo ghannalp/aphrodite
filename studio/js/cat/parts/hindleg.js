@@ -5,6 +5,7 @@ import { ik2, deg } from "../../geom.js";
 import { LEG } from "../rig_side.js";
 import { P, tone } from "../common.js";
 import * as paw from "./paw.js";
+import { addFill, addLine } from "../../lines.js";
 
 export function solve(S, side) {
   const L = S.pose.legs[`h${side}`];
@@ -30,7 +31,8 @@ export function draw(ctx, S, side) {
   pathSmooth(ctx, out, true, 0.8);
   ctx.fillStyle = linGrad(ctx, L.knee[0], L.knee[1], L.heel[0], L.heel[1], [[0, t.mid], [0.5, t.low], [1, t.paw]]);
   ctx.fill();
-  paw.draw(ctx, L.g, L.pa, t, L.state);
+  if (!far) addFill(S.layers, out);
+  paw.draw(ctx, L.g, L.pa, t, L.state, far ? null : S.layers);
   // uyluk: kalça ile diz arasında iri yuvarlak kas; arkasında yumuşak "pantolon" tüyü
   const hx = L.hip, k = L.knee;
   const ax = k[0] - hx[0], ay = k[1] - hx[1];
@@ -45,10 +47,14 @@ export function draw(ctx, S, side) {
   ctx.fill();
   if (!far) {
     // uyluğun ön kenarında ince gölge: gövdeden ayırır
+    addFill(S.layers, fl);
+    addLine(S.layers, [pt(0, -8.6), pt(6, -8.9), pt(len * 0.8, -5.1), pt(len + 2.0, -1.2)], 1);
+    // uyluğun alt-arka tarafında hacim gölgesi
     ctx.save();
-    ctx.beginPath();
-    pathSmooth(ctx, [pt(-1, -8.8), pt(6, -9.3), pt(len * 0.8, -5.4), pt(len + 2.2, -1.2)], false);
-    ctx.strokeStyle = t.shadow; ctx.lineWidth = 1.0; ctx.stroke();
+    ctx.beginPath(); polyPath(ctx, fl); ctx.clip();
+    const sc = pt(len * 0.4, 7);
+    ctx.fillStyle = radGrad(ctx, sc[0], sc[1], 0, 8, [[0, "rgba(198,188,177,0.95)"], [1, "rgba(198,188,177,0)"]]);
+    ctx.fillRect(sc[0] - 9, sc[1] - 9, 18, 18);
     ctx.restore();
   }
 }

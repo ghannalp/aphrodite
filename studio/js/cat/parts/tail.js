@@ -3,6 +3,7 @@ import { C } from "../../palette.js";
 import { tubeOutline, fluffOutline, polyPath } from "../../draw.js";
 import { TAIL_N, TAIL_SEG } from "../rig_side.js";
 import { P } from "../common.js";
+import { addFill, addLine } from "../../lines.js";
 
 export function draw(ctx, S) {
   const center = [];
@@ -22,6 +23,8 @@ export function draw(ctx, S) {
   });
   const out = tubeOutline(dense, radii, 8);
   const fl = fluffOutline(out, [{ from: 0.02, to: 0.98, amp: 0.95, n: 18 }], { steps: 2, seed: 21 });
+  addFill(S.layers, fl);
+  if (S.pose.tailFront) addLine(S.layers, fl, 1);
   ctx.beginPath();
   polyPath(ctx, fl);
   // Uzunluk boyunca kesintisiz renk: merkez çizgisi boyunca sık, üst üste binen dairelerle boya.

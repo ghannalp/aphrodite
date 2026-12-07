@@ -2,6 +2,8 @@
 import { C } from "../../palette.js";
 import { fluffOutline, polyPath } from "../../draw.js";
 import { P } from "../common.js";
+import { addFill } from "../../lines.js";
+import { radGrad } from "../../draw.js";
 
 export function draw(ctx, S) {
   const pts = [
@@ -20,4 +22,12 @@ export function draw(ctx, S) {
   ctx.globalAlpha = 0.9;
   ctx.fill();
   ctx.globalAlpha = 1;
+  addFill(S.layers, fl);
+  // kafanın altına düşen gölge (boyun)
+  const h = P(S, "head", [0, 13]);
+  ctx.save();
+  ctx.beginPath(); polyPath(ctx, S.bodyOutline); ctx.clip();
+  ctx.fillStyle = radGrad(ctx, h[0], h[1], 0, 9, [[0, "rgba(198,188,177,0.95)"], [0.6, "rgba(220,211,200,0.6)"], [1, "rgba(220,211,200,0)"]]);
+  ctx.fillRect(h[0] - 10, h[1] - 10, 20, 20);
+  ctx.restore();
 }

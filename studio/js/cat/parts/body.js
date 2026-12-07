@@ -3,6 +3,7 @@
 import { C } from "../../palette.js";
 import { fluffOutline, polyPath, linGrad, radGrad } from "../../draw.js";
 import { P } from "../common.js";
+import { addFill } from "../../lines.js";
 
 /** Dış hat noktaları (saat yönü, sırtın arkasından başlar). */
 export function bodyPoints(S) {
@@ -35,11 +36,12 @@ export function draw(ctx, S) {
   ];
   const outline = fluffOutline(pts, tufts, { steps: 10, seed: 3 });
   S.bodyOutline = outline;
+  addFill(S.layers, outline);
   ctx.beginPath();
   polyPath(ctx, outline);
   const top = P(S, "spine", [14, -18]), bot = P(S, "spine", [14, 19]);
   ctx.fillStyle = linGrad(ctx, top[0], top[1], bot[0], bot[1], [
-    [0, C.mist1], [0.22, C.cream2], [0.42, C.cream1], [0.7, C.cream1], [0.9, C.cream2], [1, C.cream3],
+    [0, C.mist1], [0.2, C.cream2], [0.38, C.cream1], [0.62, C.cream1], [0.8, C.cream2], [0.92, C.cream3], [1, C.cream4],
   ]);
   ctx.fill();
   // Sırtta hafif gri tül (colorpoint kedilerde sırt hafif koyulaşır) + omuz arkasında yumuşak gölge.
@@ -48,5 +50,11 @@ export function draw(ctx, S) {
   const sh = P(S, "chest", [-6, 4]);
   ctx.fillStyle = radGrad(ctx, sh[0], sh[1], 0, 9, [[0, "rgba(207,192,172,0.9)"], [1, "rgba(207,192,172,0)"]]);
   ctx.fillRect(sh[0] - 10, sh[1] - 10, 20, 20);
+  // sağrı arkasında ve göğüs altında hacim gölgesi
+  for (const [bone, p, r] of [["hips", [-10, 6], 10], ["chest", [2, 12], 8]]) {
+    const q = P(S, bone, p);
+    ctx.fillStyle = radGrad(ctx, q[0], q[1], 0, r, [[0, "rgba(198,188,177,0.85)"], [1, "rgba(198,188,177,0)"]]);
+    ctx.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r);
+  }
   ctx.restore();
 }

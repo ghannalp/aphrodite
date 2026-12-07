@@ -31,15 +31,15 @@ export function drawHi(model, pose, canvas = hi()) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   const world = worldTransforms(model.rig, pose, { joints: true });
-  model.draw(ctx, world, pose);
-  return { canvas, world };
+  const extra = model.draw(ctx, world, pose);
+  return { canvas, world, extra };
 }
 
 /** Pozdan 112×112 piksel kare: {width, height, data}. */
 export function renderFrame(model, pose) {
-  const { canvas, world } = drawHi(model, pose);
+  const { canvas, world, extra } = drawHi(model, pose);
   const img = pixelize(canvas, PALETTE, { w: W, h: H, outline: true, dither: false, ...(model.pixelOpts || {}) });
-  if (model.overlay) model.overlay(img, world, pose);
+  if (model.overlay) model.overlay(img, world, pose, extra);
   return img;
 }
 

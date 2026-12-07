@@ -19,6 +19,6 @@ export function inBone(ctx, S, bone, fn) {
 /** Uzak taraf (far) için renk seti koyulaşır. */
 export function tone(C, far) {
   return far
-    ? { top: C.cream3, mid: C.cream3, low: C.mist2, paw: C.blue2, pawHi: C.blue1, toe: C.blue3, pad: C.blue3, shadow: C.cream4 }
-    : { top: C.cream1, mid: C.cream2, low: C.mist1, paw: C.blue1, pawHi: C.mist1, toe: C.blue2, pad: C.pad, shadow: C.cream3 };
+    ? { top: C.cream3, mid: C.cream3, low: C.cream3, paw: C.blue1, pawHi: C.blue1, toe: C.blue3, pad: C.blue3, shadow: C.cream4 }
+    : { top: C.cream1, mid: C.cream1, low: C.cream2, paw: C.mist2, pawHi: C.mist1, toe: C.blue2, pad: C.pad, shadow: C.cream3 };
 }

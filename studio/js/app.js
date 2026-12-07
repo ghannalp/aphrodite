@@ -2,6 +2,8 @@
 import { renderFrame, drawHi, W, H, SCALE } from "./render.js";
 import { buildSheet } from "./export.js";
 import { metaOf } from "./anim.js";
+import { worldTransforms } from "./rig.js";
+import { apply } from "./geom.js";
 import * as demo from "./demo_tail.js";
 
 const $ = (id) => document.getElementById(id);
@@ -328,6 +330,32 @@ async function snapPreview(name, pose, title) {
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   await fetch(`/onizleme/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
 }
+// Yüz yakın planı: her durum için kafa çevresi (40×40 piksel) zoom× büyütülmüş, yan yana.
+async function snapFace(name, items, zoom = 14) {
+  const M = MODELS[state.model];
+  const R = 40, cw = R * zoom;
+  const c = document.createElement("canvas");
+  c.width = items.length * (cw + 16); c.height = cw + 40;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#e4e2dc"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#222"; ctx.font = "22px system-ui";
+  items.forEach(([label, pose], i) => {
+    const id = toImageData(renderFrame(M.model, pose));
+    off1.getContext("2d").putImageData(id, 0, 0);
+    const h = apply(worldTransforms(M.model.rig, pose).get("head"), [0, 0]);
+    const sx = Math.round(h[0] - R / 2), sy = Math.round(h[1] - R / 2);
+    ctx.drawImage(off1, sx, sy, R, R, i * (cw + 16), 40, cw, cw);
+    ctx.fillText(label, i * (cw + 16) + 8, 28);
+  });
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/onizleme/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+}
+async function previewFace() {
+  const M = MODELS[state.model];
+  const r = M.review || {};
+  await snapFace("yuz-yakin", [["açık", r["yuz-acik"]], ["yarım", r["yuz-yarim"]], ["kapalı", r["yuz-kapali"]], ["esneme", r["yuz-esneme"]], ["dil", r["yuz-dil"]]]);
+}
 async function previewAll() {
   const M = MODELS[state.model];
   const all = { ...M.poses, ...(M.review || {}) };
@@ -335,7 +363,7 @@ async function previewAll() {
   return Object.keys(all);
 }
 // Otomasyon için (konsoldan): window.studio.exportAll()
-window.studio = { previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
+window.studio = { previewFace, previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
 
 // ---------- olaylar ----------
 $("model").onchange = () => { state.model = $("model").value; fillAnims(); state.mode === "poses" ? renderPoses() : loadAnim(); };
