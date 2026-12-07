@@ -9,7 +9,7 @@ from aphrodite.brain import Brain
 from aphrodite.needs import Needs, tick
 from aphrodite.sprites import load_library
 
-CALM = {"sleep", "sleep_curl", "sleep_side", "loaf", "sit"}
+CALM = {"sleep", "sleep_curl", "sleep_side", "sleep_front", "loaf", "loaf_front", "sit", "sit_corner"}
 SLEEPERS = set(states.SLEEP_STATES)
 
 
@@ -25,11 +25,12 @@ def simulate(brain: Brain, durations: dict[str, float], hours: float = 8.0, step
     while now < end:
         if step_user:
             step_user(brain, now)
+        prev = brain.state
         act = brain.next_action(now)
+        act.sd = states.transition_of(act.anim, prev)   # (başladığı, bittiği durum)
         d = act.duration_s if act.duration_s is not None else durations.get(act.anim, 3.0)
         log.append((now, d, act))
-        st = states.ANIM_STATES[act.anim][1]
-        brain.needs = tick(brain.needs, d, st)
+        brain.needs = tick(brain.needs, d, act.sd[1])
         now += d
     return log
 
@@ -53,7 +54,7 @@ def test_brain_never_jumps_without_transition(durations, full):
     assert len(log) > 5000
     prev = None
     for _, _, act in log:
-        src, dst = states.ANIM_STATES[act.anim]
+        src, dst = act.sd
         if prev is not None:
             assert src == prev or src in states.GRAPH[prev], f"{prev} → {src} ({act.anim}) ani atlama"
         prev = dst
@@ -68,15 +69,19 @@ def test_brain_never_idles_without_animation(durations):
 @pytest.mark.parametrize("full", [False, True])
 def test_wake_chain_order(durations, full):
     dur, _ = durations
-    names = [a.anim for _, _, a in simulate(make(4, full=full), dur, hours=30)]
-    in_sleep = lambda n: states.ANIM_STATES[n][0] in SLEEPERS and states.ANIM_STATES[n][1] in SLEEPERS
+    acts = [a for _, _, a in simulate(make(4, full=full), dur, hours=30)]
+    names = [a.anim for a in acts]
+    in_sleep = lambda a: a.sd[0] in SLEEPERS and a.sd[1] in SLEEPERS
     chains = 0
-    for i, n in enumerate(names[:-1]):
-        if in_sleep(n) and not in_sleep(names[i + 1]):
-            assert states.ANIM_STATES[n][1] == "sleep", "uyanma her zaman `sleep` pozundan başlar"
-            nxt = names[i + 1 : i + 6]
-            assert nxt[:2] == ["sleep_to_loaf", "loaf_stretch"]
-            rest = nxt[2:]
+    for i, a in enumerate(acts[:-1]):
+        if in_sleep(a) and not in_sleep(acts[i + 1]):
+            # uyku pozundan loaf'a dönüş yolu, sonra sabit zincir
+            back = [n for n in states.path(a.sd[1], "loaf") if n]
+            nxt = names[i + 1 : i + 1 + len(back) + 4]
+            assert nxt[: len(back)] == back and back[-1] in ("sleep_to_loaf", "front_to_loaf")
+            rest = nxt[len(back):]
+            assert rest[0] == "loaf_stretch"
+            rest = rest[1:]
             if rest[0] == "loaf_lick":
                 rest = rest[1:]
             assert rest[:2] == ["loaf_to_sit", "sit_yawn"]
@@ -117,7 +122,7 @@ def test_sleep_duration_in_range(durations):
     for full in (False, True):
         total, periods = 0.0, []
         for _, d, a in simulate(make(7, full=full), dur, hours=40):
-            if states.ANIM_STATES[a.anim][0] in SLEEPERS and states.ANIM_STATES[a.anim][1] in SLEEPERS:
+            if a.sd[0] in SLEEPERS and a.sd[1] in SLEEPERS:
                 total += d
             elif total:
                 periods.append(total)
@@ -132,7 +137,7 @@ def test_calm_time_budget(durations, full):
     dur, _ = durations
     total = calm = walking = 0.0
     for _, d, act in simulate(make(8, full=full), dur, hours=8):
-        src, dst = states.ANIM_STATES[act.anim]
+        src, dst = act.sd
         total += d
         if src in CALM and dst in CALM:
             calm += d
@@ -199,22 +204,41 @@ def test_watch_is_rare():
     assert 0 < watch / micro <= 0.10
 
 
-def test_sleep_position_changes_stay_asleep():
+def test_sleep_position_changes_stay_asleep(monkeypatch):
+    import aphrodite.brain as brain_mod
+    monkeypatch.setattr(brain_mod, "FRONT_SLEEP_CHANCE", 0.0)   # yandan uyku (poz değişimi yandan pozlarda)
     b = make(13, full=True)
-    names, t = [], 0.0
+    names, sds, t = [], [], 0.0
     b.next_action(0.0)
     b.set_manual_sleep(True)
     while t < 3600 * 3:
+        prev = b.state
         a = b.next_action(t)
         names.append(a.anim)
+        sds.append(states.transition_of(a.anim, prev))
         t += a.duration_s if a.duration_s is not None else 4.0
         if a.anim == "sleep_to_loaf":
             break
     assert any(n in ("sleep_to_curl", "sleep_to_side") for n in names[:-1])
     assert all(n != "sleep_to_loaf" for n in names[:-1]), "poz değişimi uyanmayı tetiklememeli"
     # uyku süresince hep uyku pozlarında
-    for n in names[names.index("loaf_to_sleep") + 1 : -1]:
-        assert states.ANIM_STATES[n][0] in SLEEPERS
+    for sd in sds[names.index("loaf_to_sleep") + 1 : -1]:
+        assert sd[0] in SLEEPERS
+
+
+def test_subgraph_of_available_names_is_connected():
+    """Yalnızca mevcut adlarla kurulan alt graf: döngüsü olan her durum diğerlerinden geçişlerle erişilebilir."""
+    avail = _placeholder_names()
+    nodes = [s for s in states.STATES if states.IDLE_ANIM[s] in avail]
+    edges = {s: [d for d, n in states.GRAPH[s].items() if d in nodes and (not n or n in avail)] for s in nodes}
+    for a in nodes:
+        seen, todo = {a}, [a]
+        while todo:
+            for d in edges[todo.pop()]:
+                if d not in seen:
+                    seen.add(d)
+                    todo.append(d)
+        assert seen == set(nodes), (a, set(nodes) - seen)
 
 
 def test_missing_anims_are_never_used():
@@ -228,3 +252,47 @@ def test_pose_change_needs_all_anims(durations):
     b = Brain(random.Random(3), Needs(), bounds=(110, 1800), available=avail)
     names = {a.anim for _, _, a in simulate(b, {}, hours=30)}
     assert "sleep_curl" not in names and names <= avail
+
+
+def test_facing_random_for_idle_states(durations):
+    """Oturma/yatma yönü, ondan önceki yürüyüşün yönüyle bağlı değil: yaklaşık yarısında ters yöne döner."""
+    dur, _ = durations
+    acts = [a for _, _, a in simulate(make(15, full=True), dur, hours=200)]
+    last_walk, same, diff = None, 0, 0
+    lefts = []
+    for a in acts:
+        if a.anim == "walk":
+            last_walk = a.facing_left
+        elif a.anim == "stand_to_sit" and last_walk is not None:
+            same += a.facing_left == last_walk
+            diff += a.facing_left != last_walk
+            lefts.append(a.facing_left)
+            last_walk = None
+    assert same + diff >= 30
+    assert 0.25 < diff / (same + diff) < 0.75
+    assert 0.25 < sum(lefts) / len(lefts) < 0.75
+
+
+def test_corner_only_at_edges(durations):
+    dur, _ = durations
+    b = make(16, full=True)
+    lo, hi = b.bounds
+    log = simulate(b, dur, hours=200)
+    x = None
+    seen = 0
+    for _, _, a in log:
+        if a.anim == "walk":
+            x = a.move_to_x
+        if a.anim == "sit_to_corner":
+            seen += 1
+            assert x is not None and (x - lo <= 4 or hi - x <= 4), x
+            # sırt kenara: sol kenarda sağa, sağ kenarda sola bakar
+            assert a.facing_left == (hi - x <= 4)
+    assert seen >= 3
+
+
+def test_front_views_reachable_and_wake_from_sleep_front(durations):
+    dur, _ = durations
+    names = [a.anim for _, _, a in simulate(make(17, full=True), dur, hours=100)]
+    for n in ("loaf_to_front", "knead", "front_to_sleep_front", "sleep_front_to_front", "sit_to_corner"):
+        assert n in names, n

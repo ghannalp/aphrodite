@@ -108,7 +108,7 @@ class Cat(QObject):
     def _play(self, act: Action) -> None:
         """Animasyonu başlatır; döngüyse her turun sonunda çeşidi yeniden seçer (dikişsiz: ilk/son kare aynı poz)."""
         anim = self.library[choose_variant(act.anim, self._variants, self._rng)]
-        if act.facing_left:
+        if act.facing_left and anim.view != "front":   # önden görünüm simetrik: aynalanmaz
             anim = mirrored(anim)
         if anim.loop:
             self.animator.play(anim, on_loop=lambda: self._play(act))

@@ -3,16 +3,21 @@ from __future__ import annotations
 
 from collections import deque
 
-SLEEP_STATES = ("sleep", "sleep_curl", "sleep_side")   # uyku pozları; hepsi "uyku" sayılır, uyanma hep `sleep`'ten
-STATES = ("walk", "stand", "sit", "loaf") + SLEEP_STATES
+SIDE_SLEEP = ("sleep", "sleep_curl", "sleep_side")   # yandan uyku pozları; aralarında uykuda poz değişir
+SLEEP_STATES = SIDE_SLEEP + ("sleep_front",)          # hepsi "uyku" sayılır
+FRONT_STATES = ("sit_corner", "loaf_front", "sleep_front")   # önden görünüm (aynalanmaz)
+STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front") + SLEEP_STATES
 
 # GRAPH[kaynak][hedef] = geçiş animasyonunun adı. Boş ad "" = animasyon gerekmez
 # (yürümeden ayakta durmaya geçiş; v1'de ayrı animasyon yok).
 GRAPH: dict[str, dict[str, str]] = {
     "walk": {"stand": ""},
     "stand": {"walk": "", "sit": "stand_to_sit"},
-    "sit": {"stand": "sit_to_stand", "loaf": "sit_to_loaf"},
-    "loaf": {"sit": "loaf_to_sit", "sleep": "loaf_to_sleep"},
+    "sit": {"stand": "sit_to_stand", "loaf": "sit_to_loaf", "sit_corner": "sit_to_corner"},
+    "sit_corner": {"sit": "corner_to_sit"},
+    "loaf": {"sit": "loaf_to_sit", "sleep": "loaf_to_sleep", "loaf_front": "loaf_to_front"},
+    "loaf_front": {"loaf": "front_to_loaf", "sleep_front": "front_to_sleep_front"},
+    "sleep_front": {"loaf_front": "sleep_front_to_front"},
     "sleep": {"loaf": "sleep_to_loaf", "sleep_curl": "sleep_to_curl", "sleep_side": "sleep_to_side"},
     "sleep_curl": {"sleep": "curl_to_sleep"},
     "sleep_side": {"sleep": "side_to_sleep"},
@@ -20,7 +25,8 @@ GRAPH: dict[str, dict[str, str]] = {
 
 # Her durumun döngü animasyonu
 IDLE_ANIM = {"walk": "walk", "stand": "stand_idle", "sit": "sit_idle", "loaf": "loaf_idle", "sleep": "sleep",
-             "sleep_curl": "sleep_curl", "sleep_side": "sleep_side"}
+             "sleep_curl": "sleep_curl", "sleep_side": "sleep_side",
+             "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front"}
 
 # Mikro hareketler: durum → (kısa animasyon, ağırlık). Uyku ve yürüme döngüsünde nefes/adım zaten sürer.
 MICRO: dict[str, list[tuple[str, float]]] = {
@@ -32,7 +38,12 @@ MICRO: dict[str, list[tuple[str, float]]] = {
     "sleep": [("sleep_twitch", 1.0), ("sleep_sigh", 1.0)],
     "sleep_curl": [],
     "sleep_side": [],
+    "sit_corner": [("front_blink", 6.0), ("front_slow_blink", 1.0)],
+    "loaf_front": [("front_blink", 6.0), ("front_slow_blink", 1.0), ("knead", 2.0)],
+    "sleep_front": [],
 }
+# Birden çok durumda oynayabilen mikrolar: başladığı ve bittiği durum, o anki durumdur
+SHARED_MICROS = {"front_blink", "front_slow_blink"}
 # Bir dilim sonunda mikro oynama olasılığı (uykuda nadir)
 MICRO_CHANCE = {"sleep": 0.2}
 MICRO_CHANCE_DEFAULT = 0.85
@@ -51,12 +62,22 @@ ANIM_STATES: dict[str, tuple[str, str]] = {
     "sit_ear_twitch": ("sit", "sit"), "sit_tail_swish": ("sit", "sit"),
     "loaf_look_around": ("loaf", "loaf"), "loaf_watch": ("loaf", "loaf"),
     "sleep_twitch": ("sleep", "sleep"), "sleep_sigh": ("sleep", "sleep"),
+    "knead": ("loaf_front", "loaf_front"),
     "walk_sniff": ("walk", "walk"), "sit_idle_b": ("sit", "sit"), "loaf_idle_b": ("loaf", "loaf"),
 }
+for _st in ("sit_corner", "loaf_front", "sleep_front"):
+    ANIM_STATES[_st] = (_st, _st)
 for _src, _edges in GRAPH.items():
     for _dst, _name in _edges.items():
         if _name:
             ANIM_STATES[_name] = (_src, _dst)
+
+
+def transition_of(anim: str, current: str) -> tuple[str, str]:
+    """Animasyonun başladığı/bittiği durum; ortak mikrolarda o anki durum."""
+    if anim in SHARED_MICROS:
+        return (current, current)
+    return ANIM_STATES[anim]
 
 
 def path(src: str, dst: str) -> list[str]:

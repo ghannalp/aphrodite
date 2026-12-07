@@ -21,7 +21,13 @@ POSE_CHANGE_CHANCE = 0.7
 SLEEP_SEGMENT_S = (30.0, 90.0)         # uyku döngüsü dilimleri (arada mikro: seğirme, iç çekiş)
 LICK_AFTER_STRETCH = 0.5
 
-DWELL_RANGE = {"sleep": SLEEP_S, "loaf": LOAF_S, "sit": SIT_S, "stand": STAND_S}
+CORNER_S = (60.0, 300.0)
+DWELL_RANGE = {"sleep": SLEEP_S, "loaf": LOAF_S, "sit": SIT_S, "stand": STAND_S, "loaf_front": LOAF_S,
+               "sit_corner": CORNER_S}
+EDGE_PX = 4                 # köşe oturuşu yalnızca kenara bu kadar yakınken
+TURN_BEFORE_IDLE = 0.5      # boşta duruma geçmeden önce yön değiştirme olasılığı
+FRONT_SLEEP_CHANCE = 0.3    # uykuya önden (sleep_front) dalma olasılığı
+IDLE_TARGETS = ("sit", "loaf", "loaf_front", "sleep", "stand")
 
 
 @dataclass
@@ -101,7 +107,7 @@ class Brain:
         act.facing_left = self.facing_left
         if act.anim == "turn":
             self.facing_left = not self.facing_left   # dönüş bittiğinde yön değişmiş olur
-        src_dst = states.ANIM_STATES[act.anim]
+        src_dst = states.transition_of(act.anim, self.state)
         self.state = src_dst[1]
         if act.move_to_x is not None:
             self.x = act.move_to_x
@@ -121,7 +127,9 @@ class Brain:
 
     def _pose_change(self, pose: str) -> list[Action] | None:
         """Uykuda başka bir poza geçiş (yalnızca gereken animasyonlar kütüphanede varsa)."""
-        others = [p for p in states.SLEEP_STATES if p != pose]
+        if pose not in states.SIDE_SLEEP:
+            return None
+        others = [p for p in states.SIDE_SLEEP if p != pose]
         self.rng.shuffle(others)
         for target in others:
             names = [n for n in states.path(pose, target) if n]
@@ -153,21 +161,46 @@ class Brain:
     def _transition_actions(self, src: str, dst: str) -> list[Action]:
         return [Action(n, None, facing_left=self.facing_left) for n in states.path(src, dst) if n]
 
+    def _state_ok(self, st: str) -> bool:
+        """Durumun döngüsü ve `sit`'ten oraya giden yol kütüphanede var mı (yoksa o durum devre dışı)."""
+        return self._ok(states.IDLE_ANIM[st], *[n for n in states.path("sit", st) if n])
+
+    def _maybe_turn(self) -> list[Action]:
+        """Yön serbestliği: ayaktayken/yürürken boşta duruma geçmeden önce %50 dönüş (yürüme yönünden bağımsız)."""
+        if self.state in ("walk", "stand") and self.rng.random() < TURN_BEFORE_IDLE:
+            return self._transition_actions(self.state, "walk") + [Action("turn", None)]
+        return []
+
+    def _plan_to(self, target: str, dwell: tuple[str, float] | None) -> None:
+        turn = self._maybe_turn()
+        src = "walk" if turn else self.state
+        self._queue = turn + self._transition_actions(src, target)
+        self._pending_dwell = dwell
+
     def _plan_sleep(self, for_idle: bool) -> None:
         self._sleep_for_idle = for_idle
-        self._queue = [] if self.state in states.SLEEP_STATES else self._transition_actions(self.state, "sleep")
-        self._pending_dwell = ("sleep", self.rng.uniform(*SLEEP_S))
+        dwell = ("sleep", self.rng.uniform(*SLEEP_S))
+        if self.state in states.SLEEP_STATES:
+            self._queue, self._pending_dwell = [], dwell
+            return
+        pose = "sleep_front" if self._state_ok("sleep_front") and self.rng.random() < FRONT_SLEEP_CHANCE else "sleep"
+        self._plan_to(pose, dwell)
 
     def _plan_wake(self) -> None:
-        """Uyanma zinciri (sabit sıra): sleep_to_loaf → loaf_stretch → (loaf_lick %50) → loaf_to_sit → sit_yawn."""
-        chain = [n for n in states.path(self.state, "sleep") if n] if self.state in states.SLEEP_STATES else []
-        chain += ["sleep_to_loaf", "loaf_stretch"]   # her poz önce `sleep`'e döner, sonra normal zincir
+        """Uyanma zinciri: (uyku pozundan loaf'a) → loaf_stretch → (loaf_lick %50) → loaf_to_sit → sit_yawn.
+        Yandan pozlar önce `sleep`'e döner (sleep_to_loaf); önden uyku önce önden yatışa, sonra yandan loaf'a."""
+        chain = [n for n in states.path(self.state, "loaf") if n]
+        chain.append("loaf_stretch")
         if self.rng.random() < LICK_AFTER_STRETCH:
             chain.append("loaf_lick")
         chain += ["loaf_to_sit", "sit_yawn"]
         self._queue = [Action(n, None, facing_left=self.facing_left) for n in chain]
         self._pending_dwell = ("sit", self.rng.uniform(*SIT_S))
         self._sleep_for_idle = False
+
+    def _at_edge(self) -> bool:
+        lo, hi = self.bounds
+        return self.x - lo <= EDGE_PX or hi - self.x <= EDGE_PX
 
     def _scores(self) -> dict[str, float]:
         n = self.needs
@@ -178,7 +211,13 @@ class Brain:
             "stand": 0.15 + 0.3 * n.play + 0.2 * n.attention,
             "walk": 0.12 + 0.5 * n.play + 0.2 * n.hunger + 0.2 * n.thirst,
         }
+        if self._state_ok("loaf_front"):
+            s["loaf_front"] = 1.2
+        if self._state_ok("sit_corner") and self._ok("walk", "turn"):
+            s["corner"] = 1.5 if self._at_edge() else 0.35   # kenardaysa daha olası; değilse kenara yürür
         s.pop(self.state, None)
+        if self.state == "sit_corner":
+            s.pop("corner", None)
         if self.state == "walk":
             s.pop("walk", None)
         return {k: v * self.rng.uniform(0.7, 1.3) for k, v in s.items()}
@@ -197,9 +236,33 @@ class Brain:
             self._plan_sleep(for_idle=False)
         elif target == "walk":
             self._plan_walk()
+        elif target == "corner":
+            self._plan_corner()
         else:
-            self._queue = self._transition_actions(self.state, target)
-            self._pending_dwell = (target, self.rng.uniform(*DWELL_RANGE[target]))
+            self._plan_to(target, (target, self.rng.uniform(*DWELL_RANGE[target])))
+
+    def _plan_corner(self) -> None:
+        """Kenara yürür, sırtı kenara gelecek yöne döner, oturup köşe oturuşuna geçer."""
+        lo, hi = self.bounds
+        left = (self.x - lo) <= (hi - self.x)
+        edge = lo if left else hi
+        need_left = not left              # sol kenarda sağa bakar (sırt sola), sağ kenarda sola
+        q: list[Action] = []
+        st, facing = self.state, self.facing_left
+        if abs(self.x - edge) > EDGE_PX:
+            go_left = edge < self.x
+            q += self._transition_actions(st, "walk")
+            if go_left != facing:
+                q.append(Action("turn", None))
+                facing = not facing
+            q.append(Action("walk", abs(self.x - edge) / WALK_SPEED_PX_S + 5.0, edge))
+            st = "walk"
+        if facing != need_left:
+            q += self._transition_actions(st, "walk") + [Action("turn", None)]
+            st = "walk"
+        q += self._transition_actions(st, "sit_corner")
+        self._queue = q
+        self._pending_dwell = ("sit_corner", self.rng.uniform(*CORNER_S))
 
     def _plan_walk(self) -> None:
         lo, hi = self.bounds
