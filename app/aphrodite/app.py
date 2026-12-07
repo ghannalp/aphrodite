@@ -42,7 +42,8 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     state = persist.load_state(state_path)
     x = state["x"] if state["x"] is not None else (world.left + world.right) // 2
     window = CatWindow()
-    brain = Brain(random.Random(), Needs(**state["needs"]), bounds=(world.left + 56, world.right - 56), x=x)
+    brain = Brain(random.Random(), Needs(**state["needs"]), bounds=(world.left + 56, world.right - 56), x=x,
+                  available=set(library))
     brain.facing_left = state["facing"] == "left"
 
     def on_tick(dt: float, st: str) -> None:

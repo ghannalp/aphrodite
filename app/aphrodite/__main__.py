@@ -69,7 +69,8 @@ def main(argv: list[str] | None = None) -> int:
         from .brain import Brain
         from .idle import IdleWatcher
         from .needs import Needs, tick as needs_tick
-        brain = Brain(random.Random(), Needs(energy=0.05, play=0.6) if args.demo else Needs(), bounds=(world.left + 56, world.right - 56), x=x)
+        brain = Brain(random.Random(), Needs(energy=0.05, play=0.6) if args.demo else Needs(), bounds=(world.left + 56, world.right - 56), x=x,
+                  available=set(library))
         policy = brain
         idle = IdleWatcher()
         idle.idle_changed.connect(brain.user_idle)
