@@ -8,7 +8,7 @@ import * as tail from "./parts/tail.js";
 import * as head from "./parts/head.js";
 import * as ears from "./parts/ears.js";
 import * as face from "./parts/face.js";
-import { POSES } from "./poses_side.js";
+import { POSES, REVIEW } from "./poses_side.js";
 import { anims as ANIMS } from "./anims_side.js";
 
 function draw(ctx, w, pose) {
@@ -38,4 +38,5 @@ function overlay(img, w, pose) {
 export const label = "Afrodit (yandan)";
 export const model = { rig, draw, overlay };
 export const poses = POSES;
+export const review = REVIEW;
 export const anims = ANIMS;

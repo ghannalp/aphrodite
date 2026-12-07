@@ -53,7 +53,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_POST(self):
-        snap = re.fullmatch(r"/snap/([a-z0-9_-]+)", self.path)
+        snap = re.fullmatch(r"/(snap|onizleme)/([a-z0-9_-]+)", self.path)
         if snap:
             # İnceleme görüntüsü: yalnızca studio/local/snaps/ altına (Git'e girmez).
             length = int(self.headers.get("Content-Length", 0))
@@ -61,9 +61,9 @@ class Handler(SimpleHTTPRequestHandler):
             if not data.startswith(PNG_SIG):
                 self.send_error(400)
                 return
-            out = STUDIO / "local" / "snaps"
+            out = STUDIO / "local" / ("snaps" if snap.group(1) == "snap" else "onizleme")
             out.mkdir(parents=True, exist_ok=True)
-            (out / f"{snap.group(1)}.png").write_bytes(data)
+            (out / f"{snap.group(2)}.png").write_bytes(data)
             self.send_response(200)
             self.end_headers()
             return

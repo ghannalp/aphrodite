@@ -57,3 +57,20 @@ export const sleep = {
 };
 
 export const POSES = { ayakta: stand, oturma: sit, loaf, uyku: sleep };
+
+// İnceleme için yüz ve pati durumları (oturma pozundan türetilir).
+const withFace = (face) => ({ ...structuredClone(sit), face: { ...sit.face, ...face } });
+const lift = structuredClone(sit);
+lift.legs.fn = { paw: [76, 88], state: "lift", pawAng: -70 };
+lift.angles.neck = 14;
+const curl = structuredClone(loaf);
+
+export const REVIEW = {
+  "yuz-acik": withFace({ eyeOpen: 1 }),
+  "yuz-yarim": withFace({ eyeOpen: 0.5 }),
+  "yuz-kapali": withFace({ eyeOpen: 0 }),
+  "yuz-esneme": { ...withFace({ eyeOpen: 0.4, mouth: 1 }), angles: { ...sit.angles, head: -14 } },
+  "yuz-dil": withFace({ eyeOpen: 0.5, tongue: 1 }),
+  "pati-kalkik": lift,
+  "pati-kivrik-loaf": curl,
+};

@@ -300,8 +300,42 @@ async function snapReview(name, poses, zoom = 3, labels = null) {
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   await fetch(`/snap/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
 }
+// Önizleme (yönetici → kullanıcı): solda 8× büyük, ortada 1:1 (açık ve koyu zemin), sağda sahte masaüstünde 1:1.
+async function snapPreview(name, pose, title) {
+  const M = MODELS[state.model];
+  const id = toImageData(renderFrame(M.model, pose));
+  off1.getContext("2d").putImageData(id, 0, 0);
+  const c = document.createElement("canvas");
+  const deskW = 360, deskH = 220;
+  c.width = 896 + 24 + 140 + 24 + deskW + 16; c.height = 896 + 40;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#e4e2dc"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#222"; ctx.font = "20px system-ui";
+  ctx.fillText(title, 10, 26);
+  ctx.font = "14px system-ui";
+  ctx.drawImage(off1, 0, 40, 896, 896);
+  const x1 = 896 + 24;
+  ctx.fillText("8× büyük  |  1:1 gerçek boyut", x1, 26);
+  ctx.fillStyle = "#f3f1ec"; ctx.fillRect(x1, 60, 140, 140);
+  ctx.drawImage(off1, x1 + 14, 74);
+  ctx.fillStyle = "#33343d"; ctx.fillRect(x1, 220, 140, 140);
+  ctx.drawImage(off1, x1 + 14, 234);
+  const x2 = x1 + 140 + 24;
+  ctx.fillStyle = "#222"; ctx.fillText("masaüstünde 1:1", x2, 54);
+  if (desktop.complete && desktop.naturalWidth) ctx.drawImage(desktop, 1000, desktop.naturalHeight - deskH, deskW, deskH, x2, 60, deskW, deskH);
+  ctx.drawImage(off1, x2 + 120, 60 + deskH - 1 - 109);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/onizleme/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+}
+async function previewAll() {
+  const M = MODELS[state.model];
+  const all = { ...M.poses, ...(M.review || {}) };
+  for (const [k, p] of Object.entries(all)) await snapPreview(k.replace(/[^a-z0-9_-]/g, ""), p, k);
+  return Object.keys(all);
+}
 // Otomasyon için (konsoldan): window.studio.exportAll()
-window.studio = { snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
+window.studio = { previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
 
 // ---------- olaylar ----------
 $("model").onchange = () => { state.model = $("model").value; fillAnims(); state.mode === "poses" ? renderPoses() : loadAnim(); };

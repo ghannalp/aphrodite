@@ -73,10 +73,11 @@ const MOUTH = {
     ".k.",
   ],
   yawn: [
-    ".kkk",
-    "kmmk",
-    "kttk",
-    ".kk.",
+    ".kkkk",
+    "kmmmk",
+    "kmmmk",
+    "kTttk",
+    ".kkk.",
   ],
   tongue: [
     "k.k",
@@ -93,9 +94,9 @@ function stamp(img, x0, y0, rows) {
       const px = x0 + x, py = y0 + y;
       if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
       const i = (py * img.width + px) * 4;
-      if (img.data[i + 3] === 0) continue; // siluet dışına taşma
+      if (img.data[i + 3] === 0 && ch !== "t" && ch !== "T") continue; // siluet dışına taşma (dil hariç)
       const c = K[ch];
-      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2];
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
     }
 }
 
@@ -112,5 +113,6 @@ export function overlay(img, S) {
   const [ox, oy] = at(12.2, 2.4);
   stamp(img, ox - 1, oy, NOSE);
   const mouth = (f.mouth ?? 0) > 0.5 ? "yawn" : (f.tongue ?? 0) > 0.5 ? "tongue" : "closed";
-  stamp(img, ox - 1, oy + 2, MOUTH[mouth]);
+  if (mouth === "yawn") stamp(img, ox - 4, oy + 1, MOUTH.yawn);
+  else stamp(img, ox - 1, oy + 2, MOUTH[mouth]);
 }
