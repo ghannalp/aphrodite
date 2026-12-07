@@ -345,9 +345,14 @@ async function snapFace(name, items, zoom = 14) {
     const id = toImageData(renderFrame(M.model, pose));
     off1.getContext("2d").putImageData(id, 0, 0);
     const h = apply(worldTransforms(M.model.rig, pose).get("head"), [0, 0]);
-    const sx = Math.round(h[0] - R / 2), sy = Math.round(h[1] - R / 2);
+    const fwd = (pose.face?.view ?? 0) < 0.5 ? 5 : 0; // profilde burun ve bıyıklar kesilmesin
+    const sx = Math.round(h[0] - R / 2 + fwd), sy = Math.round(h[1] - R / 2);
     ctx.drawImage(off1, sx, sy, R, R, i * (cw + 16), 40, cw, cw);
     ctx.fillText(label, i * (cw + 16) + 8, 28);
+    // köşede gerçek boyut (1:1), açık zemin üstünde
+    ctx.fillStyle = "#f3f1ec"; ctx.fillRect(i * (cw + 16) + cw - 56, 44, 52, 52);
+    ctx.drawImage(off1, sx, sy, R, R, i * (cw + 16) + cw - 50, 50, R, R);
+    ctx.fillStyle = "#222";
   });
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
   await fetch(`/onizleme/${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
@@ -391,7 +396,7 @@ async function previewAll() {
   return Object.keys(all);
 }
 // Otomasyon için (konsoldan): window.studio.exportAll()
-window.studio = { snapIcon, snapAnim, previewFace, previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
+window.studio = { snapFace, snapIcon, snapAnim, previewFace, previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
 
 // ---------- olaylar ----------
 $("model").onchange = () => { state.model = $("model").value; fillAnims(); state.mode === "poses" ? renderPoses() : loadAnim(); };

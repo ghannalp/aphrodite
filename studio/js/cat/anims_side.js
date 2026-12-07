@@ -31,6 +31,8 @@ export const WALK = {
   N: 12,          // kare / döngü (12 fps → 1 sn)
   dx: 2,          // kare başına ileri kayma (px)
   stance: 8,      // yerde geçen kare aralığı (9 karede pati yerde: 0..8)
+  headDown: 12,   // kafa öne-aşağı eğik (derece)
+  neckDown: 4,
   get stride() { return this.N * this.dx; },               // 24 px
   get reach() { return this.stance * this.dx; },           // yerdeyken patinin karede gittiği yol: 16 px
   // bacak: [faz kayması (kare), basma alanının ortası x, zemin y, salınım yüksekliği]
@@ -66,6 +68,9 @@ function walkPose(f) {
       else L.pawAng = 42 * s; // ön bilek kıvrılır
     }
   }
+  // kafa: yan profil, öne ve hafif yere bakar (Afrodit yürürken hiç izleyiciye bakmazdı)
+  p.angles.head += WALK.headDown;
+  p.angles.neck += WALK.neckDown;
   // gövde: her basışta çok hafif yaylanma; baş sabit kalmaya çalışır; kuyruk yavaşça salınır
   const ph = (TAU * f) / N;
   p.y += 0.45 * Math.sin(2 * ph);

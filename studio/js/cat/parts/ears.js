@@ -3,6 +3,8 @@
 import { C } from "../../palette.js";
 import { pathSmooth } from "../../draw.js";
 import { inBone, HS } from "../common.js";
+import { lerp } from "../../geom.js";
+import { viewOf } from "./head.js";
 
 function ear(ctx, cx, cy, s, rot, flip) {
   ctx.save();
@@ -29,9 +31,13 @@ function ear(ctx, cx, cy, s, rot, flip) {
 
 export function draw(ctx, S) {
   const a = S.pose.angles || {};
+  const v = viewOf(S.pose);
+  const L = (p, f) => lerp(p, f, v); // p: profil, f: izleyiciye dönük
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
-    ear(ctx, -8.6, -9.6, 0.62, -30 + (a.earN || 0), 1);  // yakın kulak (sol üst)
-    ear(ctx, 9.2, -9.4, 0.56, 30 - (a.earF || 0), -1);   // uzak kulak (sağ üst)
+    // uzak kulak önce: profilde yakın kulağın arkasında saklanır, dönükte sağ üst köşeye açılır
+    ear(ctx, L(2.6, 9.2), L(-11.9, -9.4), L(0.5, 0.56), L(16, 30) - (a.earF || 0), -1);
+    // yakın kulak: profilde tepede, ucu öne katlanmış kapak; dönükte sol üst köşe
+    ear(ctx, L(0.2, -8.6), L(-11.6, -9.6), L(0.72, 0.62), L(12, -30) + (a.earN || 0), 1);
   });
 }

@@ -62,6 +62,46 @@ const WHISKERS = [
   [[-7, 5], [-13, 7], [-18, 10]],
 ];
 
+// ---- yan profil (varsayılan görünüm): tek göz, öne çıkan burun, geriye kıvrılan ağız, öne-aşağı bıyıklar ----
+// Göz: badem biçimli, bebek öne (sağa) yakın. Sol üst = kafa merkezine göre (5, -6).
+const EYE_PROFILE = {
+  open: [".kkk.", "kaawk", "kaapk", "kaapk", ".kkk."],
+  half: [".....", ".LLL.", "kkkkk", "kaapk", ".kkk."],
+  closed: [".....", ".....", ".....", "k...k", ".kkk."],
+};
+// Burun + ağız (profil). Sol üst = (11, -2): burun ucu x 15..17, ağız burnun altından geriye-aşağı.
+const MUZZLE_PROFILE = {
+  closed: [
+    "....GG.",
+    "....NNN",
+    "....GNN",
+    "....q..",
+    "...q...",
+    ".qq....",
+  ],
+  yawn: [
+    "....GG.",
+    "....NNN",
+    "...qGNN",
+    "..qMMq.",
+    ".qMttq.",
+    ".qqqq..",
+  ],
+  tongue: [
+    "....GG.",
+    "....NNN",
+    "....GNN",
+    "....qtt",
+    "...q.TT",
+    ".qq....",
+  ],
+};
+const WHISKERS_PROFILE = [
+  [[16, 2], [20, 1], [25, 0]],
+  [[16, 4], [20, 5], [24, 7]],
+  [[14, 7], [17, 9], [20, 13]],
+];
+
 function put(img, x, y, ch) {
   if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
   const i = (y * img.width + x) * 4;
@@ -87,8 +127,9 @@ export function overlay(img, S) {
   const eo = f.eyeOpen ?? 1;
   const es = eo > 0.66 ? "open" : eo > 0.25 ? "half" : "closed";
   const mouth = (f.mouth ?? 0) > 0.5 ? "yawn" : (f.tongue ?? 0) > 0.5 ? "tongue" : "closed";
+  const profile = (f.view ?? 0) < 0.5;
   if (!f.noWhiskers) {
-    for (const line of WHISKERS) {
+    for (const line of profile ? WHISKERS_PROFILE : WHISKERS) {
       const pts = line.map(([x, y]) => { const [px, py] = at(x, y); return [px + 0.5, py + 0.5]; });
       for (const [px, py] of rasterize(pts)) {
         if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
@@ -98,6 +139,13 @@ export function overlay(img, S) {
         put(img, px, py, lum < 185 ? "w" : "g");
       }
     }
+  }
+  if (profile) {
+    const [px, py] = at(11, -2);
+    stamp(img, px, py, MUZZLE_PROFILE[mouth]);
+    const [ex, ey] = at(5, -6);
+    stamp(img, ex, ey, EYE_PROFILE[es]);
+    return;
   }
   const [mx, my] = at(-4, 1);
   stamp(img, mx, my, MUZZLE[mouth]);
