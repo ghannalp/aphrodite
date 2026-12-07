@@ -38,9 +38,10 @@ export function draw(ctx, S) {
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
     // uzak kulak önce: profilde yakın kulağın arkasında saklanır, dönükte sağ üst köşeye açılır
-    ear(ctx, L(2.4, 9.2), L(-12.6, -9.4), L(0.5, 0.56), L(16, 30) - (a.earF || 0), -1, v < 0.5);
+    // kulaklar %30 büyük (kullanıcı: "belirginliği açısından biraz daha büyük")
+    ear(ctx, L(2.6, 9.6), L(-11.8, -9.8), L(0.65, 0.73), L(16, 30) - (a.earF || 0), -1, v < 0.5);
     // yakın kulak — dönükte sol üst köşe;
     // profil: kafanın TEPESİNDE, gözün üstünün biraz gerisinde; öne-aşağı katlı küçük kapak, siluetten ~1 px taşar
-    ear(ctx, L(1.4, -8.6), L(-12.4, -9.6), L(0.72, 0.62), L(16, -30) + (a.earN || 0), 1, v < 0.5);
+    ear(ctx, L(1.2, -9.0), L(-11.6, -10.0), L(0.94, 0.8), L(16, -30) + (a.earN || 0), 1, v < 0.5);
   });
 }
