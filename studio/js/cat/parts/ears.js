@@ -6,7 +6,7 @@ import { inBone, HS } from "../common.js";
 import { lerp } from "../../geom.js";
 import { viewOf } from "./head.js";
 
-function ear(ctx, cx, cy, s, rot, flip) {
+function ear(ctx, cx, cy, s, rot, flip, side = false) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate((rot * Math.PI) / 180);
@@ -14,12 +14,12 @@ function ear(ctx, cx, cy, s, rot, flip) {
   // kapak: dışta yüksek, içe/aşağı doğru katlanan uç
   ctx.beginPath();
   pathSmooth(ctx, [[-4.4, 1.8], [-4.2, -1.6], [-1.6, -3.6], [2.0, -3.4], [4.2, -1.2], [4.0, 2.0], [1.2, 2.4]], true, 0.9);
-  ctx.fillStyle = C.blue4;
+  ctx.fillStyle = side ? C.blue3 : C.blue4; // profilde kafanın yanına yatık kulak bir ton açık (fotoğraf)
   ctx.fill();
   // içte koyu kat gölgesi
   ctx.beginPath();
   pathSmooth(ctx, [[-1.4, 0.4], [1.6, -0.6], [3.4, 0.8], [2.2, 2.2], [-0.6, 1.8]], true, 0.9);
-  ctx.fillStyle = C.blue5;
+  ctx.fillStyle = side ? C.blue4 : C.blue5;
   ctx.fill();
   // üst kenarda açık tüy
   ctx.beginPath();
@@ -36,8 +36,10 @@ export function draw(ctx, S) {
   inBone(ctx, S, "head", () => {
     ctx.scale(HS, HS);
     // uzak kulak önce: profilde yakın kulağın arkasında saklanır, dönükte sağ üst köşeye açılır
-    ear(ctx, L(2.6, 9.2), L(-11.9, -9.4), L(0.5, 0.56), L(16, 30) - (a.earF || 0), -1);
-    // yakın kulak: profilde tepede, ucu öne katlanmış kapak; dönükte sol üst köşe
-    ear(ctx, L(0.2, -8.6), L(-11.6, -9.6), L(0.72, 0.62), L(12, -30) + (a.earN || 0), 1);
+    ear(ctx, L(-2.4, 9.2), L(-5.0, -9.4), L(0.5, 0.56), L(18, 30) - (a.earF || 0), -1, v < 0.5);
+    // yakın kulak: profilde kafanın üst-arka yanına yatık, ucu öne-aşağı katlı kapak (silüeti yükseltmez,
+    // profil fotoğrafındaki gibi); dönükte sol üst köşe
+    // (ölçü: kulak ortası gözün kafa yüksekliğinin ~%53'ü kadar gerisinde, ~%12'si kadar yukarısında)
+    ear(ctx, L(-3.2, -8.6), L(-5.4, -9.6), L(0.82, 0.62), L(22, -30) + (a.earN || 0), 1, v < 0.5);
   });
 }

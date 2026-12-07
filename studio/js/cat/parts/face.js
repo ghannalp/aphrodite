@@ -63,13 +63,14 @@ const WHISKERS = [
 ];
 
 // ---- yan profil (varsayılan görünüm): tek göz, öne çıkan burun, geriye kıvrılan ağız, öne-aşağı bıyıklar ----
-// Göz: badem biçimli, bebek öne (sağa) yakın. Sol üst = kafa merkezine göre (5, -6).
+// Ölçümler (afrodit-profil.jpg): göz burun ucunun ~7 px gerisinde, ~4 px yukarısında; burun ucu yüzün en önü.
+// Göz: badem biçimli, bebek öne (sağa) yakın. Sol üst = kafa merkezine göre (10, -4).
 const EYE_PROFILE = {
   open: [".kkk.", "kaawk", "kaapk", "kaapk", ".kkk."],
   half: [".....", ".LLL.", "kkkkk", "kaapk", ".kkk."],
   closed: [".....", ".....", ".....", "k...k", ".kkk."],
 };
-// Burun + ağız (profil). Sol üst = (11, -2): burun ucu x 15..17, ağız burnun altından geriye-aşağı.
+// Burun + ağız (profil). Sol üst = (12, 0): burun ucu x 16..18, y 1..2; ağız burnun altından geriye-aşağı.
 const MUZZLE_PROFILE = {
   closed: [
     "....GG.",
@@ -96,10 +97,11 @@ const MUZZLE_PROFILE = {
     ".qq....",
   ],
 };
+// bıyıklar ağız-çene çıkıntısının önünden öne-aşağı
 const WHISKERS_PROFILE = [
-  [[16, 2], [20, 1], [25, 0]],
-  [[16, 4], [20, 5], [24, 7]],
-  [[14, 7], [17, 9], [20, 13]],
+  [[18, 4], [22, 3], [27, 2]],
+  [[18, 6], [22, 7], [26, 9]],
+  [[16, 9], [19, 12], [22, 16]],
 ];
 
 function put(img, x, y, ch) {
@@ -141,9 +143,9 @@ export function overlay(img, S) {
     }
   }
   if (profile) {
-    const [px, py] = at(11, -2);
+    const [px, py] = at(12, 0);
     stamp(img, px, py, MUZZLE_PROFILE[mouth]);
-    const [ex, ey] = at(5, -6);
+    const [ex, ey] = at(10, -4);
     stamp(img, ex, ey, EYE_PROFILE[es]);
     return;
   }
