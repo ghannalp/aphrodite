@@ -1,0 +1,64 @@
+# HANDOFF — "Uygulama" oturumu (dal `claude/uygulama-d8677c`)
+
+Yeni oturum bunu okuyarak devam eder. Proje genel kuralları: kökteki `CLAUDE.md`; plan:
+`docs/superpowers/plans/2026-12-07-aphrodite.md`; kare sözleşmesi: `docs/sprite-format.md` (v1 + "Sürüm 2 eki" + "eki-2").
+
+## 1. Hedef ve kullanıcı kararları
+- Afrodit ekranın alt kenarında kendi kendine yaşar; Python 3.10 + PySide6, XWayland (`QT_QPA_PLATFORM=xcb`).
+- **Sakin varsayılan:** zamanın ≥ %85'i uyku/loaf/oturma (önden ve köşe durumları da sakin sayılır), yürüme ≤ %10.
+  Kullanıcı çalışırken açık durur, dikkat dağıtmamalı.
+- **Çevrimdışı:** `app/aphrodite/` içinde `socket/urllib/http/requests/ssl` yok (`test_no_network_imports`).
+- **Pencere:** ekran boyunda değil, kedi boyunda; odak almaz (`WindowDoesNotAcceptFocus`, `WA_X11DoNotAcceptFocus`,
+  `NoFocus`, `Tool`, üstte). Tıklama şekli `setMask` + `xshape.set_input_region` (X ShapeInput).
+- **Sıkı pencere:** pencere her karede opak piksellerin sınır kutusu kadar (`setGeometry` tek çağrı); kare/maske bu
+  kutuya göre kaydırılır. Fare bırakılınca input şekli yeniden uygulanır. Kullanıcı denemesinde geçti.
+- **Sürükle-bırak (basit):** imleci izler, bırakınca ~300 ms'de zemine düşer, x bırakılan yerde kalır. Sevme Adım 10.
+- **Çeşitlemeler (manifest v2 `variants`):** döngü çeşidi girişte ve her tur sonunda ağırlıklı (ilk 3, diğerleri 1).
+  Yeni mikrolar; `*_watch` seyrek (≤ %10). Uykuda 3–10 dk'da bir poz değişimi (`sleep ↔ sleep_curl/sleep_side`),
+  uyku bölünmez.
+- **Yön serbestliği:** ayakta/yürürken boşta duruma geçmeden %50 `turn`.
+- **Köşe oturuşu `sit_corner`:** yalnızca kenara ≤ 4 px; kenara yürür, sırtı kenara gelecek yöne döner.
+- **Önden durumlar:** `loaf ↔ loaf_front ↔ sleep_front` (+ `knead`, `front_blink`, `front_slow_blink`); `view: front`
+  aynalanmaz. Uykunun %30'u önden.
+- Eksik kare adı → o durum/mikro devre dışı (çökme yok). Yer tutucu kareler (`app/assets/`) Stüdyo'nundur, dokunma.
+
+## 2. Modül haritası (`app/aphrodite/`)
+| Dosya | Ne |
+|---|---|
+| `sprites.py` | `Frame`, `Animation`, `Library(dict)` + `.variants`, `load_library`, `mirrored`, `mask_from_frame`, `frame_bbox`, `choose_variant` |
+| `animator.py` | `Animator.play(anim, on_done, on_loop)`, `tick(ms)->bool`, `consumed_dx()`, `ms_to_next()` |
+| `world.py` | `World(floor_y,left,right)`, `clamp_x` (kare sol kenarı), `clamp_anchor` (zemin noktası), `from_screen` |
+| `window.py` | `CatWindow.show_frame(frame, x, floor_y)`; sinyaller `clicked, drag_started, dragged, dropped, entered, left` |
+| `cat.py` | `Cat`: politika → animasyon → konum → pencere; zamanlayıcı yalnızca kare değişince; sürükle/düşüş; `pause/resume` |
+| `states.py` | `STATES`, `SLEEP_STATES`, `SIDE_SLEEP`, `FRONT_STATES`, `GRAPH` (kenar = geçiş adı, `""` = animasyonsuz), `IDLE_ANIM`, `MICRO`, `ANIM_STATES`, `transition_of`, `path` (BFS) |
+| `brain.py` | `Action(anim, duration_s, move_to_x, facing_left)`; `Brain(rng, needs, bounds, x, state, available)`; `next_action(now_s)`, `interrupt_pending`, `user_idle`, `user_returned`, `set_manual_sleep` |
+| `needs.py` | `Needs` (0..1, 1 = ihtiyaç çok), `tick(needs, dt_s, activity)`; oran sabitleri başta |
+| `idle.py` | `IdleWatcher` (Mutter IdleMonitor, 5 sn), `idle_changed(float)` |
+| `persist.py` | `load_state`/`save_state` (`~/.config/aphrodite/state.json`, atomik; bozuk → `.bak`) |
+| `autostart.py` | `enable/disable/is_enabled` (`~/.config/autostart/aphrodite.desktop`) |
+| `tray.py` | `Tray`: Gizle/Göster, Uyut/Uyandır, Oturum açılınca başlat, Çıkış; yer tutucu simge (yoksa `tray_icon.png`) |
+| `app.py` | normal çalışma: hepsini bağlar, 60 sn'de bir kaydeder, tek kopya kilidi |
+| `__main__.py` | `--demo` (beyin + teşhis kaydı `/tmp/aphrodite-demo.log`), `--pace` (Adım 5 yürüme), `--seconds N` |
+Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
+
+## 3. Son durum
+- Son iş commit'i `e99276d`; `pytest` 64 test yeşil. Dal `main`'e birleştirilmedi, push yok.
+- Boşta CPU %0,55 (5 dk, `/proc/<pid>/stat` farkı), bellek 89 MB (yer tutucularla).
+- Kullanıcı denemeleri geçti: tıklama geçirme, sürükle-bırak, tepsi menüsü. Yeni v2/eki-2 adları ekranda görülmedi
+  (yer tutucuda yok), yalnız testlerde.
+
+## 4. Sıradaki adımlar
+1. Gerçek karelerle Adım 7 birleştirme: Stüdyo kareleri `app/assets/`'e gelince `--demo` ile kullanıcı denemesi;
+   süre/oran ince ayarı `needs.py`/`brain.py` sabitlerinde; CPU yeniden ölçülür.
+2. Adım 9 mama/su (kaplar, `eat`/`drink` etkinlikleri `needs.tick`'te hazır), Adım 10 sevme (`clicked` sinyali hazır),
+   Adım 11 ek hareketler, Adım 12 imleçle oyun.
+
+## 5. Bilinen tuzaklar
+- **GNOME 42 tıklama sorunu:** büyük pencerede bir kez tıklanınca input şekli yok sayılıyor → pencere hep sıkı kalmalı.
+  Mutter pencereyi ekran altından taşırmaz (`show_frame` alt sınırı korur).
+- **Yön dikişi:** `sit_to_corner`, `corner_to_sit`, `loaf_to_front`, `front_to_loaf` yandan bir pozla bağlanıyor ama
+  `front` olduğu için aynalanmıyor → sola bakarken dikiş görünebilir. Karar bekliyor (aynalamak tek satır, `cat.py` `_play`).
+- **Deneme yaparken** `XDG_CONFIG_HOME=/tmp/...` ver; yoksa gerçek `~/.config/aphrodite/state.json` ve autostart değişir.
+- **İkinci kopya kilidi:** `aphrodite.lock` (kayıt klasöründe); normal çalışma ikinci kez açılmaz. `--demo` kilit kullanmaz.
+- `pytest` kökten çalıştırılır: `/home/cihan/Desktop/claude/projects/Aphrodite/.venv/bin/pytest -q`.
+- İletişim yönetici oturumu üzerinden; kullanıcıya doğrudan soru sorulmaz.
