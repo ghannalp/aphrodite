@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { anims, WALK } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
-const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep" };
+const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side" };
+// tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
+const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep" };
 
 test("walk_dx_matches_stride", () => {
   const def = anims.walk();
@@ -33,11 +35,14 @@ test("transitions_match_endpoints", () => {
   for (const [name, make] of Object.entries(anims)) {
     const m = name.match(/^([a-z]+)_to_([a-z]+)$/);
     const blink = name.match(/^([a-z]+)_blink$/);
-    if (!m && !blink) continue;
+    const micro = MICRO[name];
+    if (!m && !blink && !micro) continue;
     const def = make();
     const first = def.frames[0].pose, last = def.frames[def.frames.length - 1].pose;
-    const from = anims[IDLE[m ? m[1] : blink[1]]]().frames[0].pose;
-    const to = anims[IDLE[m ? m[2] : blink[1]]]().frames[0].pose;
+    const src = micro || IDLE[m ? m[1] : blink[1]], dst = micro || IDLE[m ? m[2] : blink[1]];
+    assert.ok(anims[src] && anims[dst], `${name}: boşta döngü yok (${src}, ${dst})`);
+    const from = anims[src]().frames[0].pose;
+    const to = anims[dst]().frames[0].pose;
     assert.deepEqual(first, from, `${name}: ilk kare kaynak boşta döngünün ilk karesi değil`);
     assert.deepEqual(last, to, `${name}: son kare hedef boşta döngünün ilk karesi değil`);
     assert.equal(def.loop, false);
@@ -45,12 +50,32 @@ test("transitions_match_endpoints", () => {
 });
 
 test("idle_loops_start_at_base_pose_and_are_calm", () => {
-  for (const name of ["sit_idle", "sleep"]) {
+  for (const name of ["sit_idle", "sleep", "sleep_curl", "sleep_side"]) {
     const def = anims[name]();
     assert.ok(def.loop, name);
     const total = def.frames.reduce((s, f) => s + f.ms, 0);
     assert.ok(total >= 8000, `${name}: döngü en az 8 sn olmalı (sakin, tekrar fark edilmesin)`);
     for (const f of def.frames) assert.ok((f.pose.breath ?? 0) <= 1 && (f.pose.breath ?? 0) >= 0);
+    if (name.startsWith("sleep")) assert.ok(def.frames[0].pose.breathAmp >= 2, `${name}: uyku nefesi belirgin olmalı`);
+  }
+});
+
+test("multipliers_never_collapse_in_transitions", () => {
+  // çarpanlar (derinlik, kalınlık, nefes genliği) hiçbir ara karede 0'a düşmez
+  for (const [name, make] of Object.entries(anims)) {
+    for (const f of make().frames) {
+      const p = f.pose;
+      for (const v of [p.body?.sy, p.breathAmp, p.thigh, p.legW, ...(p.foreW || [])])
+        assert.ok(v === undefined || v >= 0.5, `${name}: çarpan ${v}`);
+    }
+  }
+});
+
+test("transitions_are_slow", () => {
+  for (const [name, make] of Object.entries(anims)) {
+    if (!/_to_/.test(name)) continue;
+    const ms = make().frames.reduce((s, f) => s + f.ms, 0);
+    assert.ok(ms >= 800, `${name}: geçiş en az 0,8 sn olmalı (${ms} ms)`);
   }
 });
 

@@ -2,8 +2,8 @@
 // Kurallar: boşta döngüler sakin (nefes 1 px, kuyruk/kulak yavaş ve seyrek); her döngünün ilk karesi temel poz
 // (geçişler buna bağlanır); yürümede ayak kaymaz (yerdeki pati karede tam dx kadar geri gider).
 import { sampleFrames, procFrames, GROUND_POINT } from "../anim.js";
-import { stand, sit, loaf, sleep } from "./poses_side.js";
-import { mergePose, easeInOut } from "../pose.js";
+import { stand, sit, loaf, sleep, sleepCurl, sleepSide } from "./poses_side.js";
+import { mergePose, easeInOut, easeInOutSoft } from "../pose.js";
 import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5;
@@ -97,12 +97,35 @@ function sitIdlePose(t) {
   return withAngles(sit, { tail3: 2 * w, tail4: 6 * w, tail5: 8 * Math.sin((TAU * t) / 12 - 0.6) + 8 * Math.sin(0.6), earN: 12 * e, earF: 6 * e }, { breath });
 }
 
-// Uyku: 10,8 sn döngü. Yavaş nefes (3,6 sn), kuyruk ucu çok hafif, bir kez kulak seğirmesi.
-function sleepPose(t) {
-  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 3.6);
-  const w = Math.sin((TAU * t) / 10.8);
-  const e = flick(t, 6.2, 0.12, 0.4);
-  return withAngles(sleep, { tail5: 3 * w, earN: 9 * e }, { breath });
+// ---------------------------------------------------------------------------------------------
+// Uyku grubu. Nefes belirgin (pozlarda breathAmp 2 → göğüs/sırt 1–2 px), ~3,4–3,8 sn; kuyruk ucu çok yavaş.
+// Pozisyon değiştirmeler yavaş (3,2 sn, çok yumuşak başla/bitir), gözler kapalı. Mikrolar uyku döngüsünün ilk
+// karesiyle başlar ve biter.
+const sleepLoop = (base, period, cycles, tailKey = "tail5", tailAmp = 3) => (t) => {
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / period);
+  const w = Math.sin((TAU * t) / (period * cycles));
+  return withAngles(base, { [tailKey]: tailAmp * w }, { breath });
+};
+const sleepPose = sleepLoop(sleep, 3.6, 3);
+const curlPose = sleepLoop(sleepCurl, 3.8, 3, "tail5", 2);
+const sidePose = sleepLoop(sleepSide, 3.4, 3, "tail4", 3);
+
+/** İki poz arasında yavaş geçiş (tek seferlik): ilk kare a, son kare b (birebir). */
+const transition = (name, a, b, seconds = 3.2) => () =>
+  sampleFrames({ name, loop: false, fps: 10, keys: [{ t: 0, pose: a }, { t: seconds, pose: b, ease: easeInOutSoft }] });
+
+// Uykuda seğirme: kulak fiskesi + ön pati kıpırtısı (1,8 sn).
+function twitchPose(t) {
+  const e = flick(t, 0.3, 0.1, 0.35), p = flick(t, 0.9, 0.12, 0.45);
+  const q = withAngles(sleep, { earN: 14 * e, earF: 6 * e });
+  q.legs.fn.paw = [q.legs.fn.paw[0] + 1.2 * p, q.legs.fn.paw[1] - 1.5 * p];
+  q.legs.fn.pawAng = (q.legs.fn.pawAng || 0) + 18 * p;
+  return q;
+}
+// Derin iç çekiş: 1,4 sn derin nefes al (göğüs belirgin kalkar), kısa tut, 1,6 sn yavaşça ver; kafa hafif kalkar.
+function sighPose(t) {
+  const up = t < 1.4 ? easeInOut(t / 1.4) : t < 1.8 ? 1 : 1 - easeInOut(Math.min(1, (t - 1.8) / 1.6));
+  return withAngles(sleep, { head: -5 * up, neck: -3 * up }, { breath: 1.7 * up });
 }
 
 const breathe = (name, base, period) => () =>
@@ -118,7 +141,15 @@ const breathe = (name, base, period) => () =>
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
-  sleep: () => procFrames({ name: "sleep", loop: true, duration: 10.8, fps: 6, fn: sleepPose }),
+  sleep: () => procFrames({ name: "sleep", loop: true, duration: 10.8, fps: 8, fn: sleepPose }),
+  sleep_curl: () => procFrames({ name: "sleep_curl", loop: true, duration: 11.4, fps: 8, fn: curlPose }),
+  sleep_side: () => procFrames({ name: "sleep_side", loop: true, duration: 10.2, fps: 8, fn: sidePose }),
+  sleep_to_curl: transition("sleep_to_curl", sleep, sleepCurl),
+  curl_to_sleep: transition("curl_to_sleep", sleepCurl, sleep),
+  sleep_to_side: transition("sleep_to_side", sleep, sleepSide),
+  side_to_sleep: transition("side_to_sleep", sleepSide, sleep),
+  sleep_twitch: () => procFrames({ name: "sleep_twitch", loop: false, duration: 1.8, fps: 12, fn: twitchPose }),
+  sleep_sigh: () => procFrames({ name: "sleep_sigh", loop: false, duration: 3.4, fps: 10, fn: sighPose }),
   // aşağıdakiler henüz taslak (Adım 4'ün ikinci kısmında)
   stand_idle: breathe("stand_idle", stand, 2.4),
   loaf_idle: breathe("loaf_idle", loaf, 3),

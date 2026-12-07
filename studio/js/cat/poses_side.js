@@ -70,10 +70,58 @@ export const sleep = {
   legs: { ...structuredClone(loaf.legs), fn: { paw: [86, G], state: "curl", pawAng: 10 }, ff: { paw: [80, G - 1], state: "curl" } },
   angles: { ...loaf.angles, neck: 45, head: 14, earN: 4, earF: 4 },
   face: { eyeOpen: 0, mouth: 0, tongue: 0 },
-  y: 97,
+  y: 97, breathAmp: 3.5,
 };
 
-export const POSES = { ayakta: stand, oturma: sit, loaf, uyku: sleep };
+// Uyku çeşidi: top gibi kıvrılmış. Sırt kavisli (kalça aşağı, göğüs aşağı), kafa öne-aşağı gömülü,
+// kuyruk yerden önden dolanıp burnun önüne gelir. Gözler kapalı.
+export const sleepCurl = {
+  x: 48, y: 97, rot: 0,
+  angles: { hips: 4, spine: -12, chest: 38, neck: 80, head: 55, tail0: 0, tail1: 0, tail2: -3, tail3: -6, tail4: -10, tail5: -14, earN: 6, earF: 6 },
+  shifts: { chest: [-11, 0], tail0: [-2, 10], tail1: [1, 0], tail2: [1, 0], tail3: [1, 0], tail4: [1, 0], tail5: [1, 0] },
+  legs: {
+    fn: { paw: [76, G], state: "curl", pawAng: 10 },
+    ff: { paw: [72, G - 1], state: "curl" },
+    hn: { paw: [58, G], hock: 86, state: "sit" },
+    hf: { paw: [62, G - 1], hock: 86, state: "sit" },
+  },
+  face: { eyeOpen: 0, mouth: 0, tongue: 0 },
+  breath: 0, breathAmp: 3, body: { fat: 4 }, tailFront: true,
+};
+
+// Uyku çeşidi: yana uzanmış. Gövde alçak ve uzun, ön bacaklar öne, arka bacaklar geriye uzanmış, kafa yere yaslı,
+// kuyruk geriye yerde. Gözler kapalı.
+export const sleepSide = {
+  x: 38, y: 99, rot: 0,
+  angles: { hips: 2, spine: 0, chest: 0, neck: 40, head: 10, tail0: 160, tail1: -25, tail2: -30, tail3: -30, tail4: -20, tail5: -10, earN: 4, earF: 4 },
+  shifts: { chest: [6, 0] },
+  legs: {
+    fn: { paw: [100, G], state: "stand", pawAng: 10 },
+    ff: { paw: [95, G - 1], state: "stand", pawAng: 10 },
+    hn: { paw: [10, G], hock: 70, state: "stand", pawAng: -8 },
+    hf: { paw: [15, G - 1], hock: 70, state: "stand", pawAng: -8 },
+  },
+  face: { eyeOpen: 0, mouth: 0, tongue: 0 },
+  breath: 0, breathAmp: 3.5, body: { fat: 1, sy: 0.8 }, tailFront: false,
+};
+
+/**
+ * Çarpan alanlarının varsayılanlarını (1) pozun içine açıkça yazar. Ara kare hesabı eksik sayıyı 0 sayar; açılar
+ * ve kaydırmalar için doğru, ama derinlik/kalınlık/nefes genliği gibi çarpanlar için 0 gövdeyi yok eder
+ * (sleep_to_side'da görüldü). Tüm dışa açılan pozlar bundan geçer; duran pozun görüntüsü değişmez.
+ */
+function withDefaults(p) {
+  const q = structuredClone(p);
+  q.breathAmp ??= 1;
+  q.thigh ??= 1;
+  q.legW ??= 1;
+  q.foreW ??= [1, 1, 1];
+  q.body = { sy: 1, fat: 0, tuck: 0, front: 0, ...(q.body || {}) };
+  return q;
+}
+for (const p of [stand, sit, loaf, sleep, sleepCurl, sleepSide]) Object.assign(p, withDefaults(p));
+
+export const POSES = { ayakta: stand, oturma: sit, loaf, uyku: sleep, "uyku-kivrik": sleepCurl, "uyku-yan": sleepSide };
 
 // İnceleme için yüz ve pati durumları (oturma pozundan türetilir).
 const withFace = (face) => ({ ...structuredClone(sit), face: { ...sit.face, ...face } });

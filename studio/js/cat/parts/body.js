@@ -9,7 +9,8 @@ import { addFill } from "../../lines.js";
 export function bodyPoints(S) {
   const sy = S.pose.body?.sy ?? 1;   // gövde derinliği çarpanı (ayakta: referans oranı)
   const Q = (S2, bone, [x, y]) => P(S2, bone, [x, bone === "neck" ? y : y * sy]);
-  const b = S.pose.breath || 0;      // 0..1 nefes
+  // 0..1 nefes × genlik (uykuda belirgin: breathAmp 2 → göğüs/sırt 1–2 px)
+  const b = (S.pose.breath || 0) * (S.pose.breathAmp ?? 1);
   const fat = S.pose.body?.fat || 0; // loaf/uyku: göbek yanlara yayılır
   const tuck = S.pose.body?.tuck || 0; // ayakta: karın arka bacaklara doğru içeri çekilir
   const fr = S.pose.body?.front || 0;  // ön yarı dolgunluğu: kalın boyun, öne taşan dolgun göğüs (px)
