@@ -4,7 +4,7 @@ import { C } from "../../palette.js";
 import { pathSmooth } from "../../draw.js";
 import { inBone, HS } from "../common.js";
 import { lerp } from "../../geom.js";
-import { viewOf } from "./head.js";
+import { viewOf, flipOf } from "./head.js";
 
 function ear(ctx, cx, cy, s, rot, flip, side = false) {
   ctx.save();
@@ -36,12 +36,13 @@ export function draw(ctx, S) {
   const v = viewOf(S.pose);
   const L = (p, f) => lerp(p, f, v); // p: profil, f: izleyiciye dönük
   inBone(ctx, S, "head", () => {
-    ctx.scale(HS, HS);
+    ctx.scale(HS * flipOf(S.pose), HS);
     // uzak kulak önce: profilde yakın kulağın arkasında saklanır, dönükte sağ üst köşeye açılır
     // kulaklar %30 büyük (kullanıcı: "belirginliği açısından biraz daha büyük")
-    ear(ctx, L(2.6, 9.6), L(-11.8, -9.8), L(0.65, 0.73), L(16, 30) - (a.earF || 0), -1, v < 0.5);
+    // earLiftN/F: kulak kıpırtısında kapak yukarı kalkar (açıyla birlikte 1:1'de 2–3 px fark edilir hareket, eki-2)
+    ear(ctx, L(2.6, 9.6), L(-11.8, -9.8) - (a.earLiftF || 0), L(0.65, 0.73), L(16, 30) - (a.earF || 0), -1, v < 0.5);
     // yakın kulak — dönükte sol üst köşe;
     // profil: kafanın TEPESİNDE, gözün üstünün biraz gerisinde; öne-aşağı katlı küçük kapak, siluetten ~1 px taşar
-    ear(ctx, L(1.2, -9.0), L(-11.6, -10.0), L(0.94, 0.8), L(16, -30) + (a.earN || 0), 1, v < 0.5);
+    ear(ctx, L(1.2, -9.0), L(-11.6, -10.0) - (a.earLiftN || 0), L(0.94, 0.8), L(16, -30) + (a.earN || 0), 1, v < 0.5);
   });
 }

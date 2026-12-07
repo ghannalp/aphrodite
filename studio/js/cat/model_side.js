@@ -24,11 +24,15 @@ function draw(ctx, w, pose) {
   if (!pose.tailFront) tail.draw(ctx, S);
   body.draw(ctx, S);
   hindleg.draw(ctx, S, "n");
+  // pawsOverTail: kuyruk önden dolanırken ön patiler kuyruğun üstünde (izleyiciye doğru) görünür
+  if (pose.tailFront && pose.pawsOverTail) tail.draw(ctx, S);
   foreleg.draw(ctx, S, "n");
   chest.draw(ctx, S);
-  if (pose.tailFront) tail.draw(ctx, S);
+  if (pose.tailFront && !pose.pawsOverTail) tail.draw(ctx, S);
   head.draw(ctx, S);
   ears.draw(ctx, S);
+  // pawsOverTail pozlarında (kıvrık uyku) ön patiler en önde: çenenin önünde, izleyiciye doğru
+  if (pose.pawsOverTail) { foreleg.drawPaw(ctx, S, "f"); foreleg.drawPaw(ctx, S, "n"); }
   ctx.restore();
   return S.layers;
 }

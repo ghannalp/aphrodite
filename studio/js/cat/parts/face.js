@@ -68,9 +68,10 @@ function put(img, x, y, ch) {
   img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
 }
 
-function stamp(img, x0, y0, rows) {
+// fx = -1: aynalı (kafa geriye bakarken damga yatay ters çevrilir, çapa aynalı noktadan)
+function stamp(img, x0, y0, rows, fx = 1) {
   for (let y = 0; y < rows.length; y++)
-    for (let x = 0; x < rows[y].length; x++) if (rows[y][x] !== ".") put(img, x0 + x, y0 + y, rows[y][x]);
+    for (let x = 0; x < rows[y].length; x++) if (rows[y][x] !== ".") put(img, x0 + fx * x, y0 + y, rows[y][x]);
 }
 
 export function overlay(img, S) {
@@ -81,7 +82,8 @@ export function overlay(img, S) {
   const ang = Math.atan2(m[1], m[0]);
   const cs = Math.cos(ang), sn = Math.sin(ang);
   // kafa eğikse parça çapasını döndür
-  const at = (dx, dy) => [cx + Math.round(dx * cs - dy * sn), cy + Math.round(dx * sn + dy * cs)];
+  const fx = f.flip ? -1 : 1;
+  const at = (dx0, dy) => { const dx = dx0 * fx; return [cx + Math.round(dx * cs - dy * sn), cy + Math.round(dx * sn + dy * cs)]; };
   const eo = f.eyeOpen ?? 1;
   const es = eo > 0.66 ? "open" : eo > 0.25 ? "half" : "closed";
   const mouth = (f.mouth ?? 0) > 0.5 ? "yawn" : (f.tongue ?? 0) > 0.5 ? "tongue" : "closed";
@@ -100,15 +102,15 @@ export function overlay(img, S) {
   }
   if (profile) {
     const [px, py] = at(10, 0);
-    stamp(img, px, py, MUZZLE_PROFILE[mouth]);
+    stamp(img, px, py, MUZZLE_PROFILE[mouth], fx);
     const [ex, ey] = at(7, -3);
-    stamp(img, ex, ey, EYE_PROFILE[es]);
+    stamp(img, ex, ey, EYE_PROFILE[es], fx);
     return;
   }
   const [mx, my] = at(-1, 1);
-  stamp(img, mx, my, MUZZLE[mouth]);
+  stamp(img, mx, my, MUZZLE[mouth], fx);
   const [nx, ny] = at(-7, -4);
-  stamp(img, nx, ny, EYE_NEAR[es]);
-  const [fx, fy] = at(3, -4);
-  stamp(img, fx, fy, EYE_FAR[es]);
+  stamp(img, nx, ny, EYE_NEAR[es], fx);
+  const [qx, qy] = at(3, -4);
+  stamp(img, qx, qy, EYE_FAR[es], fx);
 }

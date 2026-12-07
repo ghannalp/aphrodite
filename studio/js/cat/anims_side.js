@@ -3,7 +3,7 @@
 // (geçişler buna bağlanır); yürümede ayak kaymaz (yerdeki pati karede tam dx kadar geri gider).
 import { sampleFrames, procFrames, GROUND_POINT } from "../anim.js";
 import { stand, sit, loaf, sleep, sleepCurl, sleepSide } from "./poses_side.js";
-import { mergePose, easeInOut, easeInOutSoft } from "../pose.js";
+import { mergePose, easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
 import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5;
@@ -12,7 +12,10 @@ const TAU = Math.PI * 2;
 /** Pozun kopyası + açılara eklenen farklar (sıfır farkla birebir temel poz döner). */
 function withAngles(base, add, extra = {}) {
   const p = structuredClone(base);
-  for (const [k, v] of Object.entries(add)) p.angles[k] = (p.angles[k] || 0) + v;
+  for (const [k, v] of Object.entries(add)) {
+    if (v === 0 && !(k in p.angles)) continue; // sıfır fark pozu değiştirmesin (uç kareler birebir aynı kalsın)
+    p.angles[k] = (p.angles[k] || 0) + v;
+  }
   return Object.assign(p, extra);
 }
 
@@ -21,6 +24,20 @@ function flick(t, t0, rise = 0.1, fall = 0.35) {
   const d = t - t0;
   if (d <= 0 || d >= rise + fall) return 0;
   return d < rise ? easeInOut(d / rise) : 1 - easeInOut((d - rise) / fall);
+}
+
+/**
+ * Kulak kıpırtısı (eki-2: 1:1'de fark edilsin): ÇİFT seğirme — 0,28 sn arayla iki hızlı kıpırtı; kulak kapağı
+ * dönerek 2–3 px kalkar, kafa sese doğru hafifçe eğilir. t0'da başlar, ~0,9 sn sürer; dışında tüm farklar 0.
+ */
+function earTwitch(t, t0, strength = 1) {
+  const e = flick(t, t0, 0.07, 0.16) + flick(t, t0 + 0.28, 0.07, 0.22);
+  const tilt = flick(t, t0 - 0.05, 0.18, 0.7);
+  return {
+    earN: 34 * e * strength, earLiftN: 2.2 * e * strength,
+    earF: 18 * e * strength, earLiftF: 1.2 * e * strength,
+    head: -4 * tilt * strength,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -93,8 +110,7 @@ const walk = () => ({
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
   const w = Math.sin((TAU * t) / 12);
-  const e = flick(t, 7.4);
-  return withAngles(sit, { tail3: 2 * w, tail4: 6 * w, tail5: 8 * Math.sin((TAU * t) / 12 - 0.6) + 8 * Math.sin(0.6), earN: 12 * e, earF: 6 * e }, { breath });
+  return withAngles(sit, { tail3: 2 * w, tail4: 6 * w, tail5: 8 * Math.sin((TAU * t) / 12 - 0.6) + 8 * Math.sin(0.6), ...earTwitch(t, 7.4, 0.8) }, { breath });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -114,14 +130,39 @@ const sidePose = sleepLoop(sleepSide, 3.4, 3, "tail4", 3);
 const transition = (name, a, b, seconds = 3.2) => () =>
   sampleFrames({ name, loop: false, fps: 10, keys: [{ t: 0, pose: a }, { t: seconds, pose: b, ease: easeInOutSoft }] });
 
+/**
+ * Kafa geriye kıvrılırken (aynalı kafaya geçiş): kafa önce izleyiciye döner (view 1), dönükken ayna değişir
+ * (önden yüz simetrik olduğu için görünmez), sonra yan profile iner. ilk kare a, son kare b (birebir).
+ */
+const turnTransition = (name, a, b, seconds = 3.6) => () => {
+  const mid = (flip) => {
+    const m = lerpPose(a, b, 0.5, linear);
+    m.face = { ...m.face, view: 1, eyeOpen: 0, flip };
+    return m;
+  };
+  const t1 = seconds * 0.5;
+  return sampleFrames({
+    name, loop: false, fps: 10,
+    keys: [
+      { t: 0, pose: a },
+      { t: t1, pose: mid(!!a.face?.flip), ease: easeInOut },
+      { t: t1 + 0.01, pose: mid(!!b.face?.flip), ease: linear },
+      { t: seconds, pose: b, ease: easeInOut },
+    ],
+  });
+};
+
 // Uykuda seğirme: kulak fiskesi + ön pati kıpırtısı (1,8 sn).
 function twitchPose(t) {
-  const e = flick(t, 0.3, 0.1, 0.35), p = flick(t, 0.9, 0.12, 0.45);
-  const q = withAngles(sleep, { earN: 14 * e, earF: 6 * e });
+  const p = flick(t, 0.9, 0.12, 0.45);
+  const q = withAngles(sleep, earTwitch(t, 0.25, 0.9));
   q.legs.fn.paw = [q.legs.fn.paw[0] + 1.2 * p, q.legs.fn.paw[1] - 1.5 * p];
   q.legs.fn.pawAng = (q.legs.fn.pawAng || 0) + 18 * p;
   return q;
 }
+// Oturarak kulak kıpırtısı (mikro, 1,6 sn): çift seğirme + kafa eğmesi; sit_idle'ın ilk karesiyle başlar/biter.
+const sitEarTwitchPose = (t) => withAngles(sit, earTwitch(t, 0.3));
+
 // Derin iç çekiş: 1,4 sn derin nefes al (göğüs belirgin kalkar), kısa tut, 1,6 sn yavaşça ver; kafa hafif kalkar.
 function sighPose(t) {
   const up = t < 1.4 ? easeInOut(t / 1.4) : t < 1.8 ? 1 : 1 - easeInOut(Math.min(1, (t - 1.8) / 1.6));
@@ -144,11 +185,12 @@ export const anims = {
   sleep: () => procFrames({ name: "sleep", loop: true, duration: 10.8, fps: 8, fn: sleepPose }),
   sleep_curl: () => procFrames({ name: "sleep_curl", loop: true, duration: 11.4, fps: 8, fn: curlPose }),
   sleep_side: () => procFrames({ name: "sleep_side", loop: true, duration: 10.2, fps: 8, fn: sidePose }),
-  sleep_to_curl: transition("sleep_to_curl", sleep, sleepCurl),
-  curl_to_sleep: transition("curl_to_sleep", sleepCurl, sleep),
+  sleep_to_curl: turnTransition("sleep_to_curl", sleep, sleepCurl),
+  curl_to_sleep: turnTransition("curl_to_sleep", sleepCurl, sleep),
   sleep_to_side: transition("sleep_to_side", sleep, sleepSide),
   side_to_sleep: transition("side_to_sleep", sleepSide, sleep),
   sleep_twitch: () => procFrames({ name: "sleep_twitch", loop: false, duration: 1.8, fps: 12, fn: twitchPose }),
+  sit_ear_twitch: () => procFrames({ name: "sit_ear_twitch", loop: false, duration: 1.6, fps: 15, fn: sitEarTwitchPose }),
   sleep_sigh: () => procFrames({ name: "sleep_sigh", loop: false, duration: 3.4, fps: 10, fn: sighPose }),
   // aşağıdakiler henüz taslak (Adım 4'ün ikinci kısmında)
   stand_idle: breathe("stand_idle", stand, 2.4),

@@ -5,7 +5,7 @@ import { mergeDuplicateFrames } from "../js/anim.js";
 
 const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side" };
 // tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
-const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep" };
+const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep", sit_ear_twitch: "sit_idle" };
 
 test("walk_dx_matches_stride", () => {
   const def = anims.walk();

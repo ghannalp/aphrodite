@@ -24,6 +24,8 @@ export const PROFILE_PTS = [
 ];
 
 export const viewOf = (pose) => Math.max(0, Math.min(1, pose.face?.view ?? 0));
+/** face.flip: kafa aynalı (yüz geriye bakar; ör. kıvrık uykuda kuyruğa doğru). Dönüş: x çarpanı (1 / -1). */
+export const flipOf = (pose) => (pose.face?.flip ? -1 : 1);
 
 export function outline(view = 0) {
   const pts = PROFILE_PTS.map((p, i) => [lerp(p[0], HEAD_PTS[i][0], view), lerp(p[1], HEAD_PTS[i][1], view)]);
@@ -38,12 +40,13 @@ export function draw(ctx, S) {
   const v = viewOf(S.pose);
   const L = (a, b) => lerp(a, b, v); // a: profil, b: dönük
   const fl = outline(v);
-  const toWorld = mul(S.world.get("head"), scale(HS));
+  const fx = flipOf(S.pose);
+  const toWorld = mul(S.world.get("head"), scale(HS * fx, HS));
   addFill(S.layers, xf(toWorld, fl));
   // profil: çeneden yanağın arkasına iç çizgi — kafa boyundan ayrışsın (fotoğraftaki çene–yanak hattı)
   if (v < 0.5) addLine(S.layers, xf(toWorld, [[11.5, 9.6], [6, 11.2], [-1, 11.4], [-7, 9.4]]), 1);
   inBone(ctx, S, "head", () => {
-    ctx.scale(HS, HS);
+    ctx.scale(HS * fx, HS);
     ctx.beginPath();
     polyPath(ctx, fl);
     // taban: yukarıdan ışık, alt kenara doğru hafif koyulaşma

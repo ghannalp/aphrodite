@@ -73,20 +73,21 @@ export const sleep = {
   y: 97, breathAmp: 3.5,
 };
 
-// Uyku çeşidi: top gibi kıvrılmış. Sırt kavisli (kalça aşağı, göğüs aşağı), kafa öne-aşağı gömülü,
-// kuyruk yerden önden dolanıp burnun önüne gelir. Gözler kapalı.
+// Uyku çeşidi: top gibi kıvrılmış (eki-2). Sırt kubbe; kafa gövdenin ön ucunda AYNALI — yüzü geriye, kuyruğa doğru
+// kıvrık, burnu aşağıda; kuyruk sağrının altından öne dolanıp yüzün altında biter; ön patiler kuyruğun üstünde,
+// izleyiciye doğru. Gözler kapalı.
 export const sleepCurl = {
   x: 48, y: 97, rot: 0,
-  angles: { hips: 4, spine: -12, chest: 38, neck: 80, head: 55, tail0: 0, tail1: 0, tail2: -3, tail3: -6, tail4: -10, tail5: -14, earN: 6, earF: 6 },
+  angles: { hips: 4, spine: -12, chest: 38, neck: 62, head: -34, tail0: 0, tail1: 0, tail2: -3, tail3: -6, tail4: -10, tail5: -14, earN: 6, earF: 6 },
   shifts: { chest: [-11, 0], tail0: [-2, 10], tail1: [1, 0], tail2: [1, 0], tail3: [1, 0], tail4: [1, 0], tail5: [1, 0] },
   legs: {
-    fn: { paw: [76, G], state: "curl", pawAng: 10 },
-    ff: { paw: [72, G - 1], state: "curl" },
+    fn: { paw: [82, G], state: "curl", pawAng: 10 },
+    ff: { paw: [76, G - 1], state: "curl" },
     hn: { paw: [58, G], hock: 86, state: "sit" },
     hf: { paw: [62, G - 1], hock: 86, state: "sit" },
   },
-  face: { eyeOpen: 0, mouth: 0, tongue: 0 },
-  breath: 0, breathAmp: 3, body: { fat: 4 }, tailFront: true,
+  face: { eyeOpen: 0, mouth: 0, tongue: 0, flip: true },
+  breath: 0, breathAmp: 3, body: { fat: 4 }, tailFront: true, pawsOverTail: true,
 };
 
 // Uyku çeşidi: yana uzanmış. Gövde alçak ve uzun, ön bacaklar öne, arka bacaklar geriye uzanmış, kafa yere yaslı,

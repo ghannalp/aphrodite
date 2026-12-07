@@ -77,3 +77,10 @@ export function draw(ctx, S, side) {
   }
   paw.draw(ctx, L.g, L.pa, t, L.state, far ? null : S.layers);
 }
+
+/** Yalnızca pati (kafanın da önünde görünmesi gereken pozlar için, ör. kıvrık uykuda izleyiciye doğru patiler). */
+export function drawPaw(ctx, S, side) {
+  const far = side === "f";
+  const L = solve(S, side);
+  paw.draw(ctx, L.g, L.pa, tone(C, far), L.state, far ? null : S.layers);
+}
