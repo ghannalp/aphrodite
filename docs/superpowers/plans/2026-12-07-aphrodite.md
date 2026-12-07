@@ -460,3 +460,12 @@ Ayrıntı: `docs/sprite-format.md` "Sürüm 2 eki". Etkilenen adımlar:
   bölünmez). Testler: `test_load_library_reads_variants`, `test_variant_choice_weighted`,
   `test_watch_is_rare`, `test_sleep_position_changes_stay_asleep`, graf bağlılığı ve `test_calm_time_budget`
   (uyku çeşitleri sakin sayılır) yeşil.
+
+## Ek-2 (2026-12-08): önden pozlar öne alındı
+
+Kullanıcı isteğiyle Adım 13'ün önden kuklası **Adım 4 içinde** yapılır (`docs/sprite-format.md` "eki-2"). Stüdyo:
+önden kukla (önden kafa = onaylı izleyiciye dönük kafa; önden gövde, ön patiler, uzanan arka bacaklar) → `loaf_front`,
+`sleep_front`, `knead`, `sit_corner` ve geçişleri. Uygulama: yön serbestliği; `sit_corner` yalnızca kedi ekran kenarına
+(sol sınır ya da sağ kenar) ≤ 4 px yakınken seçilebilir; `front` durumları grafa eklenir (`loaf ↔ loaf_front ↔
+sleep_front`, `sit ↔ sit_corner`). Testler: `test_corner_only_at_edges`, `test_facing_random_for_idle_states`,
+graf bağlılığı, `test_calm_time_budget` (önden durumlar sakin sayılır).

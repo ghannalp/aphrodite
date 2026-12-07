@@ -98,7 +98,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
 - [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
 - [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma
-- [ ] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
+- [~] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
 - [ ] **Adım 14. Kapanış:** proje raporu, son README, devir notu
 
 ---
@@ -113,3 +113,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-07: Adım 0 bitti — pencere denemesi kullanıcının ekranında geçti. Bulgu: ekran boyunda pencerede kediye bir kez tıklanınca GNOME 42 tıklamaları alttaki pencerelere vermiyordu → **pencere kedi boyunda (112×112), kediyle birlikte taşınır**, odak almaz, tıklama şekli `app/aphrodite/xshape.py` (ShapeInput) ile. Tasarım belgesi 6.4/7.7 ve plan Adım 5 güncellendi. Sıradaki: "Stüdyo" (Adım 2–4) ve "Uygulama" (Adım 5–6) oturumları.
 - 2026-12-07: Paralel oturumlar. Stüdyo (dal `claude/studyo-4b9dd0`): Adım 2 bitti; Adım 3 çizim turu 3'te (kullanıcı geri bildirimi: yüz/bıyık/ağız belirgin, gözler **buz mavisi** — `kaynak-fotograflar/afrodit-goz/`, ayakta poz kambur olmasın). Uygulama (dal `claude/uygulama-d8677c`, `997d947`, 42 test): Adım 5–6 bitti; kullanıcı denemesi geçti (pencere her karede kedinin opak sınır kutusu kadar, sürükle-bırak var). Dallar henüz `main`'e birleştirilmedi. Sıradaki: Uygulama → Adım 7'nin çizimden bağımsız kısmı (kayıt, tepsi, otomatik başlatma).
 - 2026-12-07: Adım 3 onaylandı (Stüdyo `7e708b1`). Ders: tahminle düzeltme turları yerine **referans fotoğraftan ölçerek** kurmak işe yaradı (ayakta poz: `kaynak-fotograflar/referans/`, `studio/local/referans-olcumleri.md`). Gözler buz mavisi. Uygulama Adım 7 çizimsiz kısmı bitti (`233726e`, 49 test, boşta CPU %0,55, 89 MB; tepsi menüsü kullanıcıda çalıştı). Sıradaki: Adım 4 (önce walk/sit_idle/sleep, GIF önizleme).
+- 2026-12-08: Yan profil kafa onaylandı (kulaklar %30 büyük), uyku grubu beğenildi. Canlı önizleme paneli: tarayıcı bölmesi `http://127.0.0.1:8766/local/panel.html` (`.claude/launch.json` "studio", Stüdyo çalışma kopyasından). Yeni kullanıcı istekleri → sözleşme eki-2 (`2ce3345`): önden yatış/uyku, yoğurma (video), köşe (Buda) oturuşu, yön serbestliği, belirgin kulak, bol animasyon. Önden kukla (Adım 13) Adım 4 içine alındı.
