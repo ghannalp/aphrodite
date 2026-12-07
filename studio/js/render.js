@@ -1,0 +1,64 @@
+// Bir pozu kareye çevirir: büyük tuvalde vektör çizim → piksele indirme → (isteğe bağlı) piksel katmanı.
+//
+// Model: {
+//   rig,                                   // createRig(...)
+//   draw(ctx, world, pose),                // büyük tuvale çizer; koordinatlar kare pikseli (0..112)
+//   overlay?(img, world, pose),            // 112×112 çıktıya piksel piksel ayrıntı (göz, burun...)
+//   pixelOpts?                             // pixelize seçenekleri
+// }
+import { worldTransforms } from "./rig.js";
+import { pixelize } from "./pixelize.js";
+import { PALETTE } from "./palette.js";
+
+export const SCALE = 8;
+export const W = 112;
+export const H = 112;
+
+let hiCanvas = null;
+function hi() {
+  if (!hiCanvas) {
+    hiCanvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W * SCALE, H * SCALE) : document.createElement("canvas");
+    hiCanvas.width = W * SCALE;
+    hiCanvas.height = H * SCALE;
+  }
+  return hiCanvas;
+}
+
+/** Vektör çizimi büyük tuvale yapar ve tuvali döndürür (önizleme için de kullanılır). */
+export function drawHi(model, pose, canvas = hi()) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  const world = worldTransforms(model.rig, pose, { joints: true });
+  model.draw(ctx, world, pose);
+  return { canvas, world };
+}
+
+/** Pozdan 112×112 piksel kare: {width, height, data}. */
+export function renderFrame(model, pose) {
+  const { canvas, world } = drawHi(model, pose);
+  const img = pixelize(canvas, PALETTE, { w: W, h: H, outline: true, dither: true, ...(model.pixelOpts || {}) });
+  if (model.overlay) model.overlay(img, world, pose);
+  return img;
+}
+
+/** Piksel yardımcıları (overlay için). */
+export function putPx(img, x, y, rgb) {
+  x = Math.round(x); y = Math.round(y);
+  if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
+  const i = (y * img.width + x) * 4;
+  img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255;
+}
+export function getPx(img, x, y) {
+  const i = (Math.round(y) * img.width + Math.round(x)) * 4;
+  return [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]];
+}
+
+/**
+ * Animasyon tanımından kare listesi.
+ * def: {name, loop, view?, frames: [{pose, ms, dx?, ax?, ay?}]}  (anims tarafı üretir)
+ */
+export function renderAnimation(model, def) {
+  return def.frames.map((f) => renderFrame(model, f.pose));
+}
