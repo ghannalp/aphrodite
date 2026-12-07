@@ -1,0 +1,102 @@
+# Stüdyo oturumu — devir notu (2026-12-08)
+
+Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kopyalari/Aphrodite/studyo-4b9dd0`).
+`main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
+`local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
+
+## 1. Hedef ve kullanıcı kararları
+
+Afrodit'i (mavi nokta Scottish Fold) 112×112 piksel sanat kukla olarak çizip v1/v2 animasyonlarını üretmek, sonunda
+`app/assets/`'e sözleşmeye (`docs/sprite-format.md`, v2 + eki-2) uygun şerit PNG + JSON olarak dışa aktarmak.
+
+**Onaylananlar (dokunma, yalnız istenirse):**
+- Adım 3 (yandan kukla) onaylı (`1d0f75d` onay commit'i).
+- Ayakta poz: referans yan profilden **ölçülerek** kuruldu (arka bacak ölçülen kontur, dolgun ön yarı, göğüs ölçülen hatta).
+- Yan profil kafa (varsayılan bakış yönü: öne, yürürken hafif yere): kafa yüksekliği **0,34 L** (HS 0,88), alın kubbesi
+  + yumuşak stop, öne çıkan burun-ağız, yumuşak 4 tonlu maske, kulak kafanın tepesinde öne katlı kapak ve
+  **%30 büyük** (`7eeec32`). İzleyiciye dönük yüz (yalnız *_watch / önden model). Gözler **buz mavisi**.
+- Uyku grubu beğenildi (sleep, sleep_side, geçişler, twitch, sigh); sleep_curl eki-2'ye göre yeniden yapıldı (`56a18d8`).
+- Kullanıcı genel tercihleri: "bol animasyon" (her boşta duruma ≥3–4 mikro, 2 döngü çeşidi); sakin varsayılan
+  (nefes 1 px, kuyruk/kulak yavaş/seyrek; uyku nefesi belirgin 2–3 px); geçişler ≥0,8 sn yumuşak; yürürken
+  kedi izleyiciye bakmaz.
+
+**Reddedilen / işe yaramayanlar ve nedenleri:**
+- **Tahminle düzeltme turları** (ayakta poz 6+ tur): her tur yeni bir kusur. → **Referans fotoğraftan ÖLÇ** (silüet eşik,
+  satır profilleri, işaret noktaları, oranlar L'ye göre), sonra kur ve üst üste (IoU) doğrula. Bu yöntem onaylandı.
+- "Z kıvrımlı / dinozor" arka bacak (topuk açısı abartılı), şişkin "kaslı" uyluk, kısa kütük bacaklar.
+- Öne taşan "yele/guatr" göğüs (dolgun göğüs yayı) → ölçülen boğaz–göğüs hattı + ön kol borusu gövdeye kaydırıldı.
+- Kafa 0,45 L "maymun", 0,29 L "küçük" → 0,34 L. Düz alın rampası "darbe almış" → alın kubbesi.
+- Kulak kafanın yanında (C iç çizgili) "maymun kulağı" → tepede kapak. Maske "levha" → yumuşak geçiş.
+- Amber/bakır göz yanlış → buz mavisi. Eski elips kedi denemesi (`.superpowers/.../afrodit-deneme-2.html`) kullanılmaz.
+
+## 2. Dosya / modül haritası (`studio/`)
+
+| Dosya | Ne |
+|---|---|
+| `js/geom.js` | matrisler, bezier, `ik2` (iki kemikli IK) |
+| `js/rig.js` | kemikler, `worldTransforms` (absRot, scales, shifts) |
+| `js/pose.js` | `lerpPose` (eksik sayı = 0!), `sampleAnimation`, eğriler (easeInOut, easeInOutSoft) |
+| `js/pixelize.js` | alan ortalaması → palet (`PALETTE.quant`, göz/burun renkleri hariç) → alfa 0/255 → dış çizgi |
+| `js/palette.js` | renkler `C`, `DARKER`, `nameOf` |
+| `js/lines.js` | iç çizgi katmanı (Bresenham, örtülme, siluet kenarına değmez) |
+| `js/draw.js` | `fluffOutline`, `tubeOutline`, degrade yardımcıları |
+| `js/render.js` | `renderFrame` (8× çiz → 112 pikselle → overlay) |
+| `js/anim.js` | `sampleFrames`, `procFrames`, `GROUND_POINT` [48,109], `mergeDuplicateFrames`, `metaOf` |
+| `js/export.js` | `buildSheet`, saf JS PNG kodlayıcı |
+| `js/app.js` | stüdyo sayfası + konsol araçları `window.studio.{snapPreview, snapFace, snapAnim, snap, snapSmooth, snapIcon, previewAll, previewFace, exportAnim, exportAll}`; modeller `afrodit` (yandan), `afrodit_front` (önden) |
+| `serve.py` | 127.0.0.1; `POST /export/<ad>` → `app/assets` + manifest; `POST /snap/<ad>` → `local/snaps/`, `POST /onizleme/<ad>` → `local/onizleme/` (isteğe bağlı `json` kare süreleri) |
+| `js/cat/rig_side.js` | yandan iskelet, `GROUND`=109, `LEG` |
+| `js/cat/common.js` | `HS` = 0,88 (kafa ölçeği), `P`, `inBone`, `tone` |
+| `js/cat/parts/*.js` | `body` (gövde+boyun tek hat; `body.sy/fat/tuck/front`, `breathAmp`), `chest`, `foreleg` (`legX.f1/f2`, `wristAt`, `foreW`, `foreBack`, `drawPaw`), `hindleg` (ölçülen kontur `CONTOUR`), `paw`, `tail`, `head` (`face.view` 0 profil/1 dönük, `face.flip` ayna), `ears` (`earN/F`, `earLiftN/F`), `face` (elle piksel damgaları) |
+| `js/cat/poses_side.js` | `stand`, `sit`, `loaf`, `sleep`, `sleepCurl`, `sleepSide`, `REVIEW`; `withDefaults` (çarpan varsayılanları — ŞART, yoksa geçişte gövde çöker) |
+| `js/cat/anims_side.js` | `WALK` (yanal sıralı yürüyüş, dx 2, adım 24), sit_idle, uyku grubu, `turnTransition`, `earTwitch`, `withAngles` |
+| `js/cat/model_side.js` | çizim sırası (pawsOverTail), `headModel` (tepsi simgesi) |
+| `js/cat/model_front.js` | ÖNDEN model: kendi rig (root+head), `loafFront` pozu, `frontPaw` |
+| `test/*.test.mjs` | `node --test studio/test` (24 yeşil): geom, rig, pose, pixelize, export, anims (walk_dx_matches_stride, transitions_match_endpoints + MICRO eşlemesi, çarpanlar çökmez, geçiş ≥0,8 sn, uyku nefesi) |
+| `tools/tray_icon.py` | tepsi simgeleri (64 = `local/snaps/icon-head.png` 2×, 22 = elle harita) |
+
+**`studio/local/` (Git'e girmez):** `onizleme/` (kullanıcıya giden PNG/GIF — panel buradan okur, aynı adla üzerine
+yaz), `snaps/` (çalışma görüntüleri), `olcum/` (betikler: `gif.py <ad> [tekrar]`, `gif_chain.py <çıktı> ad...`,
+`ust_uste.py`, `kenar.py`, `kafa_karsilastirma.py`, `ref_sil.npy`), `referans-olcumleri.md` (TÜM ölçüler),
+`desktop.jpg`, `panel.html`.
+
+**Sunucular:** yönetici **8766**'da `serve.py` çalıştırıyor (kullanıcının canlı paneli `http://127.0.0.1:8766/local/panel.html`)
+— **kapatma/yeniden başlatma**. Kendi denemelerin 8765 (`.claude/launch.json` "studio", preview_start). Python:
+sistem `python3` (numpy, PIL var); uygulama testleri `/home/cihan/Desktop/claude/projects/Aphrodite/.venv/bin/pytest`.
+
+**Önizleme akışı:** tarayıcıda `location.reload()` → `window.studio.snapAnim('<ad>')` (kareleri `local/snaps/anim-<ad>.png/.json`
+yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme/anim-<ad>.gif`. Önden model için
+`window.studio.state.model='afrodit_front'` yapıp sonra geri al.
+
+## 3. Son durum
+- Son commit: `9281285` (önden kukla ilk çizim). Testler: `node --test studio/test` → 24/24 yeşil. Çalışma kopyası temiz.
+- `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
+
+## 4. Yarım iş ve sıradaki adımlar
+- **Bekleyen:** `loaf_front` önden ilk çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
+  `loaf-onden-karsilastirma.png`). Onay gelmeden önden animasyonlara geçme.
+- Onaydan sonra sıra (yönetici, eki-2):
+  1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
+  3. ⏸ önden kukla `loaf_front` statik (yapıldı, onay bekliyor).
+  4. `loaf_front` döngü, `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
+     `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
+     `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`; mikrolar `front_blink`, `front_slow_blink`.
+  5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
+     `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
+     (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri
+     (`stand_to_sit`, `sit_to_stand`, `sit_to_loaf`, `loaf_to_sit`, `loaf_to_sleep`, `sleep_to_loaf`, `loaf_stretch`).
+     "Bol animasyon": her boşta duruma ≥3–4 mikro + 2 döngü; yeni adları rapora yaz (yönetici sözleşmeye işler).
+  6. Hepsi onaylanınca: `app/assets/`'e dışa aktar (`window.studio.exportAll()` modele göre), manifest **v2**
+     (`variants`), `tray_icon.png` + `tray_icon_22.png` kopyala, `.venv/bin/pytest tests/test_placeholders.py`, commit.
+- Raporda bildirilecek yeni adlar (henüz sözleşmede değilse): `sit_ear_twitch`.
+
+## 5. Tuzaklar ve ölçüler
+- **Ölçüler:** `studio/local/referans-olcumleri.md` (ayakta oranlar, arka bacak konturu, ön yarı hattı, kafa/gövde oranları).
+- `lerpPose` eksik sayıyı **0** sayar → çarpan alanları (body.sy, breathAmp, thigh, legW, foreW) her pozda tanımlı olmalı
+  (`withDefaults`). Test `multipliers_never_collapse_in_transitions` korur.
+- Boşta döngünün ilk karesi = temel poz (birebir); `withAngles` sıfır farkı eklemez. Geçiş/mikro uçları buna bağlı (test).
+- Yüz damgaları px cinsinden, kafa merkezine göre; `HS` değişirse face.js ofsetleri, bıyıklar, boyun noktaları
+  (body.js nokta 3–5), rig `head.x` ve chest.js gölge noktası birlikte ölçeklenmeli.
+- 4× snap'te çizim `snaps/*.png`; GIF süreleri 10 ms'ye yuvarlanır → `gif.py` hatayı dağıtır.
+- Bash'te `cd ... && ...` sonrası otomatik izin denetimi bazen "aynısını tekrar çalıştır" ister: aynen tekrar et.
+- Uygulama tarafı (`app/aphrodite/`, diğer `tests/`) başka oturumun; dokunma. `CLAUDE.md` yol haritasını yönetici günceller.
