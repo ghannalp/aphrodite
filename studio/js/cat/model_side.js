@@ -38,6 +38,15 @@ function overlay(img, w, pose, layers) {
   face.overlay(img, { world: w.draw, pose });
 }
 
+/** Yalnızca kafa (tepsi simgesi için): kafa + kulaklar + yüz katmanı. */
+function drawHeadOnly(ctx, w, pose) {
+  const S = { world: w.draw, joint: w.joint, pose, layers: newLayers() };
+  head.draw(ctx, S);
+  ears.draw(ctx, S);
+  return S.layers;
+}
+export const headModel = { rig, draw: drawHeadOnly, overlay };
+
 export const label = "Afrodit (yandan)";
 export const model = { rig, draw, overlay };
 export const poses = POSES;

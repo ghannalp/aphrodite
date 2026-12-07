@@ -57,13 +57,16 @@ class Handler(SimpleHTTPRequestHandler):
         if snap:
             # İnceleme görüntüsü: yalnızca studio/local/snaps/ altına (Git'e girmez).
             length = int(self.headers.get("Content-Length", 0))
-            data = base64.b64decode(json.loads(self.rfile.read(length))["png"])
+            body = json.loads(self.rfile.read(length))
+            data = base64.b64decode(body["png"])
             if not data.startswith(PNG_SIG):
                 self.send_error(400)
                 return
             out = STUDIO / "local" / ("snaps" if snap.group(1) == "snap" else "onizleme")
             out.mkdir(parents=True, exist_ok=True)
             (out / f"{snap.group(2)}.png").write_bytes(data)
+            if isinstance(body.get("json"), dict):  # isteğe bağlı kare bilgisi (süre, dx) — GIF önizleme için
+                (out / f"{snap.group(2)}.json").write_text(json.dumps(body["json"]))
             self.send_response(200)
             self.end_headers()
             return

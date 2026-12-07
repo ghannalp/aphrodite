@@ -1,7 +1,7 @@
 // Stüdyo sayfası: model/animasyon seçimi, oynatma, büyük + 1:1 + sahte masaüstü görünümleri, dışa aktarım.
 import { renderFrame, drawHi, W, H, SCALE } from "./render.js";
 import { buildSheet } from "./export.js";
-import { metaOf } from "./anim.js";
+import { metaOf, mergeDuplicateFrames } from "./anim.js";
 import { worldTransforms } from "./rig.js";
 import { apply } from "./geom.js";
 import * as demo from "./demo_tail.js";
@@ -62,7 +62,8 @@ function loadAnim() {
   const t0 = performance.now();
   const def = M.anims[state.anim]();
   state.def = def;
-  state.frames = def.frames.map((f) => ({ f, img: renderFrame(M.model, f.pose), id: null }));
+  const merged = mergeDuplicateFrames(def.frames, def.frames.map((f) => renderFrame(M.model, f.pose)));
+  state.frames = merged.frames.map((f, i) => ({ f, img: merged.imgs[i], id: null }));
   for (const fr of state.frames) fr.id = toImageData(fr.img);
   state.frame = 0;
   state.acc = 0;
@@ -226,8 +227,8 @@ async function blobToB64(blob) {
 async function exportAnim(name) {
   const M = MODELS[state.model];
   const def = M.anims[name]();
-  const frames = def.frames.map((f) => renderFrame(M.model, f.pose));
-  const { png, json } = await buildSheet(frames, metaOf(def));
+  const merged = mergeDuplicateFrames(def.frames, def.frames.map((f) => renderFrame(M.model, f.pose)));
+  const { png, json } = await buildSheet(merged.imgs, metaOf({ ...def, frames: merged.frames }));
   const res = await fetch(`/export/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -356,6 +357,33 @@ async function previewFace() {
   const r = M.review || {};
   await snapFace("yuz-yakin", [["açık", r["yuz-acik"]], ["yarım", r["yuz-yarim"]], ["kapalı", r["yuz-kapali"]], ["esneme", r["yuz-esneme"]], ["dil", r["yuz-dil"]]]);
 }
+// Animasyon önizlemesi için: kareleri (birleştirilmiş) 1:1 şerit PNG + süreler JSON olarak studio/local/snaps/'e.
+async function snapAnim(name) {
+  const M = MODELS[state.model];
+  const def = M.anims[name]();
+  const merged = mergeDuplicateFrames(def.frames, def.frames.map((f) => renderFrame(M.model, f.pose)));
+  const c = document.createElement("canvas");
+  c.width = W * merged.imgs.length; c.height = H;
+  merged.imgs.forEach((im, i) => c.getContext("2d").putImageData(toImageData(im), i * W, 0));
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const json = { name, loop: def.loop, frames: merged.frames.map(({ ms, dx, ax, ay }) => ({ ms, dx, ax, ay })) };
+  await fetch(`/snap/anim-${name}`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob), json }) });
+  return { frames: merged.frames.length, ms: merged.frames.reduce((s, f) => s + f.ms, 0) };
+}
+// Tepsi simgesi için yalnız kafa: 1:1 çizilir, kafa merkezi çevresinden 32×32 kırpılır (studio/local/snaps/icon-head.png).
+async function snapIcon() {
+  const M = MODELS[state.model];
+  const pose = M.poses["oturma"];
+  const img = toImageData(renderFrame(M.headModel, pose));
+  off1.getContext("2d").putImageData(img, 0, 0);
+  const h = apply(worldTransforms(M.model.rig, pose).get("head"), [0, 0]);
+  const c = document.createElement("canvas");
+  c.width = 32; c.height = 32;
+  c.getContext("2d").drawImage(off1, Math.round(h[0]) - 16, Math.round(h[1]) - 16, 32, 32, 0, 0, 32, 32);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  await fetch(`/snap/icon-head`, { method: "POST", body: JSON.stringify({ png: await blobToB64(blob) }) });
+  return "ok";
+}
 async function previewAll() {
   const M = MODELS[state.model];
   const all = { ...M.poses, ...(M.review || {}) };
@@ -363,7 +391,7 @@ async function previewAll() {
   return Object.keys(all);
 }
 // Otomasyon için (konsoldan): window.studio.exportAll()
-window.studio = { previewFace, previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
+window.studio = { snapIcon, snapAnim, previewFace, previewAll, snapPreview, snap, snapSmooth, snapReview, renderFrame, exportAnim, state, MODELS, exportAll: () => $("export-all").onclick() };
 
 // ---------- olaylar ----------
 $("model").onchange = () => { state.model = $("model").value; fillAnims(); state.mode === "poses" ? renderPoses() : loadAnim(); };

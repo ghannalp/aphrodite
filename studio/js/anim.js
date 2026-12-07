@@ -26,7 +26,7 @@ export function sampleFrames(spec) {
     const n = Math.max(2, Math.round(T * fps) + 1);
     for (let i = 0; i < n; i++) frames.push({ pose: sampleAnimation(keys, t0 + (i / (n - 1)) * T), ms });
   }
-  const [ax, ay] = spec.ground || [56, 109];
+  const [ax, ay] = spec.ground || GROUND_POINT;
   frames.forEach((f, i) => {
     f.ax = ax; f.ay = ay;
     f.dx = spec.dx ? spec.dx(i, frames.length) : 0;
@@ -44,4 +44,48 @@ export function metaOf(def) {
     loop: def.loop,
     frames: def.frames.map((f) => ({ ms: Math.max(20, Math.min(2000, Math.round(f.ms))), ax: f.ax, ay: f.ay, dx: f.dx })),
   };
+}
+
+/**
+ * Zamana bağlı fonksiyonla kare listesi: fn(t) → poz. duration sn, fps kare hızı.
+ * spec: {name, loop, view?, duration, fps, fn, dx?(i,n), ground?}
+ */
+export function procFrames(spec) {
+  const { duration, fps, fn, loop } = spec;
+  const n = Math.max(1, Math.round(duration * fps));
+  const ms = Math.round(1000 / fps);
+  const frames = [];
+  const count = loop ? n : n + 1;
+  for (let i = 0; i < count; i++) frames.push({ pose: fn(loop ? (i / n) * duration : (i / n) * duration), ms });
+  const [ax, ay] = spec.ground || GROUND_POINT;
+  frames.forEach((f, i) => { f.ax = ax; f.ay = ay; f.dx = spec.dx ? spec.dx(i, frames.length) : 0; });
+  return { name: spec.name, view: spec.view || "side", loop: !!loop, frames };
+}
+
+/** Tüm yandan animasyonlarda ortak zemin noktası (kare içinde): kedi animasyon değişince yerinden kaymaz. */
+export const GROUND_POINT = [48, 109];
+
+/**
+ * Ardışık aynı görüntülü kareleri birleştirir (süreleri toplanır, en çok 2000 ms). dx'i olan kareler birleşmez
+ * (yürümede her kare pencereyi ilerletir). imgs[i] = {data}. Dönüş: {frames, imgs}.
+ */
+export function mergeDuplicateFrames(frames, imgs) {
+  const outF = [], outI = [];
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i], im = imgs[i];
+    const last = outF[outF.length - 1], lastIm = outI[outI.length - 1];
+    if (last && !f.dx && !last.dx && last.ms + f.ms <= 2000 && sameData(lastIm.data, im.data)) {
+      last.ms += f.ms;
+      continue;
+    }
+    outF.push({ ...f });
+    outI.push(im);
+  }
+  return { frames: outF, imgs: outI };
+}
+
+function sameData(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
