@@ -13,6 +13,8 @@ const MODELS = { demo: { label: "Deneme: kuyruk", ...demo } };
 try {
   const cat = await import("./cat/model_side.js");
   MODELS.afrodit = { label: "Afrodit (yandan)", ...cat };
+  const front = await import("./cat/model_front.js");
+  MODELS.afrodit_front = { label: "Afrodit (önden)", ...front, poses: { "loaf-onden": front.loafFront }, anims: front.anims || {} };
 } catch (e) {
   console.warn("Afrodit modeli yüklenemedi:", e);
 }

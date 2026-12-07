@@ -111,6 +111,7 @@ export function overlay(img, S) {
   stamp(img, mx, my, MUZZLE[mouth], fx);
   const [nx, ny] = at(-7, -4);
   stamp(img, nx, ny, EYE_NEAR[es], fx);
+  // tam karşıdan (view 1, önden model) iki göz aynı boyda ve simetrik; dönerken (0,5–1) uzak göz küçük (3/4 hissi)
   const [qx, qy] = at(3, -4);
-  stamp(img, qx, qy, EYE_FAR[es], fx);
+  stamp(img, qx, qy, (f.view ?? 0) >= 0.99 ? EYE_NEAR[es] : EYE_FAR[es], fx);
 }
