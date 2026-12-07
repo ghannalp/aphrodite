@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QBitmap, QImage, QRegion
 
 log = logging.getLogger(__name__)
@@ -89,3 +89,8 @@ def mask_from_frame(img: QImage) -> QRegion:
     """Alfa değeri 255 olan piksellerin bölgesi (tıklama alanı)."""
     alpha = img.convertToFormat(QImage.Format_ARGB32).createAlphaMask(Qt.ThresholdAlphaDither)
     return QRegion(QBitmap.fromImage(alpha))
+
+
+def frame_bbox(img: QImage) -> QRect:
+    """Opak piksellerin sınır kutusu (kare koordinatları). Kare boşsa boş (null) dikdörtgen."""
+    return mask_from_frame(img).boundingRect()

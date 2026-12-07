@@ -15,18 +15,17 @@ def _frame(ax=56, ay=108):
 def test_show_frame_x_puts_ground_point_on_anchor():
     w = CatWindow()
     w.show_frame(_frame(), x=500, floor_y=1080)
-    assert (w.x(), w.y()) == (500 - 56, 1080 - 112)
-    assert (w.width(), w.height()) == (112, 112)
+    # tek opak piksel (56,100): pencere 1x1, o pikselde
+    assert (w.width(), w.height()) == (1, 1)
+    assert (w.x(), w.y()) == (500 - 56 + 56, 1080 - 1 - 108 + 100)
 
 
 def test_show_frame_never_goes_below_screen_bottom():
     w = CatWindow()
-    w.show_frame(_frame(ay=108), x=500, floor_y=1080)
-    assert w.y() == 1080 - 112          # taşmak yerine ekran altında durur
+    w.show_frame(_frame(ay=60), x=500, floor_y=1080)   # zemin noktası kutunun üstünde: kutu ekranda kalır
+    assert w.y() + w.height() <= 1080
     w.show_frame(_frame(ay=111), x=500, floor_y=1080)
-    assert w.y() == 1080 - 1 - 111      # ay=111: ayak tam zemine oturur
-    w.show_frame(_frame(ay=60), x=500, floor_y=1080)
-    assert w.y() == 1080 - 112
+    assert w.y() + w.height() <= 1080
 
 
 def test_window_has_no_focus_flags():

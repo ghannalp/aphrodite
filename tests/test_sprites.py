@@ -80,3 +80,20 @@ def test_mask_from_frame_counts_opaque_pixels():
     assert area == len(opaque)
     for x, y in opaque:
         assert region.contains(__import__("PySide6.QtCore", fromlist=["QPoint"]).QPoint(x, y))
+
+
+def test_frame_bbox_of_opaque_pixels():
+    from aphrodite.sprites import frame_bbox
+    img = QImage(112, 112, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    for x, y in [(14, 65), (95, 100), (50, 80)]:
+        img.setPixelColor(x, y, QColor(1, 2, 3, 255))
+    r = frame_bbox(img)
+    assert (r.x(), r.y(), r.right(), r.bottom()) == (14, 65, 95, 100)
+
+
+def test_frame_bbox_empty_frame_is_empty():
+    from aphrodite.sprites import frame_bbox
+    img = QImage(112, 112, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0, 0))
+    assert frame_bbox(img).isEmpty()

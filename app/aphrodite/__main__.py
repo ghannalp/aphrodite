@@ -83,7 +83,10 @@ def main(argv: list[str] | None = None) -> int:
         window.entered.connect(lambda: logging.info("fare kedinin üstüne girdi"))
         window.left.connect(lambda: logging.info("fare kediden çıktı"))
         window.drag_started.connect(lambda: logging.info("sürükleme başladı"))
-        window.dropped.connect(lambda p: logging.info("bırakıldı %d,%d", p.x(), p.y()))
+        window.drag_started.connect(lambda: logging.info("sürükleme başladı pencere=%s", window.geometry().getRect()))
+        window.dropped.connect(lambda p: logging.info("bırakıldı %d,%d pencere=%s x=%d", p.x(), p.y(),
+                                                      window.geometry().getRect(), cat.x))
+        cat.on_landed = lambda: logging.info("yere indi pencere=%s x=%d", window.geometry().getRect(), cat.x)
         cat.on_action = lambda a, cx: logging.info("eylem %s süre=%s hedef=%s sol=%s x=%d pencere=%s", a.anim,
                                                    a.duration_s, a.move_to_x, a.facing_left, cx,
                                                    window.geometry().getRect())

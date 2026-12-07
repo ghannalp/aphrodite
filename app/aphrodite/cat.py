@@ -5,6 +5,7 @@ import logging
 import time
 
 from PySide6.QtCore import QObject, QTimer
+from PySide6.QtGui import QCursor
 
 from .animator import Animator
 from .brain import Action
@@ -15,6 +16,7 @@ from .world import World
 
 log = logging.getLogger(__name__)
 
+FALL_S = 0.3   # bırakınca zemine iniş süresi
 FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
 
 
@@ -35,6 +37,16 @@ class Cat(QObject):
         self._warned: set[str] = set()
         self.on_action = on_action   # on_action(Action, x): her yeni eylemde (teşhis kaydı için)
         self.on_tick = on_tick   # on_tick(dt_s, durum_adı): ihtiyaçları ilerletmek için
+        self.lift = 0.0            # zeminden yükseklik (px): sürüklerken ve düşerken > 0
+        self.dragging = False
+        self._grab_dx = 0
+        self._grab_dy = 0
+        self._fall_from = 0.0
+        self._fall_t = 0.0
+        self.on_landed = None
+        self.window.drag_started.connect(lambda: self.begin_drag(QCursor.pos().x(), QCursor.pos().y()))
+        self.window.dragged.connect(lambda p: self.drag_to(p.x(), p.y()))
+        self.window.dropped.connect(lambda p: self.end_drag())
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_timer)
@@ -98,6 +110,37 @@ class Cat(QObject):
         interrupt = getattr(self.policy, "interrupt_pending", False)
         return bool(interrupt) and self.animator.animation is not None and self.animator.animation.loop
 
+    # --- sürükleme (basit hâli; sevme Adım 10'da) ---
+    def begin_drag(self, cx: int, cy: int) -> None:
+        self.dragging = True
+        self._fall_t = 0.0
+        self._grab_dx = cx - self.x
+        self._grab_dy = (self.world.floor_y - 1 - round(self.lift)) - cy   # imleç zemin noktasının bu kadar üstünde
+
+    def drag_to(self, cx: int, cy: int) -> None:
+        if not self.dragging:
+            return
+        self.x = self.world.clamp_anchor(cx - self._grab_dx, 112)
+        self.lift = max(0.0, (self.world.floor_y - 1) - (cy + self._grab_dy))
+        self._render()
+
+    def end_drag(self) -> None:
+        self.dragging = False
+        self._fall_from, self._fall_t = self.lift, 0.0
+        self._schedule()
+
+    def step_lift(self, dt: float) -> None:
+        """Bırakıldıktan sonra zemine iniş (hızlanarak, FALL_S saniyede)."""
+        if self.dragging or self.lift <= 0:
+            return
+        self._fall_t += dt
+        u = min(1.0, self._fall_t / FALL_S)
+        self.lift = self._fall_from * (1 - u * u)
+        if u >= 1.0:
+            self.lift = 0.0
+            if self.on_landed is not None:
+                self.on_landed()
+
     # --- zamanlayıcı ---
     def _on_timer(self) -> None:
         now = time.monotonic()
@@ -107,7 +150,9 @@ class Cat(QObject):
         if self.on_tick is not None and self.action is not None:
             self.on_tick(dt, ANIM_STATE.get(self.action.anim, ("", ""))[1])
         self.animator.tick(max(1, round(dt * 1000)))
-        self.x = self.world.clamp_anchor(self.x + self.animator.consumed_dx(), 112)
+        self.step_lift(dt)
+        if not self.dragging and self.lift <= 0:
+            self.x = self.world.clamp_anchor(self.x + self.animator.consumed_dx(), 112)
         guard = 0
         while self._action_finished() and guard < 4:
             self._begin(self._next())
@@ -116,7 +161,7 @@ class Cat(QObject):
         self._schedule()
 
     def _render(self) -> None:
-        self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y)
+        self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y - round(self.lift))
 
     def _schedule(self) -> None:
         act = self.action
@@ -124,4 +169,6 @@ class Cat(QObject):
         if act is not None and act.duration_s is not None:
             wait = min(wait, max(1, int((act.duration_s - self._action_elapsed) * 1000)))
         # policy kesinti isteyebilir (kullanıcı döndü vb.): en geç 250 ms'de bir bak
+        if self.dragging or self.lift > 0:
+            wait = min(wait, 16)
         self._timer.start(max(10, min(wait, 250)))
