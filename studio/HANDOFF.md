@@ -4,8 +4,27 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: önden 3. grup — knead (yoğurma) + geçişler (bitti, kullanıcı onayı bekliyor)
+## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler (ONAY BEKLİYOR)
 
+`corner.js` (yeni), `model_front.js` (`sitCorner`, `sitFrontTuck`, `delegate`), `anims_front.js`, `render.js`:
+- Ölçü (`poz-b.jpeg`, 1200×1600): kafa genişliği 147 px = 25 kare px → k 0,17; sıfır = göbek ortası x 640, zemin y 1200.
+  Kafa merkezi zeminden 66,3 px, ~4° yatık; toplam ~77×77 px. Parçalar (gövde, kalça/uyluk, iki arka bacak tabanları
+  izleyiciye dönük, iki ön bacak, kuyruk zeminde önde) `corner.js` başında [x, h] olarak, fotoğraf yönünde.
+  Karşılaştırma: `python3 local/olcum/kose_karsilastirma.py <çıktı.png>` (foto | çizim | dış hat fotoğrafta).
+- YÖN: çizim fotoğrafın AYNASI → sırt SOL ekran kenarına yaslı, arka bacaklar sağa uzanır. Neden: yandan kareler sağa
+  bakar; yandan oturan kedinin sırtı solda → geçiş tutarlı. Sağ kenarda uygulama yatay aynalar (yandan kural).
+- `pose.front.corner.out`: 1 Buda oturuşu, 0 toplu önden oturuş (aynı parçalar, nokta sayıları eşit, doğrusal karışım;
+  0'da boy `TUCK_VS` 0,74 ile basılır → kafa merkezi zeminden 51 px, yandan oturuşla aynı). Aynasız (tek yanlı poz).
+- Yandan→önden: `model.delegate(pose)` — önden animasyonda `pose.front` yoksa kare yandan modelle çizilir
+  (`renderFrame` ve `drawHi`).
+- Animasyonlar: `sit_corner` (döngü 12 sn, nefes 4 sn, bir göz kırpma; ilk kare `sitCorner`). YENİ: `sit_to_corner`
+  (3,6 sn: yandan oturuşta kafa izleyiciye döner → 1,0 sn'de önden toplu oturuşa kesme, kafa ~4 px kayar → arka
+  bacaklar yavaşça öne kayar, gövde kenara yaslanır; ilk kare `sit_idle`, son kare `sit_corner` ilk karesi),
+  `corner_to_sit` (tersi). Uçlar birebir eşit; test `sit_corner_loop_and_transitions_connect_to_side_sit`. 31/31.
+- Önizleme: `local/onizleme/anim-sit_corner.gif`, `anim-sit_to_corner.gif`, `anim-corner_to_sit.gif`,
+  `kose-zincir.gif` (sit_idle → sit_to_corner → sit_corner → corner_to_sit → sit_idle).
+
+**3. grup ONAYLANDI** (`6891f26`; kullanıcı: "animasyonlar bu şekilde iyi devam edelim").
 **2. grup ONAYLANDI** (`2384f82`; kullanıcı: "beğendim devam edebiliriz"). **1. grup ONAYLANDI** (`81a8f7a`;
 kullanıcı: "tamam gayet güzel olmuş").
 
@@ -163,14 +182,14 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`), 2. grup onaylı (`2384f82`). 3. grup (knead)
-  onay bekliyor (§0).
+- `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`), 2. grup onaylı (`2384f82`). 3. grup (knead) onaylı
+  (`6891f26`).
 - Sıra (yönetici, eki-2; her grup bitince ya da kullanıcının görmesi gereken çizim çıkınca DUR, kısa rapor):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
   3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
   4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onaylı). ✅ `knead` + `knead_loop`,
-     `front_to_knead`, `knead_to_front` (onay bekliyor).
-     SIRADAKİ: `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `sit_to_corner`, `corner_to_sit`.
+     `front_to_knead`, `knead_to_front` (onaylı `6891f26`).
+     ⏳ `sit_corner` + `sit_to_corner` / `corner_to_sit` (onay bekliyor). SIRADAKİ: `loaf_to_front`, `front_to_loaf`.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri

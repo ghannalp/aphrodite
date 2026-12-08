@@ -5,7 +5,9 @@
 // Zemin noktası yandan animasyonlarla ortak (GROUND_POINT): yandan ↔ önden geçişlerde pencere kaymaz.
 import { procFrames } from "../anim.js";
 import { easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
-import { loafFront, sleepFront } from "./model_front.js";
+import { loafFront, sleepFront, sitCorner, sitFrontTuck } from "./model_front.js";
+import { anims as sideAnims } from "./anims_side.js";
+import { lerp } from "../geom.js";
 
 
 const TAU = Math.PI * 2;
@@ -156,6 +158,48 @@ const kneadLoopPose = (t) => {
 const toKneadPose = (t) => frontPose(loafFront, { close: KNEAD_CLOSE * easeInOut(clamp01((t - 0.05) / 0.5)) });
 const kneadToFrontPose = (t) => frontPose(loafFront, { close: KNEAD_CLOSE * (1 - easeInOut(clamp01((t - 0.05) / 0.5))) });
 
+// ---------------------------------------------------------------------------------------------
+// KÖŞE (Buda) oturuşu (eki-2: sit_corner, sit_to_corner, corner_to_sit). Çizim SOL kenara yaslı (yandan oturan
+// kedinin sırtı solda); sağ kenarda uygulama yatay aynalar. Sakin: döngü 12 sn, nefes 4 sn'de bir (göbek ~1 px
+// genişler), bir göz kırpma.
+const CORNER_PERIOD = 4;
+function sitCornerPose(t) {
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / CORNER_PERIOD);
+  return frontPose(sitCorner, { breath, close: blinkCurve(t, 6.6) });
+}
+
+// toplu önden oturuş (u 0) → Buda oturuşu (u 1): arka bacaklar öne kayar, gövde geriye (kenara) yaslanır ve dikleşir,
+// kafa yükselir ve hafif yatar. Uçlarda pozların BİREBİR kopyası (geçiş uçları döngülere bağlı).
+function cornerMorph(u) {
+  if (u <= 0) return structuredClone(sitFrontTuck);
+  if (u >= 1) return structuredClone(sitCorner);
+  const p = structuredClone(sitCorner), a = sitFrontTuck, b = sitCorner;
+  p.x = lerp(a.x, b.x, u);
+  p.angles.head = lerp(a.angles.head, b.angles.head, u);
+  p.shifts.head = [lerp(a.shifts.head[0], b.shifts.head[0], u), lerp(a.shifts.head[1], b.shifts.head[1], u)];
+  p.front.corner.out = u;
+  return p;
+}
+
+// sit_to_corner (3,6 sn, yavaş): yandan oturuşta kafa izleyiciye döner (0–0,8), bekler; 1,0'da önden toplu
+// oturuşa geçer (kesme: kafa ~4 px kayar, gövde döner); 1,3–3,4 arka bacaklar kayarak öne uzanır, gövde kenara
+// yaslanır; 3,4–3,6 Buda oturuşunda bekler. İlk kare sit_idle'ın ilk karesi, son kare sit_corner'ın ilk karesi.
+const CORNER_T = 3.6;
+let SIT0 = null;
+const sit0 = () => (SIT0 ??= sideAnims.sit_idle().frames[0].pose);
+function sitToCornerPose(t) {
+  if (t < 1.0) {
+    const p = structuredClone(sit0());
+    const v = easeInOut(Math.min(1, t / 0.8));
+    if (v > 0) p.face = { ...p.face, view: v };
+    return p;
+  }
+  if (t < 1.3) return cornerMorph(0);
+  return cornerMorph(easeInOutSoft(Math.min(1, (t - 1.3) / 2.1)));
+}
+// corner_to_sit: tersi (aynı yavaşlıkta)
+const cornerToSitPose = (t) => sitToCornerPose(CORNER_T - t);
+
 export const anims = {
   loaf_front: () => procFrames({ name: "loaf_front", view: "front", loop: true, duration: 12, fps: 8, fn: loafFrontPose }),
   front_blink: () => procFrames({ name: "front_blink", view: "front", loop: false, duration: 0.6, fps: 12, fn: frontBlinkPose }),
@@ -167,4 +211,7 @@ export const anims = {
   knead_loop: () => procFrames({ name: "knead_loop", view: "front", loop: true, duration: KNEAD_LOOP, fps: 10, fn: kneadLoopPose }),
   front_to_knead: () => procFrames({ name: "front_to_knead", view: "front", loop: false, duration: 0.6, fps: 10, fn: toKneadPose }),
   knead_to_front: () => procFrames({ name: "knead_to_front", view: "front", loop: false, duration: 0.6, fps: 10, fn: kneadToFrontPose }),
+  sit_corner: () => procFrames({ name: "sit_corner", view: "front", loop: true, duration: 12, fps: 8, fn: sitCornerPose }),
+  sit_to_corner: () => procFrames({ name: "sit_to_corner", view: "front", loop: false, duration: CORNER_T, fps: 10, fn: sitToCornerPose }),
+  corner_to_sit: () => procFrames({ name: "corner_to_sit", view: "front", loop: false, duration: CORNER_T, fps: 10, fn: cornerToSitPose }),
 };

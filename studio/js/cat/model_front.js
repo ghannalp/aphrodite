@@ -20,6 +20,8 @@ import { GROUND } from "./rig_side.js";
 import * as head from "./parts/head.js";
 import * as ears from "./parts/ears.js";
 import * as face from "./parts/face.js";
+import { drawCorner, cornerPads } from "./corner.js";
+import { model as sideModel } from "./model_side.js";
 
 // kafa merkezi zeminden 29 px (çene ~18 px, tepe ~41 px; yandan loaf 45 px yüksekliğinde). Kafa göğse oturur:
 // onaylı kafa fotoğraftakinden ~5 px uzun olduğu için çene fotoğraftan (22,8) biraz aşağıda tutuldu → toplam boy düşük.
@@ -67,6 +69,8 @@ function draw(ctx, w, pose) {
   const X = (x) => cx + x, Y = (h) => gy - h; // h: zeminden yükseklik
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 112, GROUND); ctx.clip();
+  // köşe (Buda) oturuşu: ayrı çizim (corner.js), aynasız
+  if (F.corner) { drawCorner(ctx, S, X, Y); ctx.restore(); return S.layers; }
 
   // 1) gövde: yanaktan dik iner, dirseklerde yuvarlak şişer, altta YUVARLAK kıvrılır (kutu/kaide değil). Zemine
   //    yalnız patiler değer; gövdenin altı (patiler arası, dirsek altı) zeminden ~1 px yukarıda → iki pati ayrı
@@ -160,16 +164,19 @@ function mirrorLeft(img, axis) {
 const PADS = ["p.p.p", ".ppp."];
 const PAD_RGB = rgb("pad");
 function stampPads(img, pose) {
+  const list = [];
   for (const p of pose.front?.paws || []) {
     if ((p.pads ?? 0) < 0.5) continue;
-    const x0 = Math.round(pose.x + p.x) - 2, y0 = Math.round(G - (p.lift || 0)) - 3;
-    PADS.forEach((row, dy) => [...row].forEach((ch, dx) => {
+    list.push([Math.round(pose.x + p.x) - 2, Math.round(G - (p.lift || 0)) - 3, PADS]);
+  }
+  if (pose.front?.corner) list.push(...cornerPads(pose));
+  for (const [x0, y0, rows] of list)
+    rows.forEach((row, dy) => [...row].forEach((ch, dx) => {
       if (ch === ".") return;
       const x = x0 + dx, y = y0 + dy, i = (y * img.width + x) * 4;
       if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data[i + 3] === 0) return;
       img.data[i] = PAD_RGB[0]; img.data[i + 1] = PAD_RGB[1]; img.data[i + 2] = PAD_RGB[2];
     }));
-  }
 }
 
 function overlay(img, w, pose, layers) {
@@ -194,7 +201,10 @@ function splitPose(pose) {
   return { left: both(ps[0]), right: both(ps[1]), axis: Math.round(pose.x) };
 }
 
-export const model = { rig, draw, overlay, splitPose };
+/** Yandan→önden geçişlerde (sit_to_corner) ilk kareler yandan modelle çizilir: pose.front yoksa yandan poz. */
+const delegate = (pose) => (pose.front ? null : sideModel);
+
+export const model = { rig, draw, overlay, splitPose, delegate };
 
 // ---- pozlar ----
 export const loafFront = {
@@ -220,4 +230,25 @@ export const sleepFront = {
   face: { view: 1, eyeOpen: 0, mouth: 0, tongue: 0 },
   breath: 0, breathAmp: 2.4,
   front: { mirror: true, top: 0.62, chinLine: true, paws: [{ x: -8.6, lift: 0 }, { x: 8.6, lift: 0 }] },
+};
+
+// KÖŞE (Buda) oturuşu (sit_corner; eki-2). poz-b.jpeg'den ölçüldü, yatay aynalı (corner.js başı): sırt SOL ekran
+// kenarına yaslı, arka bacaklar sağa uzanmış, tabanları izleyiciye dönük, göbek açık, kafa ~4° yatık. AYNASIZ.
+// Sağ kenar için uygulama yatay aynalar. corner.out 0 = toplu önden oturuş (geçişin ortası).
+export const sitCorner = {
+  ...structuredClone(loafFront),
+  angles: { head: 4, earN: 0, earF: 0 },
+  shifts: { head: [-0.3, -37.3] },
+  face: { view: 1, eyeOpen: 1, mouth: 0, tongue: 0 },
+  breath: 0, breathAmp: 1.2,
+  front: { mirror: false, corner: { out: 1 } },
+};
+// toplu önden oturuş (corner.out 0): sit_to_corner'ın yandan oturuştan sonra geçtiği ara poz. Kafa merkezi
+// yandan oturuştaki gibi zeminden 51 px; gövde x'i yandan oturan kedinin kafasına yakın (kesmede kafa ~4 px kayar)
+export const sitFrontTuck = {
+  ...structuredClone(sitCorner),
+  x: 59.45,
+  angles: { head: 0, earN: 0, earF: 0 },
+  shifts: { head: [0, -22] },
+  front: { mirror: false, corner: { out: 0 } },
 };

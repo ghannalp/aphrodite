@@ -26,6 +26,7 @@ function hi() {
 
 /** Vektör çizimi büyük tuvale yapar ve tuvali döndürür (önizleme için de kullanılır). */
 export function drawHi(model, pose, canvas = hi()) {
+  model = model.delegate?.(pose) || model;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -37,6 +38,9 @@ export function drawHi(model, pose, canvas = hi()) {
 
 /** Pozdan 112×112 piksel kare: {width, height, data}. */
 export function renderFrame(model, pose) {
+  // Model başka modelin pozunu tanırsa (önden animasyonda yandan oturuş kareleri) onu o modelle çiz
+  const dm = model.delegate?.(pose);
+  if (dm) return renderFrame(dm, pose);
   // Aynalı (simetrik) modelde tek yanlı hareket (ör. önden yoğurmada tek pati kalkar): model iki simetrik poz verir;
   // sol yarı (sütun ≤ axis) birinden, sağ yarı ötekinden alınır. Kafa/yüz iki pozda aynı → dikiş görünmez.
   const sp = model.splitPose?.(pose);
