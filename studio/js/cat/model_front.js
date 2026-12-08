@@ -11,7 +11,7 @@
 //    açık renkli, iri, önde. (Fotoğraftaki asimetri — sol pati dışa açık — pose.front ile verilebilir.)
 // Koordinatlar px, (cx, gy) = (pose.x, pose.y) zemin ortası; y yukarı negatif.
 import { createRig } from "../rig.js";
-import { C } from "../palette.js";
+import { C, rgb } from "../palette.js";
 import { pathSmooth, fluffOutline, polyPath, linGrad, radGrad, xf } from "../draw.js";
 import { mul, scale } from "../geom.js";
 import { HS } from "./common.js";
@@ -33,8 +33,10 @@ const G = GROUND - 0.5;
 /** Ön pati (önden, yerde öne uzanmış): iri, yuvarlak, tabanı zemine basık; önde 3 parmak çizgisi (4 parmak, poz-a).
  *  Renk yan modelle aynı (tone(): pati mist1 üst → mist2 alt, parmak çizgisi blue2). Kendi kontur çizgisiyle koldan
  *  ve göğüsten ayrılır → iki ayrı pati okunur. (cx, alt kenar gy) */
-function frontPaw(ctx, L, cx, gy, w, h, lift) {
-  const y = gy - lift;
+function frontPaw(ctx, L, cx, gy, w0, h, lift, spread = 0, pads = 0) {
+  // yoğurma (knead): pati kalkar (lift px) ve basarken parmaklar açılır (spread 0..1: pati ~%9 genişler, parmak
+  // çizgileri alta doğru yelpaze olur — video: basınçta parmaklar ayrışır)
+  const y = gy - lift, w = w0 * (1 + 0.09 * spread);
   const pts = [[cx - w / 2 + 0.3, y], [cx - w / 2 - 0.1, y - h * 0.5], [cx - w * 0.34, y - h * 0.92], [cx, y - h], [cx + w * 0.34, y - h * 0.92],
     [cx + w / 2 + 0.1, y - h * 0.5], [cx + w / 2 - 0.3, y], [cx, y + 0.6]];
   ctx.beginPath();
@@ -52,7 +54,8 @@ function frontPaw(ctx, L, cx, gy, w, h, lift) {
     addLine(L, [[cx - w / 2 + 0.4, y - 1.2], [cx - w / 2 + 0.1, y - h * 0.5], [cx - w * 0.33, y - h * 0.92 + 0.5], [cx, y - h + 0.5],
       [cx + w * 0.33, y - h * 0.92 + 0.5], [cx + w / 2 - 0.1, y - h * 0.5], [cx + w / 2 - 0.4, y - 1.2]], 2);
     // parmaklar: önde üç kısa çizgi (dört tümsek)
-    for (const k of [-1, 0, 1]) addLine(L, [[cx + k * w * 0.25, y - h * 0.42], [cx + k * w * 0.25, y + 0.2]], 2);
+    // (pati alttan görünürken — pads — parmak çizgileri yerine yastıkçık damgası basılır, overlay)
+    if (pads < 0.5) for (const k of [-1, 0, 1]) addLine(L, [[cx + k * w * 0.25, y - h * 0.42], [cx + k * (w * 0.25 + 0.9 * spread), y + 0.2]], 2);
   }
 }
 
@@ -124,7 +127,7 @@ function draw(ctx, w, pose) {
     // kolun İÇ hattı (göğüsle birleştiği yer): iki kol arasında "Λ" — uzun yatay üst hat raf gibi okunuyordu
     addLine(S.layers, [[X(sx * (px - 4.3)), Y(6.6 + ly)], [X(sx * (px - 3.2)), Y(8.8 + ly)], [X(sx * (px - 1.2)), Y(10.0 + ly)]], 1);
   });
-  paws.forEach((p) => frontPaw(ctx, S.layers, X(p.x), G, PW, PH, p.lift || 0));
+  paws.forEach((p) => frontPaw(ctx, S.layers, X(p.x), G, PW, PH, p.lift || 0, p.spread || 0, p.pads || 0));
 
   // 3) kafa (izleyiciye dönük), kulaklar — doğrudan göğsün üstünde
   head.draw(ctx, S);
@@ -152,13 +155,46 @@ function mirrorLeft(img, axis) {
     }
 }
 
+// Pati tabanı (yoğurma, video): pati kalkıp izleyiciye doğru büküldüğünde alttan pembe-gri yastıkçıklar görünür.
+// 1:1 damga, patinin alt-ortasında: üstte üç parmak yastığı, altta ana yastık. (pad tonu yalnız damgada kullanılır)
+const PADS = ["p.p.p", ".ppp."];
+const PAD_RGB = rgb("pad");
+function stampPads(img, pose) {
+  for (const p of pose.front?.paws || []) {
+    if ((p.pads ?? 0) < 0.5) continue;
+    const x0 = Math.round(pose.x + p.x) - 2, y0 = Math.round(G - (p.lift || 0)) - 3;
+    PADS.forEach((row, dy) => [...row].forEach((ch, dx) => {
+      if (ch === ".") return;
+      const x = x0 + dx, y = y0 + dy, i = (y * img.width + x) * 4;
+      if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data[i + 3] === 0) return;
+      img.data[i] = PAD_RGB[0]; img.data[i + 1] = PAD_RGB[1]; img.data[i + 2] = PAD_RGB[2];
+    }));
+  }
+}
+
 function overlay(img, w, pose, layers) {
   if (layers) applyLayers(img, layers);
   if (pose.front?.mirror) mirrorLeft(img, Math.round(pose.x));
+  stampPads(img, pose);
   face.overlay(img, { world: w.draw, pose });
 }
 
-export const model = { rig, draw, overlay };
+/** Aynalı pozda iki pati farklıysa (yoğurma) iki simetrik poz: sol yarı sol patinin, sağ yarı sağ patinin
+ *  durumuyla çizilir (render.js renderFrame birleştirir). Patiler aynıysa null (tek çizim). */
+const PAW_KEYS = ["lift", "spread", "pads"];
+function splitPose(pose) {
+  const ps = pose.front?.paws;
+  if (!pose.front?.mirror || !ps || ps.length !== 2) return null;
+  if (PAW_KEYS.every((k) => (ps[0][k] ?? 0) === (ps[1][k] ?? 0))) return null;
+  const both = (src) => {
+    const p = structuredClone(pose);
+    p.front.paws = [{ ...src, x: -Math.abs(src.x) }, { ...src, x: Math.abs(src.x) }];
+    return p;
+  };
+  return { left: both(ps[0]), right: both(ps[1]), axis: Math.round(pose.x) };
+}
+
+export const model = { rig, draw, overlay, splitPose };
 
 // ---- pozlar ----
 export const loafFront = {

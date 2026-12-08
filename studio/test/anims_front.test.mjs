@@ -65,3 +65,30 @@ test("front_sleep_transitions_connect_loops", () => {
     for (let i = 1; i < hy.length; i++) assert.ok(dir * (hy[i] - hy[i - 1]) >= -1e-9, `${name}: kafa monoton`);
   }
 });
+
+test("knead_micro_and_transitions_connect_and_alternate", () => {
+  const loaf0 = anims.loaf_front().frames[0].pose;
+  const loop = anims.knead_loop();
+  assert.ok(loop.loop);
+  const k0 = loop.frames[0].pose;
+  assert.equal(k0.face.eyeOpen, 0.5, "yoğururken gözler yarı kapalı");
+  for (const [name, a, b] of [["knead", loaf0, loaf0], ["front_to_knead", loaf0, k0], ["knead_to_front", k0, loaf0]]) {
+    const def = anims[name]();
+    assert.equal(def.loop, false, name);
+    assert.deepEqual(def.frames[0].pose, a, `${name}: ilk kare`);
+    assert.deepEqual(def.frames[def.frames.length - 1].pose, b, `${name}: son kare`);
+  }
+  // knead: patiler SIRAYLA kalkar (aynı anda ikisi havada değil), her biri 2 kez; kalkış ≤ 3 px; kafa kıpırdamaz
+  for (const name of ["knead", "knead_loop"]) {
+    const fr = anims[name]().frames.map((f) => f.pose);
+    let ups = [0, 0], prev = [0, 0];
+    for (const p of fr) {
+      const l = p.front.paws.map((q) => q.lift || 0);
+      assert.ok(!(l[0] > 0.3 && l[1] > 0.3), `${name}: iki pati aynı anda havada`);
+      l.forEach((v, i) => { assert.ok(v <= 3.01); if (v > 1 && prev[i] <= 1) ups[i]++; });
+      prev = l;
+      assert.ok(Math.abs(p.shifts.head[1] - loaf0.shifts.head[1]) <= 0.6, `${name}: kafa sabit (yalnız nefes)`);
+    }
+    assert.deepEqual(ups, name === "knead" ? [2, 2] : [1, 1], `${name}: vuruş sayısı`);
+  }
+});

@@ -4,9 +4,27 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: önden 2. grup — sleep_front + geçişler (bitti, kullanıcı onayı bekliyor)
+## 0. Son iş: önden 3. grup — knead (yoğurma) + geçişler (bitti, kullanıcı onayı bekliyor)
 
-**1. grup ONAYLANDI** (`81a8f7a`; kullanıcı: "tamam gayet güzel olmuş").
+**2. grup ONAYLANDI** (`2384f82`; kullanıcı: "beğendim devam edebiliriz"). **1. grup ONAYLANDI** (`81a8f7a`;
+kullanıcı: "tamam gayet güzel olmuş").
+
+3. grup (`model_front.js`, `anims_front.js`, `render.js`):
+- Ölçü (`video-tirmalama.mp4`, 29,93 fps, 441 kare; burun + iki pati `cv2.matchTemplate` ile izlendi): patiler sırayla
+  (zıt evre) basar, bir patinin vuruşu ~1,7 sn arayla (sol+sağ ~3,5 sn); pati kalkışı kafa genişliğine (25 px) oranla
+  2–4,5 px (bir kısmı perspektif) → 3 px seçildi (2 px 1:1'de zor seçiliyordu). Kafa sabit, gözler yarı kapalı;
+  kalkan pati bükülünce alttan yastıkçıklar, basarken açılan parmaklar görünür.
+- Tek yanlı pati, aynalı modelde: `model.splitPose(pose)` iki simetrik poz verir (her birinde iki pati de sol / sağ
+  patinin durumunda); `renderFrame` sol yarıyı (sütun ≤ round(pose.x)) birinden, sağı ötekinden alır. Kafa ve yüz iki
+  çizimde aynı → dikiş yok. Pati alanları: `lift` (px), `spread` (0..1 parmak açılır, pati %9 genişler), `pads`
+  (≥0,5: parmak çizgileri yerine `pad` tonlu yastıkçık damgası, overlay).
+- Animasyonlar: `knead` (sözleşmedeki mikro, 8 sn: gözler yarıya → sol, sağ, sol, sağ → gözler açılır; loaf_front
+  ile başlar/biter). YENİ adlar (sözleşmeye işlenecek): `knead_loop` (döngü 3,4 sn, bir sol + bir sağ vuruş, gözler
+  yarı), `front_to_knead` / `knead_to_front` (0,6 sn, gözler yarıya iner / açılır). Uçlar piksel piksel eşit.
+- Önizleme: `local/onizleme/anim-knead.gif`, `anim-knead_loop.gif`, `knead-zincir.gif` (loaf_front → front_to_knead →
+  knead_loop ×3 → knead_to_front). Testler 30/30.
+
+### Önden 2. grup (onaylı `2384f82`): sleep_front + geçişler
 
 2. grup (`model_front.js` `sleepFront`, `anims_front.js`):
 - `sleepFront` poz: Afrodit'in bu pozda fotoğrafı YOK → onaylı loaf_front'tan türetildi: kafa 11 px iner (çene
@@ -145,13 +163,14 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`). 2. grup (sleep_front) onay bekliyor (§0).
+- `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`), 2. grup onaylı (`2384f82`). 3. grup (knead)
+  onay bekliyor (§0).
 - Sıra (yönetici, eki-2; her grup bitince ya da kullanıcının görmesi gereken çizim çıkınca DUR, kısa rapor):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
   3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
-  4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onay bekliyor).
-     SIRADAKİ: `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
-     `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `sit_to_corner`, `corner_to_sit`.
+  4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onaylı). ✅ `knead` + `knead_loop`,
+     `front_to_knead`, `knead_to_front` (onay bekliyor).
+     SIRADAKİ: `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `sit_to_corner`, `corner_to_sit`.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri

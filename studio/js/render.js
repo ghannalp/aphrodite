@@ -37,6 +37,18 @@ export function drawHi(model, pose, canvas = hi()) {
 
 /** Pozdan 112×112 piksel kare: {width, height, data}. */
 export function renderFrame(model, pose) {
+  // Aynalı (simetrik) modelde tek yanlı hareket (ör. önden yoğurmada tek pati kalkar): model iki simetrik poz verir;
+  // sol yarı (sütun ≤ axis) birinden, sağ yarı ötekinden alınır. Kafa/yüz iki pozda aynı → dikiş görünmez.
+  const sp = model.splitPose?.(pose);
+  if (sp) {
+    const L = renderFrame(model, sp.left), R = renderFrame(model, sp.right);
+    for (let y = 0; y < L.height; y++)
+      for (let x = sp.axis + 1; x < L.width; x++) {
+        const i = (y * L.width + x) * 4;
+        for (let c = 0; c < 4; c++) L.data[i + c] = R.data[i + c];
+      }
+    return L;
+  }
   const { canvas, world, extra } = drawHi(model, pose);
   const img = pixelize(canvas, PALETTE, { w: W, h: H, outline: true, dither: false, ...(model.pixelOpts || {}) });
   if (model.overlay) model.overlay(img, world, pose, extra);

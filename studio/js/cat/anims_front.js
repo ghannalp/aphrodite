@@ -7,6 +7,7 @@ import { procFrames } from "../anim.js";
 import { easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
 import { loafFront, sleepFront } from "./model_front.js";
 
+
 const TAU = Math.PI * 2;
 
 /** Hızlı göz kırpma eğrisi: t0'da başlar; 0 → 1 (kapalı) → 0, toplam `dur` sn. */
@@ -22,7 +23,7 @@ function blinkCurve(t, t0, dur = 0.36) {
  */
 function frontPose(base, { breath = 0, close = 0, nod = 0, headBreath = 0.55 } = {}) {
   const p = structuredClone(base);
-  if (breath) {
+  if (breath > 1e-9) {
     p.breath = breath;
     // nefeste göğüs kalkar, kafa onunla ~0,5 px yükselir (1:1'de 4 sn'de bir 1 px)
     p.shifts.head = [p.shifts.head[0], p.shifts.head[1] - headBreath * breath];
@@ -98,6 +99,63 @@ function wakePose(t) {
   return p;
 }
 
+// ---- önden yoğurma (knead) — video-tirmalama.mp4'den ölçüldü (29,93 fps, burun + iki pati şablonla izlendi) ----
+// Ölçü: patiler sırayla (zıt evre) basar; bir patinin vuruşu ~1,7 sn arayla gelir (sol+sağ tam tur ~3,5 sn). Pati
+// kalkışı kafa genişliğine (25 px) oranla 2–4,5 px (bir kısmı kameraya doğru perspektif) → 1:1'de 3 px kalkış
+// (2 px önizlemede zor seçiliyordu).
+// Kalkan pati izleyiciye bükülür: alttan yastıkçıklar görünür; basarken parmaklar açılır. Kafa kıpırdamaz, gözler
+// yarı kapalı (keyif kısıklığı).
+const STROKE_GAP = 1.7, LIFT = 3;
+/** Tek pati vuruşu, vuruş başından s sn sonra: {lift, spread, pads}. 0–0,4 kalkar, 0,4–0,6 basar (parmaklar açılır),
+ *  0,6–1,0 basılı bekler, 1,0–1,3 parmaklar toplanır. Vuruş dışında hepsi 0. */
+function stroke(s) {
+  if (s <= 0 || s >= 1.3) return { lift: 0, spread: 0, pads: 0 };
+  let lift = 0, spread = 0;
+  if (s < 0.4) lift = LIFT * easeInOut(s / 0.4);
+  else if (s < 0.6) { const u = (s - 0.4) / 0.2; lift = LIFT * (1 - u * u); spread = u; }
+  else if (s < 1.0) spread = 1;
+  else spread = 1 - easeInOut((s - 1.0) / 0.3);
+  return { lift, spread, pads: lift > 1.2 ? 1 : 0 };
+}
+/** Pozun patilerine vuruş durumu yazar; 0 olan anahtar yazılmaz (uçlar temel pozun birebir kopyası kalsın). */
+function setPaws(p, states) {
+  states.forEach((st, i) => {
+    for (const k of ["lift", "spread", "pads"]) if (st[k]) p.front.paws[i][k] = st[k];
+  });
+  return p;
+}
+const strokesAt = (t, starts) => [0, 1].map((side) => {
+  const s0 = starts.filter(([sd]) => sd === side).map(([, t0]) => t - t0).find((s) => s > 0 && s < 1.3);
+  return stroke(s0 ?? 0);
+});
+
+// Yoğurma boşta pozu: temel loaf_front, gözler yarı kapalı (döngünün ilk karesi; geçişlerin ucu).
+const KNEAD_CLOSE = 0.5;
+const kneadBase = frontPose(loafFront, { close: KNEAD_CLOSE });
+
+// knead (sözleşme: loaf_front mikrosu, 8 sn): gözler yarıya iner → sol, sağ, sol, sağ vuruş (1,7 sn arayla) → gözler
+// açılır. Nefes 4 sn'de bir sürer (loaf_front ile aynı; 8 sn = 2 nefes, uçlar nefes 0).
+const KNEAD_STARTS = [[0, 0.7], [1, 0.7 + STROKE_GAP], [0, 0.7 + 2 * STROKE_GAP], [1, 0.7 + 3 * STROKE_GAP]];
+function kneadPose(t) {
+  let close = 0;
+  if (t > 0.1 && t < 0.6) close = KNEAD_CLOSE * easeInOut((t - 0.1) / 0.5);
+  else if (t >= 0.6 && t < 7.3) close = KNEAD_CLOSE;
+  else if (t >= 7.3 && t < 7.8) close = KNEAD_CLOSE * (1 - easeInOut((t - 7.3) / 0.5));
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / LOAF_PERIOD);
+  return setPaws(frontPose(loafFront, { breath, close }), strokesAt(t, KNEAD_STARTS));
+}
+
+// knead_loop (döngü, 3,4 sn = bir sol + bir sağ vuruş): uzun yoğurma için; ilk karesi kneadBase. Nefes döngüye
+// sığsın diye 3,4 sn'de bir.
+const KNEAD_LOOP = 2 * STROKE_GAP;
+const kneadLoopPose = (t) => {
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / KNEAD_LOOP);
+  return setPaws(frontPose(loafFront, { breath, close: KNEAD_CLOSE }), strokesAt(t, [[0, 0.05], [1, 0.05 + STROKE_GAP]]));
+};
+// Geçişler (0,6 sn): loaf_front → yoğurma (gözler yarıya iner) ve geri (gözler açılır).
+const toKneadPose = (t) => frontPose(loafFront, { close: KNEAD_CLOSE * easeInOut(clamp01((t - 0.05) / 0.5)) });
+const kneadToFrontPose = (t) => frontPose(loafFront, { close: KNEAD_CLOSE * (1 - easeInOut(clamp01((t - 0.05) / 0.5))) });
+
 export const anims = {
   loaf_front: () => procFrames({ name: "loaf_front", view: "front", loop: true, duration: 12, fps: 8, fn: loafFrontPose }),
   front_blink: () => procFrames({ name: "front_blink", view: "front", loop: false, duration: 0.6, fps: 12, fn: frontBlinkPose }),
@@ -105,4 +163,8 @@ export const anims = {
   sleep_front: () => procFrames({ name: "sleep_front", view: "front", loop: true, duration: SLEEP_PERIOD * 3, fps: 8, fn: sleepFrontPose }),
   front_to_sleep_front: () => procFrames({ name: "front_to_sleep_front", view: "front", loop: false, duration: 3.4, fps: 10, fn: toSleepPose }),
   sleep_front_to_front: () => procFrames({ name: "sleep_front_to_front", view: "front", loop: false, duration: 3.6, fps: 10, fn: wakePose }),
+  knead: () => procFrames({ name: "knead", view: "front", loop: false, duration: 8.0, fps: 10, fn: kneadPose }),
+  knead_loop: () => procFrames({ name: "knead_loop", view: "front", loop: true, duration: KNEAD_LOOP, fps: 10, fn: kneadLoopPose }),
+  front_to_knead: () => procFrames({ name: "front_to_knead", view: "front", loop: false, duration: 0.6, fps: 10, fn: toKneadPose }),
+  knead_to_front: () => procFrames({ name: "knead_to_front", view: "front", loop: false, duration: 0.6, fps: 10, fn: kneadToFrontPose }),
 };
