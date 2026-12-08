@@ -205,13 +205,18 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      sıklık davranış tarafının işi, yönetici Uygulama'ya iletti; çizime dokunulmaz). `loaf_to_front`, `front_to_loaf` sonraya.
      Adım 4 kalan v1 (yönetici 2026-12-09), gruplar: G1 yürüme/ayakta · G2 loaf + uyanma zinciri · G3 gerinme/esneme/yalama
      · G4 mikrolar ve çeşitler · G5 önden loaf geçişleri. Her grup bitince DUR, GIF + kısa rapor.
-     ✅ **G1 (onay bekliyor):** `turn` (sıkışma + kafa izleyiciye döner, ikinci yarı `pose.pixMirror=96` ile piksel aynası →
-     son kare aynalı `stand_idle` ile 0 piksel fark; test `turn_ends_on_mirrored_stand`), `stand_idle` (12 sn), `walk_sniff`,
-     `stand_blink`, `sit_blink`, `stand_to_sit` / `sit_to_stand` (patiler sırayla basar; kuyruk geriye-aşağı süpürülüp
-     yerden öne dolanır). Yeni mekanizmalar: `pose.squash {cx,sx,hx}` (model_side), `pose.tailW` (tail.js),
-     `pose.pixMirror` (render.js). `walk` önceden vardı, değişmedi. Not: `walk` ilk karesi `stand` ile aynı değil
-     (adım ortası) → durup yürümeye geçişte küçük sıçrama; `stand_to_walk` gerekip gerekmediği yöneticiye soruldu.
-     SIRADAKİ: G2 (`loaf_idle` gerçek döngü, `loaf_blink`, `sit_to_loaf`/`loaf_to_sit`, `loaf_to_sleep`/`sleep_to_loaf`, `loaf_stretch`).
+     ✅ **G1 onaylı** (`db89773`): `stand_idle`, `walk_sniff`, `stand_blink`, `sit_blink`, `stand_to_sit` / `sit_to_stand`.
+     **Kullanıcı geri bildirimi (2026-12-09, yönetici):** `turn` "kendi ekseninde dönen 3B cisim gibi" → yeniden kuruldu
+     (onay bekliyor): U dönüşü, 1,6 sn. 1. yarı: kafa önce izleyiciye döner, ön gövde sağrı (x 24) çevresinde %42'ye kısalır,
+     ön patiler iki adımda geriye basar, arka patiler kıpırdanır; 2. yarı (`pixMirror` 96): kafa yeni yöne erken döner, arka
+     gövde göğüs (x 78) çevresinde uzar, arka patiler iki adımda basar. Pivotlar (p+c)(1−s) = 97 − 90·s'yi sağlar → değişim
+     anında gövde aralığı ve pati x'leri iki yarıda aynı (aynalı); kafa tam karşıdan, ortada; kuyruk dibi ortada, dik.
+     Yerdeki pati ekranda kaymaz (poza sıkışma öncesi koordinatla yazılır). `pose.squash` artık `headTo/headW` alır.
+     Kaynak-fotoğraflarda dönüş referansı yok (yalnız duruş/oturuş) → dönüş genel kedi hareketinden kuruldu.
+     Sırada (yönetici 2026-12-09): `stand_to_walk` (walk ilk karesi stand'den farklı) → G2 → G3 (gerinme, esneme, pati yalama
+     mutlaka) → G4 (etrafa bakınma, kuyruk sallama) → G5 (`loaf_to_front`/`front_to_loaf`) → yeni `wall_scratch` (ekran
+     kenarında duvara dönük tırnak törpüleme: patiler yukarı uzanır, sırt gerilir, patiler sırayla aşağı tırmalar; giriş/çıkış
+     geçişleriyle; kenar tetiklemesi davranış tarafının işi). Her grup bitince DUR, GIF + kısa rapor. Push yok.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri

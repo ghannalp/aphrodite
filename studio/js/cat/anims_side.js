@@ -192,46 +192,90 @@ function standToSitPose(t) {
 const sitToStandPose = (t) => standToSitPose(SIT_T - t);
 
 // ---------------------------------------------------------------------------------------------
-// Yön değiştirme (turn, 1,1 sn): kedi olduğu yerde döner. Gövde yatayda kısalır (izleyiciye doğru dönüyor), kafa
-// izleyiciye döner; tam karşıdan bakarken çizim aynalanır (önden yüz simetrik, dikiş görünmez), sonra gövde ters
-// yönde uzar, kafa yeni yöne döner. Son kare ayakta pozun AYNASI (zemin noktası çevresinde: uygulama sonraki
-// animasyonları aynalı oynatır). Ayaklar küçük adımlarla döner; kuyruk dönüşte dikleşir.
-const TURN_T = 1.1;
-const TURN_MIN = 0.42;                                  // en kısa an: gövde boyunun ~%42'si (önden kedi genişliği)
-const TURN_CX = GROUND_POINT[0] + 0.5;                  // sıkışma ekseni (x → 97 − x ile aynı eksen)
-const TURN_MIRROR = 2 * GROUND_POINT[0];                // piksel aynası: sütun i ← 96 − i (uygulamanın aynası)
+// Yön değiştirme (turn, 1,6 sn). Kullanıcı geri bildirimi (2026-12-09): eski dönüş "kendi ekseninde dönen 3B cisim"
+// gibiydi (tüm gövde ortadan simetrik kısalıyordu). Gerçek kedi yerinde dönmez, U çizerek döner:
+//   1. yarı: kafa önden gider (önce izleyiciye döner), ön gövde sağrı çevresinde kısalır (gövde U'ya kıvrılır), ön
+//      patiler iki adımda geriye, gövdenin altına basar; arka patiler küçük bir kıpırdanma yapar. Kuyruk geç kalkar.
+//   2. yarı: kare aynalı çizilir (uygulamanın aynası; son kare birebir aynalı ayakta). Kafa yeni yöne erken döner,
+//      arka gövde göğüs çevresinde uzar (arka taraf dolanır), arka patiler iki adımda yeni yerine basar.
+// Değişim anında (u = 0,5) kafa tam karşıdan bakar ve gövdenin ortasında öndedir; patiler iki yarıda aynı x'lerde
+// (aynalı) durur, kuyruk dibi ortada ve dik → dikiş göze batmaz. Yerdeki pati ekranda kaymaz (yalnız kalkıkken
+// yer değiştirir; gövde kısalırken altındaki bacak eğilir).
+const TURN_T = 1.6;
+const TURN_SMIN = 0.42;                                // en kıvrık an: gövde boyunun %42si (kafa gövdeyi örtsün)
+const TURN_PA = 24, TURN_PB = 78;                      // 1. yarı sağrı, 2. yarı göğüs çevresinde (aralıklar aynalı tutsun)
+const TURN_AX = 97;                                    // sürekli ayna: x → 97 − x (sütun i ← 96 − i)
+const TURN_MIRROR = 2 * GROUND_POINT[0];               // piksel aynası: sütun i ← 96 − i (uygulamanın aynası)
+const tph = (u, a, b) => easeInOut(clamp01((u - a) / (b - a)));
+const turnSA = (u) => 1 - (1 - TURN_SMIN) * tph(u, 0.06, 0.48);
+const turnSB = (u) => TURN_SMIN + (1 - TURN_SMIN) * tph(u, 0.52, 0.94);
+const pawX = (leg) => stand.legs[leg].paw[0];
+const natA = (leg, s) => TURN_PA + (pawX(leg) - TURN_PA) * s;   // gövdeyle birlikte kısalsa patinin ekrandaki yeri
+const natB = (leg, s) => TURN_PB + (pawX(leg) - TURN_PB) * s;
+const TURN_SW = TURN_PA + ((12 + 78) / 2 - TURN_PA) * TURN_SMIN; // değişim anında kafa ve kuyruk dibi: gövdenin ortası
+// adım planı: bacak → [başlangıç x (ekran), [[başla u, bitir u, hedef x, yay px], ...]]
+const TURN_PLAN_A = {
+  fn: [pawX("fn"), [[0.06, 0.2, natA("fn", turnSA(0.28)), 3.2], [0.26, 0.42, natA("fn", TURN_SMIN), 3.2]]],
+  ff: [pawX("ff"), [[0.16, 0.3, natA("ff", turnSA(0.38)), 3], [0.34, 0.48, natA("ff", TURN_SMIN), 3]]],
+  hn: [pawX("hn"), [[0.2, 0.26, natA("hn", TURN_SMIN), 1.5]]],
+  hf: [pawX("hf"), [[0.1, 0.18, natA("hf", TURN_SMIN), 1.5]]],
+};
+const endA = (leg) => TURN_PLAN_A[leg][1].at(-1)[2];
+// 2. yarı (aynalı çizim): her bacak, 1. yarıda ekranda aynı yerde duran bacağın aynasından başlar
+const TURN_PLAN_B = {
+  hn: [TURN_AX - endA("fn"), [[0.52, 0.66, natB("hn", turnSB(0.74)), 2.6], [0.72, 0.86, pawX("hn"), 2.6]]],
+  hf: [TURN_AX - endA("ff"), [[0.62, 0.76, natB("hf", turnSB(0.84)), 2.4], [0.82, 0.94, pawX("hf"), 2.4]]],
+  fn: [TURN_AX - endA("hn"), [[0.66, 0.72, pawX("fn"), 1.5]]],
+  ff: [TURN_AX - endA("hf"), [[0.86, 0.92, pawX("ff"), 1.5]]],
+};
+/** Adım planından patinin ekrandaki x'i ve kalkıklığı (0..1 yay, yay yüksekliği). */
+function turnPaw([x, steps], u) {
+  for (const [a, b, to, h] of steps) {
+    if (u >= b) { x = to; continue; }
+    if (u > a) { const v = (u - a) / (b - a); return [x + (to - x) * easeInOut(v), Math.sin(Math.PI * v), h]; }
+    break;
+  }
+  return [x, 0, 0];
+}
 function turnPose(t) {
   const u = clamp01(t / TURN_T);
   const p = structuredClone(stand);
   if (u >= 1) { p.pixMirror = TURN_MIRROR; return p; }
   if (u <= 0) return p;
   const first = u < 0.5;
-  const k = first ? easeInOut(u * 2) : 1 - easeInOut((u - 0.5) * 2);    // 0 → 1 (orta) → 0
-  const sx = 1 - (1 - TURN_MIN) * k;
-  // kafa ve kuyruk dibi ortaya kayar (tam karşıdan bakarken kafa gövdenin ortasında, kuyruk arkada ortada dik):
-  // ayna anında bir yandan öbür yana sıçramasınlar
-  const hx = sx * (1 - k);
-  p.squash = { cx: TURN_CX, sx, hx };
-  // ikinci yarı: aynı poz, kare piksel düzeyinde aynalı (uygulamanın aynasıyla aynı → son kare = aynalı stand_idle)
+  const s = first ? turnSA(u) : turnSB(u);
+  const pivot = first ? TURN_PA : TURN_PB;
+  const k = (1 - s) / (1 - TURN_SMIN);                 // kıvrılma: 0 ayakta → 1 değişim anı
+  // kafa önden gider: 1. yarıda gövdeden önce izleyiciye döner ve gövdenin ortasına gelir; 2. yarıda yeni yöne erken döner
+  // (1. yarıda kafa göğsün önünde kalır, gövde kısaldıkça ortaya gelir: k² — erken kayarsa göğüs kafanın sağında sivrilir)
+  const view = first ? tph(u, 0.02, 0.3) : 1 - tph(u, 0.5, 0.76);
+  const headW = first ? k * k : 1 - tph(u, 0.5, 0.78);
+  p.squash = { cx: pivot, sx: s, headTo: first ? TURN_SW : TURN_AX - TURN_SW, headW };
   if (!first) p.pixMirror = TURN_MIRROR;
+  p.face = { ...p.face, view };
+  // kafa dönerken hafif iner, gövde hafif çöker
+  p.angles.neck += 5 * k;
+  p.y += 0.8 * k;
+  // kuyruk en son gelir: dibi gövdenin ortasına kayar ve dikleşir (değişim anında dik, iki yarıda aynı)
+  const kt = first ? tph(u, 0.12, 0.48) : 1 - tph(u, 0.56, 0.94);
   const tailBase = stand.x - 14 + (stand.shifts.tail0?.[0] ?? 0);
-  p.shifts.tail0 = [(stand.shifts.tail0?.[0] ?? 0) + (TURN_CX - tailBase) * k, stand.shifts.tail0?.[1] ?? 0];
-  p.tailW = Math.pow(sx, -0.8);
-  p.face = { ...p.face, view: k };
-  // sıkışınca bacak/kuyruk incelmesin: kalınlık çarpanı sıkışmayı telafi eder
-  p.legW = 1 / Math.sqrt(sx);
-  p.foreW = p.foreW.map((v) => v / Math.sqrt(sx));
-  p.thigh = 1 / Math.sqrt(sx);
-  // kafa hafif kalkar, kuyruk dikleşir (dönüşte arkada yukarı)
-  p.angles.neck -= 4 * k;
-  p.angles.tail0 += 26 * k;
-  for (const j of [3, 4, 5]) p.angles[`tail${j}`] *= 1 - 0.6 * k;
-  // adım: önce yakın ön, sonra yakın arka pati kalkar
-  const fl = Math.sin(Math.PI * clamp01((u - 0.12) / 0.4)), hl = Math.sin(Math.PI * clamp01((u - 0.45) / 0.4));
-  p.legs.fn.paw = [p.legs.fn.paw[0], p.legs.fn.paw[1] - 2.4 * fl];
-  p.legs.fn.pawAng = 28 * fl;
-  p.legs.hn.paw = [p.legs.hn.paw[0], p.legs.hn.paw[1] - 2 * hl];
-  p.legs.hn.pawAng = 16 * hl;
+  const tailTo = pivot + ((first ? TURN_SW : TURN_AX - TURN_SW) - pivot) / TURN_SMIN;
+  p.shifts.tail0 = [(stand.shifts.tail0?.[0] ?? 0) + (tailTo - tailBase) * kt, stand.shifts.tail0?.[1] ?? 0];
+  p.angles.tail0 += 26 * kt;
+  for (const j of [3, 4, 5]) p.angles[`tail${j}`] *= 1 - 0.6 * kt;
+  // sıkışınca bacak/kuyruk incelmesin
+  p.tailW = Math.pow(s, -0.8);
+  p.legW = 1 / Math.sqrt(s);
+  p.foreW = p.foreW.map((v) => v / Math.sqrt(s));
+  p.thigh = 1 / Math.sqrt(s);
+  // patiler: ekrandaki yer plandan; poza sıkışma öncesi koordinata çevrilerek yazılır
+  const plan = first ? TURN_PLAN_A : TURN_PLAN_B;
+  for (const leg of ["fn", "ff", "hn", "hf"]) {
+    const [x, lift, h] = turnPaw(plan[leg], u);
+    const L = p.legs[leg];
+    L.paw = [pivot + (x - pivot) / s, stand.legs[leg].paw[1] - h * lift];
+    if (lift > 0) L.pawAng = (leg[0] === "f" ? 38 : 22) * lift;
+  }
   return p;
 }
 

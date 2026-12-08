@@ -13,9 +13,9 @@ import { anims as ANIMS } from "./anims_side.js";
 import { newLayers, applyLayers } from "../lines.js";
 
 /**
- * pose.squash {cx, sx, hx?}: gövde yatayda x = cx çevresinde sx kadar sıkışır (dönüşte kısalma; sx < 0 → ayna).
- * Kafa sıkışmaz, yalnız yeri taşınır (hx çarpanıyla; yoksa sx); yönünü face.view (izleyiciye dönme) ve face.flip
- * (ayna) verir.
+ * pose.squash {cx, sx, hx?, headTo?, headW?}: gövde yatayda x = cx çevresinde sx kadar sıkışır (dönüşte kısalma;
+ * sx < 0 → ayna). Kafa sıkışmaz, yalnız yeri taşınır (hx çarpanıyla; yoksa sx; headTo verilirse headW oranında o
+ * x'e çekilir); yönünü face.view (izleyiciye dönme) ve face.flip (ayna) verir.
  */
 function squashWorld(w, sq) {
   if (!sq) return w;
@@ -23,7 +23,9 @@ function squashWorld(w, sq) {
   for (const k of ["draw", "joint"]) {
     out[k] = new Map(w[k]);
     const h = out[k].get("head");
-    out[k].set("head", [h[0], h[1], h[2], h[3], sq.cx + (h[4] - sq.cx) * (sq.hx ?? sq.sx), h[5]]);
+    let x = sq.cx + (h[4] - sq.cx) * (sq.hx ?? sq.sx);
+    if (sq.headTo != null) x += (sq.headTo - x) * (sq.headW ?? 1);
+    out[k].set("head", [h[0], h[1], h[2], h[3], x, h[5]]);
   }
   return out;
 }
