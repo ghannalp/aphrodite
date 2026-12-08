@@ -4,40 +4,36 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Yarım iş: loaf_front 3. tur (wip commit, ÇİZİLİP BAKILMADI)
+## 0. Son iş: loaf_front 3. tur (bitti, kullanıcı onayı bekliyor)
 
-Kullanıcı 2. turu (`8ca8c5f`) beğendi (boyun çözüldü); 3. tur istekleri:
-1. **Bıyık:** iki yana simetrik, her yanda 2–3 ince açık bıyık, yanaktan dışarı hafif aşağı.
-2. **Ağız** (özellikle istendi): burun → kısa dikey çizgi → iki yana açılan ters Y / ω, koyu gri-mavi, 1:1'de seçilsin.
-3. **Kulak:** poz-a'daki gibi katlanık Scottish Fold kapakları (dik/sivri değil), kafa üst köşelerinde öne-aşağı yatık.
-4. **Alt kısım:** kutu/kaide değil; yuvarlak gövde, öne uzanan iki ayrı iri yuvarlak pati (parmak çizgili),
-   aralarında göğüs, hafif zemin gölgesi.
-5. Çıktı: `local/onizleme/loaf-onden.png` + `loaf-onden-karsilastirma.png`, karşılaştırmaya **4× yüz yakın planı**.
-
-**Yapılan (kodlandı, henüz render edilip doğrulanmadı):**
-- `parts/face.js`: önden `MUZZLE` 5 geniş simetrik, `at(-2,1)`'de (kapalı: `.NNN.` / `..N..` / `..q..` / `.q.q.` / `q...q`);
-  `WHISKERS` yalnız sağ yarı (3 çizgi), piksel piksel aynalanıyor, beyaz (`w`). Yan profil bıyık/ağız değişmedi.
-- `parts/head.js` (v≥0.5): maske kafa eksenine ortalandı (eskiden ~1,4 px sağdaydı); burun köprüsü koyu, altında
-  iki açık bıyık yastığı (mist2) → ağız çizgisi açık zeminde okunsun.
-- `parts/ears.js`: v≥0.75'te `frontEar` (FRONT_EAR / FRONT_EAR_RIM, poz-a ölçüsü: merkez x ±9,3, genişlik ~6,
-  tepeden ~1 px taşar, uç ~4,5 px aşağı katlı). Ölçüler `studio/local/referans-olcumleri.md` "Önden yatış — yüz ayrıntıları".
-- `model_front.js`: gövde simetrik yarım hattan aynalanıyor (dirsekte yuvarlak köşe), tam genişlik gri alt bant
-  kaldırıldı, göğüs patiler arasında krem + altta temas gölgesi, kısa gri ön kol tüpleri, yeni `frontPaw`
-  (kubbe, 2 parmak çizgisi, kendi kontur çizgisi, alt temas gölgesi). Poz: `x 55.45`, kafa kaydırma `[0,0]`,
-  patiler ±6,4, dirsekler ±14,6 (h 4,6).
-- Testler 24/24 geçiyor (render etmiyorlar).
-
-**Kalan:** 8765 sekmesinde çiz (`S.state.model='afrodit_front'`, `S.snap('front4',[p],4,1)`); sol/sağ simetriyi
-sayısal kontrol et; ağız 1:1'de seçiliyor mu (gerekirse ω varyantı `q.q.q`); kulak biçimi; bıyıklar. Sonra
-`S.snapPreview('loaf-onden', p, 'loaf_front (önden yatış)')`; `local/olcum/onden_karsilastirma.py`'ye 4× yüz paneli
-ekle ve HX=55.45 ile çalıştır; HANDOFF'u düzelt; commit; yöneticiye rapor, onay için dur.
+Kullanıcı 2. turu (`8ca8c5f`) beğendi (boyun çözüldü); 3. tur istekleri: simetrik 2–3 bıyık, burun altında okunur
+ağız (ω), poz-a'daki gibi katlanık kulak (dik/sivri değil), kutu/kaide yerine yuvarlak gövde + öne uzanan iki ayrı
+iri yuvarlak pati (parmak çizgili), hafif zemin gölgesi. Çizilip bakılarak (6 render turu) yapıldı:
+- `parts/face.js` (önden): `MUZZLE.closed` = `.NNN.` / `m.N.m` / `q.q.q` / `.q.q.` → burun, kısa dikey çizgi, iki
+  yana kıvrılan ω; `m` (mist1) yastık pikseli ağzı açık zeminde ayırır. `WHISKERS` sağ yarı 3 çizgi (aralarında
+  ≥1 px boşluk, dışa hafif aşağı yelpaze), piksel piksel aynalanıyor, yanaktan 2–4 px taşar.
+- `parts/head.js` (v≥0,5): maske kafa ekseninde; burun köprüsü blue4; iki açık yastık mist1 (±3,0; 4,4; r 3,0).
+- `parts/ears.js` (v≥0,75): `frontEar` — dar kapak (iç kenar ±6,2, dış ±13), üstü yuvarlak kubbe (kat yeri, blue2
+  açık şerit), ucu dışa-aşağı sarkar ve yanağı ~2 px aşar, altında çentik; alt kenarın altında alına gölge çizgisi.
+  Dolgu `addFill` ile katmanı örter (kafa çizgileri kulağın içine sızmaz).
+- `model_front.js`: gövde çan biçimi (en geniş ±16,2 h 8; foto ±16,1), alt köşeler ve orta yükseltildi → patiler
+  gövdenin önünde/altında okunur, aralarında koyu çentik; gövde dolgusu radyal (dikey bant yok → sütun hissi gitti).
+  Ön kol: kısa iç "Λ" çizgisi (uzun yatay üst çizgi raf gibi okunuyordu). `frontPaw`: mist1 kubbe + cream2 üst ışık,
+  3 parmak çizgisi, alt kenar mist2 (temas gölgesi). Patiler ±7,4, `pawW` 10,6, `pawH` 7,4.
+- Simetri: 4 asimetrik piksel (göz parlaması, satır 77, sütun 49/51/59/61) — bilerek.
+- Zemin gölgesi: alfa yalnız 0/255 → siluet içi temas gölgesi (gövde alt bandı, pati altları mist2, pati arası çentik).
+- Çıktılar: `local/onizleme/loaf-onden.png`, `loaf-onden-karsilastirma.png` (foto | çizim | üst üste + 4× yüz
+  yakın planı, fotoğraftan aynı bölge yanında). Bilinen küçük şeyler: pati başına ~5 dikey koyu çizgi (yan kontur
+  + 3 parmak); dirsek–pati arasında içbükey çentik yok (köşe yumuşak çapraz).
+- Yan model kontrolü: `sleep_to_curl` orta kareleri (view 0,88–1) temiz; kulak v=0,75'te tek karede biçim değiştirir
+  (geçiş göz kapalıyken, hızlı) — kabul. Yan profil (v<0,5) kodu değişmedi.
 
 **Tuzaklar:**
-- Alfa yalnız 0/255 → yarı saydam zemin gölgesi olmaz; temas gölgesi (alt kenarları koyulaştırma) kullanıldı.
 - Yüz damgaları `round(head x)` sütununa ortalı → simetri için `pose.x` = tam sayı + 0,45 (55.45).
-- Önden yüz/kulak/maske değişiklikleri yandan `turnTransition` orta karesini de etkiler (view 1); kulak v=0,75'te
-  tek karede biçim değiştirir → kontrol et, yan profil (v<0,5) etkilenmemeli.
-- Sayfayı yenileme ve snap ayrı JS çağrılarında; PIL için sistem `python3` (venv'de yok).
+- Sayfayı yenileme ve snap ayrı JS çağrılarında (yenilemeden sonra ~1,5 sn bekle); PIL için sistem `python3`.
+- `window.studio.state.model='afrodit_front'` yapıp sonra geri al.
+- Yinele: `S.snap('front4',[p],4,1)` → `python3 local/olcum/onden_karsilastirma.py local/onizleme/loaf-onden-karsilastirma.png 55.45`;
+  `S.snapPreview('loaf-onden', p, 'loaf_front (önden yatış)')`.
 
 ## 1. Hedef ve kullanıcı kararları
 
@@ -104,18 +100,18 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 `window.studio.state.model='afrodit_front'` yapıp sonra geri al.
 
 ## 3. Son durum
-- Son iş: `loaf_front` 2. tur (ilk çizim reddedildi: "kafa ayrı, ince boyun belli, oturuyor gibi"). poz-a'dan
+- Son iş: `loaf_front` 3. tur (§0). 2. tur (ilk çizim reddedildi: "kafa ayrı, ince boyun belli, oturuyor gibi") poz-a'dan
   ölçülerek yeniden kuruldu (`local/referans-olcumleri.md` "Önden yatış"): çan biçimi alçak gövde, boyun yok, kalça
   tümseği yok, ön kollar yerde; 48×55 → 43×43 px. Ölçü araçları: `local/olcum/onden_ust_uste.py`,
   `local/olcum/onden_karsilastirma.py` (önce `snap('front4', [poz], 4, 1)`). Testler: 24/24 yeşil.
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- **Bekleyen:** `loaf_front` önden 2. tur çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
+- **Bekleyen:** `loaf_front` önden 3. tur çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
   `loaf-onden-karsilastirma.png`). Onay gelmeden önden animasyonlara geçme.
 - Onaydan sonra sıra (yönetici, eki-2):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
-  3. ⏸ önden kukla `loaf_front` statik (2. tur yapıldı, onay bekliyor).
+  3. ⏸ önden kukla `loaf_front` statik (3. tur yapıldı, onay bekliyor).
   4. `loaf_front` döngü, `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
      `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
      `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`; mikrolar `front_blink`, `front_slow_blink`.

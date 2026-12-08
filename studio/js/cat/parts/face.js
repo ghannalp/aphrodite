@@ -10,7 +10,7 @@ import { rasterize } from "../../lines.js";
 const K = {
   k: rgb("lineCool"), p: rgb("pupil"), a: rgb("eye0"), b: rgb("eye1"), w: rgb("shine"),
   N: rgb("noseD"), g: rgb("blue2"), G: rgb("blue3"), q: rgb("blue5"), L: rgb("blue3"),
-  M: rgb("mouth"), t: rgb("tongue"), T: rgb("tongue2"),
+  M: rgb("mouth"), t: rgb("tongue"), T: rgb("tongue2"), m: rgb("mist1"),
 };
 // Siluet dışına taşabilen karakterler (bıyık, dil)
 const FREE = new Set(["w", "t", "T"]);
@@ -48,19 +48,20 @@ const EYE_FAR = {
   closed: ["....", "....", "k..k", ".kk."],
 };
 // Burun + ağız (dönük). Sol üst = (-2, 1); 5 px genişlik, kafa ekseni (sütun 0) etrafında SİMETRİK.
-// Kullanıcı: "burnun altında küçük, okunur ağız" → burun (3 px) → ucu → kısa dikey çizgi → iki yana açılan ters Y.
-// Ağız çizgisi koyu gri-mavi (blue5), çevresi açık bıyık yastıkları (head.js) → 1:1'de seçilir.
+// Kullanıcı: "burnun altında küçük, okunur ağız" → burun (3 px) → kısa dikey çizgi → iki yana kıvrılan ω.
+// Ağız çizgisi koyu (blue5); çevresi açık bıyık yastıkları ("m", head.js'deki yastıkla aynı ton) → 1:1'de seçilir.
 const MUZZLE = {
-  closed: [".NNN.", "..N..", "..q..", ".q.q.", "q...q"],
+  closed: [".NNN.", "m.N.m", "q.q.q", ".q.q."],
   yawn: [".NNN.", "..N..", ".qqq.", "qMMMq", "qtttq", ".qqq."],
-  tongue: [".NNN.", "..N..", "..q..", ".qtq.", "q.T.q"],
+  tongue: [".NNN.", "m.N.m", "q.q.q", ".qtq.", "..T.."],
 };
 // Bıyıklar (dönük): SAĞ yarı; sol yarı piksel piksel aynalanır (iki yan tam simetrik). Yastıktan dışa, hafif
-// aşağı; yanak hattını ~3 px aşar. Her yanda 3 ince beyaz çizgi.
+// aşağı yelpaze; çizgiler arasında en az 1 px boşluk (bitişik çizgiler 1:1'de kalın beyaz blok oluyordu).
+// Yanak hattını 2–4 px aşar. Her yanda 3 ince beyaz çizgi.
 const WHISKERS = [
-  [[3, 2], [9, 2.4], [15, 3]],
-  [[3, 3], [9, 4.1], [14.5, 5.4]],
-  [[3, 4], [8.5, 5.8], [13, 7.6]],
+  [[4.5, 1.6], [10, 1.6], [16, 1.0]],
+  [[4.5, 3.4], [10, 4.2], [15.5, 5.0]],
+  [[4.5, 5.2], [9, 6.4], [13.5, 8.2]],
 ];
 
 function put(img, x, y, ch) {

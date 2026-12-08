@@ -79,8 +79,8 @@ export function draw(ctx, S) {
       ctx.fillStyle = radGrad(ctx, 0, 0.6, 0, 4.2, [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
       ctx.fillRect(-6, -5, 12, 11);
       for (const sx of [-1, 1]) {
-        ctx.fillStyle = radGrad(ctx, sx * 2.9, 5.2, 0, 3.1, [[0, C.mist2], [0.6, "rgba(184,181,186,0.85)"], [1, "rgba(184,181,186,0)"]]);
-        ctx.fillRect(sx * 2.9 - 4, 1, 8, 9);
+        ctx.fillStyle = radGrad(ctx, sx * 3.0, 4.4, 0, 3.0, [[0, C.mist1], [0.55, "rgba(210,205,203,0.9)"], [1, "rgba(210,205,203,0)"]]);
+        ctx.fillRect(sx * 3.0 - 4, 0, 8, 9);
       }
     }
     // yanak (profilde kafanın arka-alt yarısı): açık, dolgun

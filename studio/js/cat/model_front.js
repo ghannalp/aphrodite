@@ -12,7 +12,7 @@
 // Koordinatlar px, (cx, gy) = (pose.x, pose.y) zemin ortası; y yukarı negatif.
 import { createRig } from "../rig.js";
 import { C } from "../palette.js";
-import { pathSmooth, tubeOutline, fluffOutline, polyPath, linGrad, radGrad } from "../draw.js";
+import { pathSmooth, fluffOutline, polyPath, linGrad, radGrad } from "../draw.js";
 import { newLayers, applyLayers, addFill, addLine } from "../lines.js";
 import { GROUND } from "./rig_side.js";
 import * as head from "./parts/head.js";
@@ -28,30 +28,29 @@ export const rig = createRig([
 
 const G = GROUND - 0.5;
 
-/** Ön pati (önden, yerde öne uzanmış): geniş-alçak yuvarlak, önde parmak tümsekleri. (cx, alt kenar gy)
- *  Pati arkasındaki koldan açık renkli ve üst kenar çizgisiyle ayrılır (poz-a: patiler kollardan açık). */
+/** Ön pati (önden, yerde öne uzanmış): iri, yuvarlak, tabanı zemine basık; önde 3 parmak çizgisi (4 parmak, poz-a).
+ *  Renk yan modelle aynı (tone(): pati mist1 üst → mist2 alt, parmak çizgisi blue2). Kendi kontur çizgisiyle koldan
+ *  ve göğüsten ayrılır → iki ayrı pati okunur. (cx, alt kenar gy) */
 function frontPaw(ctx, L, cx, gy, w, h, lift) {
   const y = gy - lift;
-  // iri yuvarlak pati: üstte kubbe, önde üç parmak tümseği, tabanı zemine basık
-  const pts = [[cx - w / 2 + 0.2, y - 0.3], [cx - w / 2 - 0.2, y - h * 0.45], [cx - w * 0.36, y - h * 0.9], [cx, y - h], [cx + w * 0.36, y - h * 0.9],
-    [cx + w / 2 + 0.2, y - h * 0.45], [cx + w / 2 - 0.2, y - 0.3], [cx + w * 0.3, y + 0.5], [cx, y + 0.4], [cx - w * 0.3, y + 0.5]];
+  const pts = [[cx - w / 2 + 0.3, y], [cx - w / 2 - 0.1, y - h * 0.5], [cx - w * 0.34, y - h * 0.92], [cx, y - h], [cx + w * 0.34, y - h * 0.92],
+    [cx + w / 2 + 0.1, y - h * 0.5], [cx + w / 2 - 0.3, y], [cx, y + 0.6]];
   ctx.beginPath();
-  pathSmooth(ctx, pts, true, 0.9);
-  ctx.fillStyle = linGrad(ctx, cx, y - h, cx, y, [[0, C.cream1], [0.4, C.cream1], [0.75, C.cream2], [1, C.mist1]]);
+  pathSmooth(ctx, pts, true, 0.85);
+  ctx.fillStyle = linGrad(ctx, cx, y - h, cx, y, [[0, C.mist1], [0.75, C.mist1], [1, C.mist2]]);
   ctx.fill();
-  // zemine değen alt kenar: hafif temas gölgesi
-  ctx.save(); ctx.beginPath(); pathSmooth(ctx, pts, true, 0.9); ctx.clip();
-  ctx.fillStyle = linGrad(ctx, 0, y - 2.2, 0, y + 0.5, [[0, "rgba(184,181,186,0)"], [1, C.mist2]]);
-  ctx.fillRect(cx - w, y - 2.2, 2 * w, 3);
+  // kubbe ışığı: üst-ortada küçük açık leke → yuvarlak pati
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = radGrad(ctx, cx - w * 0.06, y - h * 0.7, 0, w * 0.32, [[0, C.cream2], [0.6, "rgba(222,218,212,0.7)"], [1, "rgba(222,218,212,0)"]]);
+  ctx.fillRect(cx - w / 2, y - h, w, h);
   ctx.restore();
   if (L) {
     addFill(L, pts);
-    // patinin kendi hattı (yanlar + kubbe): göğüsten ve koldan ayrı, iki ayrı yuvarlak pati okunsun
-    addLine(L, [[cx - w / 2 + 0.3, y - 0.6], [cx - w / 2 - 0.1, y - h * 0.45], [cx - w * 0.36, y - h * 0.9 + 0.4], [cx, y - h + 0.4],
-      [cx + w * 0.36, y - h * 0.9 + 0.4], [cx + w / 2 + 0.1, y - h * 0.45], [cx + w / 2 - 0.3, y - 0.6]], 2);
-    // parmaklar: önde iki kısa çizgi (üç tümsek)
-    addLine(L, [[cx - w / 6, y - h * 0.42], [cx - w / 6, y + 0.2]], 2);
-    addLine(L, [[cx + w / 6, y - h * 0.42], [cx + w / 6, y + 0.2]], 2);
+    // patinin kubbe hattı (yanlar + üst): koldan/göğüsten ayrı yuvarlak pati
+    addLine(L, [[cx - w / 2 + 0.4, y - 1.2], [cx - w / 2 + 0.1, y - h * 0.5], [cx - w * 0.33, y - h * 0.92 + 0.5], [cx, y - h + 0.5],
+      [cx + w * 0.33, y - h * 0.92 + 0.5], [cx + w / 2 - 0.1, y - h * 0.5], [cx + w / 2 - 0.4, y - 1.2]], 2);
+    // parmaklar: önde üç kısa çizgi (dört tümsek)
+    for (const k of [-1, 0, 1]) addLine(L, [[cx + k * w * 0.25, y - h * 0.42], [cx + k * w * 0.25, y + 0.2]], 2);
   }
 }
 
@@ -64,11 +63,16 @@ function draw(ctx, w, pose) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, 112, GROUND); ctx.clip();
 
-  // 1) gövde (göğüs + omuzlar): yanaktan dik iner, omuzdan dirseğe yuvarlakça açılır, dirsekte zemine kıvrılır.
-  //    SİMETRİK (kafa ekseni = pose.x). Üstü kafanın arkasında kalır. Nefeste yanlar hafif genişler, göğüs kalkar.
+  // 1) gövde: yanaktan dik iner, dirseklerde yuvarlak şişer, altta YUVARLAK kıvrılır (kutu/kaide değil). Zemine
+  //    yalnız patiler değer; gövdenin altı (patiler arası, dirsek altı) zeminden ~1 px yukarıda → iki pati ayrı
+  //    okunur. SİMETRİK (kafa ekseni = pose.x). Nefeste yanlar hafif genişler, göğüs kalkar.
   const sw = (1 + 0.03 * b) * (F.width ?? 1);
-  const half = [[0, 35 + b], [8, 34 + b], [12.0, 30], [12.4, 25], [12.9, 20], [13.8, 15], [15.0, 11], [15.9, 7.6], [16.1, 4.8], [15.4, 2.2], [13.6, 0.5], [10, 0]];
-  const bodyPts = [...half, ...half.slice(1).reverse().map(([x, h]) => [-x, h])].map(([x, h]) => [X(x * sw), Y(h)]);
+  //    Yanaktan aşağı ÇAN gibi açılır, dirsekte en geniş (±16,4; poz-a h 7,2'de iki yan ortalaması ±16,1), alt köşe
+  //    zeminden ~3–5 px yukarıda yuvarlanır. Patiler izleyiciye yakın olduğu için daha aşağıda (zeminde) → dirsek
+  //    ile pati arasında çentik: "yuvarlak gövde + önünde iki pati" (eskiden yan kenar zemine dik inip kutu gibiydi).
+  const half = [[0, 35 + b], [8, 34 + b], [12, 30], [12.5, 25], [13.2, 20], [14.2, 16], [15.4, 12.5], [16.1, 10], [16.2, 8.2],
+    [15.6, 6.6], [14.2, 5.4], [12.2, 4.6], [9, 3.4], [5, 2.6], [2, 2.2], [0, 2.1]];
+  const bodyPts = [...half, ...half.slice(1, -1).reverse().map(([x, h]) => [-x, h])].map(([x, h]) => [X(x * sw), Y(h)]);
   const N = bodyPts.length;
   // yanaktan göğse inen yele tüyleri (kafa–gövde birleşimini kaynaştırır)
   const bodyFl = fluffOutline(bodyPts, [
@@ -76,39 +80,36 @@ function draw(ctx, w, pose) {
     { from: (N - 7) / N, to: (N - 3) / N, amp: 0.7, n: 4 },
   ], { steps: 8, seed: 41 });
   ctx.beginPath(); polyPath(ctx, bodyFl);
-  ctx.fillStyle = linGrad(ctx, X(-16), 0, X(16), 0, [[0, C.cream3], [0.2, C.cream2], [0.5, C.cream1], [0.8, C.cream2], [1, C.cream3]]);
+  // yuvarlak hacim: göğüs üstü açık, dirseklere ve alt köşelere doğru koyulaşır (dikey şerit gölge gövdeyi sütun gibi
+  // gösteriyordu)
+  ctx.fillStyle = radGrad(ctx, X(0), Y(17), 0, 19, [[0, C.cream1], [0.55, C.cream1], [0.8, C.cream2], [1, C.cream3]]);
   ctx.fill();
   ctx.save(); ctx.clip();
   // göğüs önlüğü: çenenin altında açık yele
-  ctx.fillStyle = radGrad(ctx, X(0), Y(16), 0, 9.5, [[0, C.cream0], [0.55, "rgba(248,246,243,0.75)"], [1, "rgba(248,246,243,0)"]]);
+  ctx.fillStyle = radGrad(ctx, X(0), Y(15), 0, 9.5, [[0, C.cream0], [0.55, "rgba(248,246,243,0.75)"], [1, "rgba(248,246,243,0)"]]);
   ctx.fillRect(X(-14), Y(30), 28, 26);
-  // omuz → dirsek: yanlarda üst kol (colorpoint gri), dirsekte koyu ve yuvarlak
-  for (const sx of [-1, 1]) {
-    ctx.fillStyle = radGrad(ctx, X(sx * 16.5), Y(4.5), 0, 9, [[0, C.blue2], [0.45, "rgba(164,166,179,0.85)"], [1, "rgba(184,181,186,0)"]]);
-    ctx.fillRect(X(sx > 0 ? 6 : -19), Y(16), 13, 16);
-  }
-  // patilerin arasında göğüs zemine değer: altta hafif temas gölgesi
-  ctx.fillStyle = linGrad(ctx, 0, Y(3.5), 0, Y(0), [[0, "rgba(201,196,190,0)"], [1, C.mist2]]);
-  ctx.fillRect(X(-17), Y(3.5), 34, 4);
+  // patilerin arasında göğüs zemine iner: altta gölge (zemin gölgesi; alfa 0/255 olduğu için siluetin içinde)
+  ctx.fillStyle = linGrad(ctx, 0, Y(5), 0, Y(1), [[0, "rgba(201,196,190,0)"], [0.5, C.cream3], [1, C.mist2]]);
+  ctx.fillRect(X(-16), Y(5), 32, 5);
   ctx.restore();
   addFill(S.layers, bodyFl);
 
-  // 2) ön kollar YERDE: dirsekten (yanda) patiye öne-içe uzanır; çoğu patinin arkasında, dış yanda gri görünür.
-  //    Sonra iri yuvarlak patiler (koldan açık, aralarında göğüs).
-  const PW = F.pawW ?? 9.6, PH = F.pawH ?? 7.2;
-  const paws = F.paws || [{ x: -6.4 }, { x: 6.4 }];
-  const elbows = F.elbows || [{ x: -14.6, h: 4.6 }, { x: 14.6, h: 4.6 }];
+  // 2) ön kollar YERDE (poz-a): dirsekten öne-içe patiye inen kalın, açık bant; üst hattı göğüsten bir çizgiyle
+  //    ayrılır (fotoğrafta h ≈ 10). Önce kollar, sonra iri yuvarlak patiler (kolun ön-altında).
+  const PW = F.pawW ?? 10.6, PH = F.pawH ?? 7.4;
+  const paws = F.paws || [{ x: -7.4 }, { x: 7.4 }];
   paws.forEach((p, i) => {
-    const sx = i === 0 ? -1 : 1, ly = p.lift || 0, e = elbows[i];
-    const E = [X(e.x), Y(e.h)], Wr = [X(p.x + sx * 2.2), Y(3.9 + ly)];
-    const M = [(E[0] + Wr[0]) / 2, (E[1] + Wr[1]) / 2 - 0.3];
-    const out = tubeOutline([Wr, M, E], [3.3, 3.8, 4.2], 6);
-    ctx.beginPath(); pathSmooth(ctx, out, true, 0.8);
-    ctx.fillStyle = linGrad(ctx, 0, Y(9), 0, Y(0.3), [[0, C.mist2], [0.5, C.blue1], [1, C.blue2]]);
+    const sx = i === 0 ? -1 : 1, ly = p.lift || 0, px = Math.abs(p.x);
+    // sağ kol yarım hattı (x dışa pozitif), sx ile aynalanır; iç uç patinin iç kenarında
+    const arm = [[px - 4.4, 3.6], [px - 3.9, 7.8 + ly], [px - 1.6, 9.6 + ly], [px + 1.8, 10.4 + ly], [px + 5.0, 9.8], [px + 7.0, 8.4],
+      [px + 7.8, 6.4], [px + 7.0, 4.6], [px + 5.2, 3.6], [px, 3.0]].map(([x, h]) => [X(sx * x), Y(h)]);
+    ctx.beginPath(); pathSmooth(ctx, arm, true, 0.85);
+    // kol: patinin üstünde açık, dirseğe doğru gövde tonuna (cream2–3) iner
+    ctx.fillStyle = radGrad(ctx, X(sx * px), Y(7.5), 0, 8.5, [[0, C.cream1], [0.6, C.cream2], [1, C.cream3]]);
     ctx.fill();
-    addFill(S.layers, out);
-    // üst hattı: göğüsten ayrı, dirsekten patiye inen kol okunsun
-    addLine(S.layers, [[Wr[0], Wr[1] - 3.1], [M[0], M[1] - 3.5], [E[0] + sx * 1.0, E[1] - 3.8]], 1);
+    addFill(S.layers, arm);
+    // kolun İÇ hattı (göğüsle birleştiği yer): iki kol arasında "Λ" — uzun yatay üst hat raf gibi okunuyordu
+    addLine(S.layers, [[X(sx * (px - 4.3)), Y(6.6 + ly)], [X(sx * (px - 3.2)), Y(8.8 + ly)], [X(sx * (px - 1.2)), Y(10.0 + ly)]], 1);
   });
   paws.forEach((p) => frontPaw(ctx, S.layers, X(p.x), G, PW, PH, p.lift || 0));
 
@@ -119,8 +120,22 @@ function draw(ctx, w, pose) {
   return S.layers;
 }
 
+/** Simetrik pozlarda (pose.front.mirror) sol yarıyı sağa piksel piksel aynalar: vektör tüy tutamları, yanak
+ *  gölgesi ve yuvarlama küsuratları iki yanı 1 px oynatıyordu. Eksen sütunu round(pose.x) (x = n + 0,45 → n).
+ *  Yüz damgaları (göz parlaması dahil) aynalamadan SONRA basılır. Tek yanlı hareketlerde (pati kaldırma, tek
+ *  kulak) mirror kapatılır. */
+function mirrorLeft(img, axis) {
+  const W = img.width, d = img.data;
+  for (let y = 0; y < img.height; y++)
+    for (let k = 1; axis - k >= 0 && axis + k < W; k++) {
+      const s = (y * W + axis - k) * 4, t = (y * W + axis + k) * 4;
+      d[t] = d[s]; d[t + 1] = d[s + 1]; d[t + 2] = d[s + 2]; d[t + 3] = d[s + 3];
+    }
+}
+
 function overlay(img, w, pose, layers) {
   if (layers) applyLayers(img, layers);
+  if (pose.front?.mirror) mirrorLeft(img, Math.round(pose.x));
   face.overlay(img, { world: w.draw, pose });
 }
 
@@ -134,5 +149,5 @@ export const loafFront = {
   shifts: { head: [0, 0] },
   face: { view: 1, eyeOpen: 1, mouth: 0, tongue: 0 },
   breath: 0, breathAmp: 1.5,
-  front: { paws: [{ x: -6.4, lift: 0 }, { x: 6.4, lift: 0 }], elbows: [{ x: -14.6, h: 4.6 }, { x: 14.6, h: 4.6 }] },
+  front: { mirror: true, paws: [{ x: -7.4, lift: 0 }, { x: 7.4, lift: 0 }] },
 };
