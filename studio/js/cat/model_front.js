@@ -12,7 +12,9 @@
 // Koordinatlar px, (cx, gy) = (pose.x, pose.y) zemin ortası; y yukarı negatif.
 import { createRig } from "../rig.js";
 import { C } from "../palette.js";
-import { pathSmooth, fluffOutline, polyPath, linGrad, radGrad } from "../draw.js";
+import { pathSmooth, fluffOutline, polyPath, linGrad, radGrad, xf } from "../draw.js";
+import { mul, scale } from "../geom.js";
+import { HS } from "./common.js";
 import { newLayers, applyLayers, addFill, addLine } from "../lines.js";
 import { GROUND } from "./rig_side.js";
 import * as head from "./parts/head.js";
@@ -91,6 +93,13 @@ function draw(ctx, w, pose) {
   // patilerin arasında göğüs zemine iner: altta gölge (zemin gölgesi; alfa 0/255 olduğu için siluetin içinde)
   ctx.fillStyle = linGrad(ctx, 0, Y(5), 0, Y(1), [[0, "rgba(201,196,190,0)"], [0.5, C.cream3], [1, C.mist2]]);
   ctx.fillRect(X(-16), Y(5), 32, 5);
+  // çene/omuz ayrımı YALNIZ gölgeyle (kullanıcı, 4. tur: dış hat ve oranlar aynı): kafanın alt hattı aşağı kaydırılıp
+  // gövdeye gölge olarak basılır; kafa üstüne çizilince yanaktan çeneye 1–2 px'lik yumuşak hilal kalır
+  const hp = xf(mul(S.world.get("head"), scale(HS, HS)), head.outline(1));
+  for (const [dy, col] of [[2.6, C.cream2], [1.3, C.cream3]]) {
+    ctx.beginPath(); polyPath(ctx, hp.map(([x, y]) => [x, y + dy]));
+    ctx.fillStyle = col; ctx.fill();
+  }
   ctx.restore();
   addFill(S.layers, bodyFl);
 

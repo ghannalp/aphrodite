@@ -4,7 +4,16 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: loaf_front 3. tur (bitti, kullanıcı onayı bekliyor)
+## 0. Son iş: loaf_front 4. tur rötuşu (bitti, kullanıcı onayı bekliyor)
+
+4. tur (kullanıcı 3. turdan memnun, "çok değiştirme"; kulak/bıyık/pati/gövde biçimi aynı kaldı):
+- **Çene/omuz ayrımı yalnız gölgeyle** (`model_front.js`): kafanın alt hattı (`head.outline(1)`) 2,6 px (cream2)
+  ve 1,3 px (cream3) aşağı kaydırılıp gövde kırpımı içinde basılıyor; kafa üstüne gelince yanaktan çeneye 1–3 px
+  yumuşak hilal kalır. Dış hat değişmedi.
+- **Ağız** (`face.js` önden `MUZZLE`): `kmkmk` / `mkmkm` — ω çizgisi en koyu çizgi tonu `k` (blue5 maskede
+  kayboluyordu), aradaki pikseller açık yastık `m` → 1:1'de seçiliyor. `tongue` varyantı da aynı tonda.
+
+### 3. tur (temel)
 
 Kullanıcı 2. turu (`8ca8c5f`) beğendi (boyun çözüldü); 3. tur istekleri: simetrik 2–3 bıyık, burun altında okunur
 ağız (ω), poz-a'daki gibi katlanık kulak (dik/sivri değil), kutu/kaide yerine yuvarlak gövde + öne uzanan iki ayrı
@@ -107,11 +116,11 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- **Bekleyen:** `loaf_front` önden 3. tur çizim kullanıcı onayında (`local/onizleme/loaf-onden.png`,
+- **Bekleyen:** `loaf_front` önden 4. tur (rötuş) kullanıcı onayında (`local/onizleme/loaf-onden.png`,
   `loaf-onden-karsilastirma.png`). Onay gelmeden önden animasyonlara geçme.
 - Onaydan sonra sıra (yönetici, eki-2):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
-  3. ⏸ önden kukla `loaf_front` statik (3. tur yapıldı, onay bekliyor).
+  3. ⏸ önden kukla `loaf_front` statik (4. tur rötuşu yapıldı, onay bekliyor).
   4. `loaf_front` döngü, `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
      `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
      `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`; mikrolar `front_blink`, `front_slow_blink`.

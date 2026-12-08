@@ -49,11 +49,12 @@ const EYE_FAR = {
 };
 // Burun + ağız (dönük). Sol üst = (-2, 1); 5 px genişlik, kafa ekseni (sütun 0) etrafında SİMETRİK.
 // Kullanıcı: "burnun altında küçük, okunur ağız" → burun (3 px) → kısa dikey çizgi → iki yana kıvrılan ω.
-// Ağız çizgisi koyu (blue5); çevresi açık bıyık yastıkları ("m", head.js'deki yastıkla aynı ton) → 1:1'de seçilir.
+// Ağız çizgisi en koyu çizgi tonu (k, 4. tur: blue5 maskede kayboluyordu); aradaki ve çevresindeki pikseller açık
+// yastık tonu ("m", head.js'deki yastıkla aynı) → koyu/açık zıtlığıyla ω 1:1'de seçilir.
 const MUZZLE = {
-  closed: [".NNN.", "m.N.m", "q.q.q", ".q.q."],
+  closed: [".NNN.", "m.N.m", "kmkmk", "mkmkm"],
   yawn: [".NNN.", "..N..", ".qqq.", "qMMMq", "qtttq", ".qqq."],
-  tongue: [".NNN.", "m.N.m", "q.q.q", ".qtq.", "..T.."],
+  tongue: [".NNN.", "m.N.m", "kmkmk", "mktkm", "..T.."],
 };
 // Bıyıklar (dönük): SAĞ yarı; sol yarı piksel piksel aynalanır (iki yan tam simetrik). Yastıktan dışa, hafif
 // aşağı yelpaze; çizgiler arasında en az 1 px boşluk (bitişik çizgiler 1:1'de kalın beyaz blok oluyordu).
