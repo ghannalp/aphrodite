@@ -4,6 +4,41 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
+## 0. Yarım iş: loaf_front 3. tur (wip commit, ÇİZİLİP BAKILMADI)
+
+Kullanıcı 2. turu (`8ca8c5f`) beğendi (boyun çözüldü); 3. tur istekleri:
+1. **Bıyık:** iki yana simetrik, her yanda 2–3 ince açık bıyık, yanaktan dışarı hafif aşağı.
+2. **Ağız** (özellikle istendi): burun → kısa dikey çizgi → iki yana açılan ters Y / ω, koyu gri-mavi, 1:1'de seçilsin.
+3. **Kulak:** poz-a'daki gibi katlanık Scottish Fold kapakları (dik/sivri değil), kafa üst köşelerinde öne-aşağı yatık.
+4. **Alt kısım:** kutu/kaide değil; yuvarlak gövde, öne uzanan iki ayrı iri yuvarlak pati (parmak çizgili),
+   aralarında göğüs, hafif zemin gölgesi.
+5. Çıktı: `local/onizleme/loaf-onden.png` + `loaf-onden-karsilastirma.png`, karşılaştırmaya **4× yüz yakın planı**.
+
+**Yapılan (kodlandı, henüz render edilip doğrulanmadı):**
+- `parts/face.js`: önden `MUZZLE` 5 geniş simetrik, `at(-2,1)`'de (kapalı: `.NNN.` / `..N..` / `..q..` / `.q.q.` / `q...q`);
+  `WHISKERS` yalnız sağ yarı (3 çizgi), piksel piksel aynalanıyor, beyaz (`w`). Yan profil bıyık/ağız değişmedi.
+- `parts/head.js` (v≥0.5): maske kafa eksenine ortalandı (eskiden ~1,4 px sağdaydı); burun köprüsü koyu, altında
+  iki açık bıyık yastığı (mist2) → ağız çizgisi açık zeminde okunsun.
+- `parts/ears.js`: v≥0.75'te `frontEar` (FRONT_EAR / FRONT_EAR_RIM, poz-a ölçüsü: merkez x ±9,3, genişlik ~6,
+  tepeden ~1 px taşar, uç ~4,5 px aşağı katlı). Ölçüler `studio/local/referans-olcumleri.md` "Önden yatış — yüz ayrıntıları".
+- `model_front.js`: gövde simetrik yarım hattan aynalanıyor (dirsekte yuvarlak köşe), tam genişlik gri alt bant
+  kaldırıldı, göğüs patiler arasında krem + altta temas gölgesi, kısa gri ön kol tüpleri, yeni `frontPaw`
+  (kubbe, 2 parmak çizgisi, kendi kontur çizgisi, alt temas gölgesi). Poz: `x 55.45`, kafa kaydırma `[0,0]`,
+  patiler ±6,4, dirsekler ±14,6 (h 4,6).
+- Testler 24/24 geçiyor (render etmiyorlar).
+
+**Kalan:** 8765 sekmesinde çiz (`S.state.model='afrodit_front'`, `S.snap('front4',[p],4,1)`); sol/sağ simetriyi
+sayısal kontrol et; ağız 1:1'de seçiliyor mu (gerekirse ω varyantı `q.q.q`); kulak biçimi; bıyıklar. Sonra
+`S.snapPreview('loaf-onden', p, 'loaf_front (önden yatış)')`; `local/olcum/onden_karsilastirma.py`'ye 4× yüz paneli
+ekle ve HX=55.45 ile çalıştır; HANDOFF'u düzelt; commit; yöneticiye rapor, onay için dur.
+
+**Tuzaklar:**
+- Alfa yalnız 0/255 → yarı saydam zemin gölgesi olmaz; temas gölgesi (alt kenarları koyulaştırma) kullanıldı.
+- Yüz damgaları `round(head x)` sütununa ortalı → simetri için `pose.x` = tam sayı + 0,45 (55.45).
+- Önden yüz/kulak/maske değişiklikleri yandan `turnTransition` orta karesini de etkiler (view 1); kulak v=0,75'te
+  tek karede biçim değiştirir → kontrol et, yan profil (v<0,5) etkilenmemeli.
+- Sayfayı yenileme ve snap ayrı JS çağrılarında; PIL için sistem `python3` (venv'de yok).
+
 ## 1. Hedef ve kullanıcı kararları
 
 Afrodit'i (mavi nokta Scottish Fold) 112×112 piksel sanat kukla olarak çizip v1/v2 animasyonlarını üretmek, sonunda

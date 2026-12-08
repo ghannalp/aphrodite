@@ -47,17 +47,20 @@ const EYE_FAR = {
   half: ["....", "kkkk", "kapk", ".kk."],
   closed: ["....", "....", "k..k", ".kk."],
 };
-// Burun + ağız (dönük). Sol üst = (-1, 1).
+// Burun + ağız (dönük). Sol üst = (-2, 1); 5 px genişlik, kafa ekseni (sütun 0) etrafında SİMETRİK.
+// Kullanıcı: "burnun altında küçük, okunur ağız" → burun (3 px) → ucu → kısa dikey çizgi → iki yana açılan ters Y.
+// Ağız çizgisi koyu gri-mavi (blue5), çevresi açık bıyık yastıkları (head.js) → 1:1'de seçilir.
 const MUZZLE = {
-  closed: [".NN.", "..q.", ".q.q"],
-  yawn: [".NN.", ".qq.", "qMMq", "qttq", ".qq."],
-  tongue: [".NN.", "..q.", ".qtq", "..T."],
+  closed: [".NNN.", "..N..", "..q..", ".q.q.", "q...q"],
+  yawn: [".NNN.", "..N..", ".qqq.", "qMMMq", "qtttq", ".qqq."],
+  tongue: [".NNN.", "..N..", "..q..", ".qtq.", "q.T.q"],
 };
+// Bıyıklar (dönük): SAĞ yarı; sol yarı piksel piksel aynalanır (iki yan tam simetrik). Yastıktan dışa, hafif
+// aşağı; yanak hattını ~3 px aşar. Her yanda 3 ince beyaz çizgi.
 const WHISKERS = [
-  [[5, 3], [10, 2], [15, 2]],
-  [[5, 5], [10, 6], [14, 8]],
-  [[-4, 3], [-9, 2], [-14, 2]],
-  [[-4, 5], [-9, 6], [-13, 8]],
+  [[3, 2], [9, 2.4], [15, 3]],
+  [[3, 3], [9, 4.1], [14.5, 5.4]],
+  [[3, 4], [8.5, 5.8], [13, 7.6]],
 ];
 
 function put(img, x, y, ch) {
@@ -88,8 +91,21 @@ export function overlay(img, S) {
   const es = eo > 0.66 ? "open" : eo > 0.25 ? "half" : "closed";
   const mouth = (f.mouth ?? 0) > 0.5 ? "yawn" : (f.tongue ?? 0) > 0.5 ? "tongue" : "closed";
   const profile = (f.view ?? 0) < 0.5;
-  if (!f.noWhiskers) {
-    for (const line of profile ? WHISKERS_PROFILE : WHISKERS) {
+  if (!f.noWhiskers && !profile) {
+    // yerel piksel ofsetleri bir kez hesaplanır, (dx, dy) ve (-dx, dy) olarak basılır → tam simetri
+    const seen = new Set();
+    for (const line of WHISKERS)
+      for (const [dx, dy] of rasterize(line.map(([x, y]) => [x + 0.5, y + 0.5])))
+        for (const sx of dx === 0 ? [1] : [1, -1]) {
+          const [px, py] = at(sx * dx, dy);
+          const k = px + "," + py;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          put(img, px, py, "w");
+        }
+  }
+  if (!f.noWhiskers && profile) {
+    for (const line of WHISKERS_PROFILE) {
       const pts = line.map(([x, y]) => { const [px, py] = at(x, y); return [px + 0.5, py + 0.5]; });
       for (const [px, py] of rasterize(pts)) {
         if (px < 0 || py < 0 || px >= img.width || py >= img.height) continue;
@@ -107,7 +123,7 @@ export function overlay(img, S) {
     stamp(img, ex, ey, EYE_PROFILE[es], fx);
     return;
   }
-  const [mx, my] = at(-1, 1);
+  const [mx, my] = at(-2, 1);
   stamp(img, mx, my, MUZZLE[mouth], fx);
   const [nx, ny] = at(-7, -4);
   stamp(img, nx, ny, EYE_NEAR[es], fx);

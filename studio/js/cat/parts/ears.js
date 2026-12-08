@@ -31,9 +31,40 @@ function ear(ctx, cx, cy, s, rot, flip, side = false) {
   ctx.restore();
 }
 
+// Önden (view ≥ 0,75) katlı kulak — poz-a'dan ölçüldü (referans-olcumleri.md "Önden yatış — yüz ayrıntıları"):
+// kafanın üst köşesinde ~7 px genişlik, tepeden yalnız ~1 px yukarıda yuvarlak kubbe; kapağın ucu DIŞA-AŞAĞI
+// katlanır (sivri/dik değil), alt kenarı (kat çizgisi) alna yatık. Koordinatlar gerçek px, kafa merkezine göre,
+// SAĞ kulak; sol kulak aynası. Dönüş/kalkış iç tabandan (alna yapıştığı yer).
+const FRONT_EAR = [[5.0, -10.5], [5.9, -12.1], [8.2, -12.9], [10.7, -12.5], [12.2, -11.0], [12.7, -9.0], [12.3, -7.3], [11.0, -7.6], [8.6, -8.9], [6.4, -9.8]];
+const FRONT_EAR_RIM = [[5.8, -11.4], [6.3, -12.2], [8.2, -12.9], [10.7, -12.5], [12.2, -11.0], [12.4, -10.0], [10.6, -11.2], [8.2, -11.8], [6.6, -11.2]];
+function frontEar(ctx, S, sx, rot, lift) {
+  ctx.save();
+  ctx.scale(sx / HS, 1 / HS); // ctx kafa yerelinde HS ölçekli; burada gerçek px
+  ctx.translate(5.4, -10.2 - lift);
+  ctx.rotate((rot * Math.PI) / 180);
+  ctx.translate(-5.4, 10.2);
+  ctx.beginPath(); pathSmooth(ctx, FRONT_EAR, true, 0.8);
+  ctx.fillStyle = C.blue4; ctx.fill();
+  // üst kenarda açık tüy (kubbe), kat çizgisine doğru koyu
+  ctx.beginPath(); pathSmooth(ctx, FRONT_EAR_RIM, true, 0.8);
+  ctx.fillStyle = C.blue2; ctx.fill();
+  ctx.beginPath(); pathSmooth(ctx, [[7.2, -9.6], [9.4, -9.4], [11.6, -8.0], [12.2, -7.4], [11.0, -7.6], [8.6, -8.9]], true, 0.8);
+  ctx.fillStyle = C.blue5; ctx.fill();
+  ctx.restore();
+}
+
 export function draw(ctx, S) {
   const a = S.pose.angles || {};
   const v = viewOf(S.pose);
+  if (v >= 0.75) {
+    inBone(ctx, S, "head", () => {
+      ctx.scale(HS * flipOf(S.pose), HS);
+      // earN: sol (izleyiciye göre) kulak, earF: sağ; pozitif açı ucu yukarı kaldırır
+      frontEar(ctx, S, -1, -(a.earN || 0), a.earLiftN || 0);
+      frontEar(ctx, S, 1, -(a.earF || 0), a.earLiftF || 0);
+    });
+    return;
+  }
   const L = (p, f) => lerp(p, f, v); // p: profil, f: izleyiciye dönük
   inBone(ctx, S, "head", () => {
     ctx.scale(HS * flipOf(S.pose), HS);

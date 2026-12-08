@@ -61,7 +61,8 @@ export function draw(ctx, S) {
     ctx.fillRect(-14, -15, 30, 20);
     // maske: göz çevresi, burun köprüsü, ağız ve çene (profilde yüzün ön yarısında, ağız-çeneye inen koyu oval)
     ctx.save();
-    ctx.translate(L(12.6, 1.4), L(1.6, 2.2));
+    // dönükte maske kafa ekseninde (önden model simetrik: bıyık/ağız iki yanda eş; eskiden 1,4 sağa kaymıştı)
+    ctx.translate(L(12.6, 0), L(1.6, 2.2));
     ctx.rotate(L(-0.3, 0));
     ctx.scale(L(0.95, 0.88), L(1.05, 1.08));
     // profil: sert sınır yok — ağız/burunda koyu, göz çevresinde orta, yanak ve alına doğru 4 tonla açılır
@@ -74,8 +75,13 @@ export function draw(ctx, S) {
     ctx.restore();
     // burun köprüsü ve ağız çevresi biraz daha koyu
     if (v >= 0.5) {
-      ctx.fillStyle = radGrad(ctx, 1.6, 3, 0, 5, [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
-      ctx.fillRect(-4, -4, 14, 13);
+      // burun köprüsü koyu; altında iki açık bıyık yastığı → koyu ağız çizgisi (ω) 1:1'de seçilsin
+      ctx.fillStyle = radGrad(ctx, 0, 0.6, 0, 4.2, [[0, C.blue4], [1, "rgba(88,91,110,0)"]]);
+      ctx.fillRect(-6, -5, 12, 11);
+      for (const sx of [-1, 1]) {
+        ctx.fillStyle = radGrad(ctx, sx * 2.9, 5.2, 0, 3.1, [[0, C.mist2], [0.6, "rgba(184,181,186,0.85)"], [1, "rgba(184,181,186,0)"]]);
+        ctx.fillRect(sx * 2.9 - 4, 1, 8, 9);
+      }
     }
     // yanak (profilde kafanın arka-alt yarısı): açık, dolgun
     ctx.fillStyle = radGrad(ctx, L(-5.5, -9.5), L(4.5, 6), 0, L(8, 6), [[0, "rgba(236,229,220,0.9)"], [1, "rgba(236,229,220,0)"]]);
