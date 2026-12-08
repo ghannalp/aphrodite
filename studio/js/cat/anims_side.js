@@ -280,6 +280,60 @@ function turnPose(t) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// DÖNÜŞ 3. TUR — önce ANAHTAR POZLAR (kullanıcı onayı bekliyor; onaydan sonra ara kareler bunlardan kurulur).
+// Tam önden kare YOK: kafa yalnız profilde (face.flip ile omzun üstünden geriye bakar), yönü tek kez değişir ve
+// ekranda hep sola ilerler. Gövde C gibi kıvrılır (kafa kalçanın yanına gelir), ön patiler çaprazlamadan yan adımla
+// gelir, arka taraf sonra dolanır.
+//   K0 ayakta (sağa) · K1 omzun üstünden geriye bakış · K2 C kıvrımı (kafa kalçanın üstünde, ön patiler gövde altında)
+//   K3 aynalı çizim: ön taraf sola dönmüş, arka taraf sağda dolanıyor · K4 son arka adım · K5 aynalı ayakta
+// Bacak x'leri EKRAN koordinatı; poza sıkışma öncesi koordinata çevrilip yazılır. B pozlarında (aynalı çizim) ekran
+// x'i → model x'i: 97 − x.
+function turnKey({ mir = false, s = 1, head = null, dy = 0, flip = false, neck = 0, y = 0, legs = {}, tail = [0, 0], tuck = [0, 0] }) {
+  const p = structuredClone(stand);
+  const pivot = mir ? TURN_PB : TURN_PA;
+  const toModel = (x) => (mir ? TURN_AX - x : x);
+  p.squash = { cx: pivot, sx: s, headDy: dy };
+  if (head != null) { p.squash.headTo = toModel(head); p.squash.headW = 1; }
+  if (mir) p.pixMirror = TURN_MIRROR;
+  p.face = { ...p.face, view: 0, flip };
+  p.angles.neck += neck;
+  p.y += y;
+  // kafa yerinden alınınca ense ucu açıkta kalmasın: boyun gövdeye gömülür (kafa yüksekliği dy'den, aynı kalır)
+  const [nx, ny] = p.shifts.neck || [0, 0];
+  p.shifts.neck = [nx + tuck[0], ny + tuck[1]];
+  p.squash.headDy -= tuck[1];
+  p.tailW = Math.pow(s, -0.8);
+  p.legW = 1 / Math.sqrt(s);
+  p.foreW = p.foreW.map((v) => v / Math.sqrt(s));
+  p.thigh = 1 / Math.sqrt(s);
+  for (const [leg, [x, lift = 0]] of Object.entries(legs)) {
+    const L = p.legs[leg];
+    L.paw = [pivot + (toModel(x) - pivot) / s, stand.legs[leg].paw[1] - lift];
+    if (lift > 0) L.pawAng = leg[0] === "f" ? 30 : 18;
+  }
+  const [tdx, trise] = tail;
+  p.shifts.tail0 = [(stand.shifts.tail0?.[0] ?? 0) + tdx, stand.shifts.tail0?.[1] ?? 0];
+  p.angles.tail0 += trise;
+  return p;
+}
+export const TURN_KEYS = [
+  structuredClone(stand),
+  turnKey({ s: 0.85, head: 64, dy: -1, flip: true, neck: 2, tuck: [-4, 3],
+    legs: { fn: [65, 3], ff: [61], hn: [20.1], hf: [27] }, tail: [0, 6] }),
+  turnKey({ s: 0.7, head: 38, dy: 7, flip: true, neck: 4, y: 1, tuck: [-8, 6],
+    legs: { fn: [56], ff: [51], hn: [21], hf: [26] }, tail: [3, 6] }),
+  turnKey({ mir: true, s: 0.7, head: 24, dy: 5, neck: 6, y: 1,
+    legs: { fn: [24], ff: [29], hn: [56, 3], hf: [50] }, tail: [3, 6] }),
+  turnKey({ mir: true, s: 0.85, head: 11, neck: 2,
+    legs: { fn: [24.3], ff: [30.5], hn: [76.9], hf: [64, 2.5] }, tail: [0, 6] }),
+  { ...structuredClone(stand), pixMirror: TURN_MIRROR },
+];
+const turnKeys = () => ({
+  name: "turn_keys", view: "side", loop: false,
+  frames: TURN_KEYS.map((pose) => ({ pose, ms: 700, ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: 0 })),
+});
+
+// ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -373,6 +427,7 @@ export const anims = {
   stand_to_sit: () => procFrames({ name: "stand_to_sit", loop: false, duration: SIT_T, fps: 10, fn: standToSitPose }),
   sit_to_stand: () => procFrames({ name: "sit_to_stand", loop: false, duration: SIT_T, fps: 10, fn: sitToStandPose }),
   turn: () => procFrames({ name: "turn", loop: false, duration: TURN_T, fps: 12, fn: turnPose }),
+  turn_keys: turnKeys, // GEÇİCİ: yalnız stüdyoda anahtar poz şeridi (onaydan sonra kaldırılır, dışa aktarılmaz)
   // aşağıdaki henüz taslak (2. grupta)
   loaf_idle: breathe("loaf_idle", loaf, 3),
 };

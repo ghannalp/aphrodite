@@ -206,13 +206,19 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      Adım 4 kalan v1 (yönetici 2026-12-09), gruplar: G1 yürüme/ayakta · G2 loaf + uyanma zinciri · G3 gerinme/esneme/yalama
      · G4 mikrolar ve çeşitler · G5 önden loaf geçişleri. Her grup bitince DUR, GIF + kısa rapor.
      ✅ **G1 onaylı** (`db89773`): `stand_idle`, `walk_sniff`, `stand_blink`, `sit_blink`, `stand_to_sit` / `sit_to_stand`.
-     **Kullanıcı geri bildirimi (2026-12-09, yönetici):** `turn` "kendi ekseninde dönen 3B cisim gibi" → yeniden kuruldu
-     (onay bekliyor): U dönüşü, 1,6 sn. 1. yarı: kafa önce izleyiciye döner, ön gövde sağrı (x 24) çevresinde %42'ye kısalır,
-     ön patiler iki adımda geriye basar, arka patiler kıpırdanır; 2. yarı (`pixMirror` 96): kafa yeni yöne erken döner, arka
-     gövde göğüs (x 78) çevresinde uzar, arka patiler iki adımda basar. Pivotlar (p+c)(1−s) = 97 − 90·s'yi sağlar → değişim
-     anında gövde aralığı ve pati x'leri iki yarıda aynı (aynalı); kafa tam karşıdan, ortada; kuyruk dibi ortada, dik.
-     Yerdeki pati ekranda kaymaz (poza sıkışma öncesi koordinatla yazılır). `pose.squash` artık `headTo/headW` alır.
-     Kaynak-fotoğraflarda dönüş referansı yok (yalnız duruş/oturuş) → dönüş genel kedi hareketinden kuruldu.
+     **`turn` iki kez reddedildi (2026-12-09):** v1 "kendi ekseninde dönen 3B cisim"; v2 (`94cc36f`, U dönüşü, ortada
+     kafa tam önden + gövde ince dikey) "sola dönerken sağa yapıp geri sola yapıyor gibi, ön bacaklar tuhaf".
+     **3. tur yöntemi (yönetici):** önce 4–6 ANAHTAR POZ şeridi, kullanıcı onaylamadan GIF/animasyon YOK. Şerit:
+     `local/onizleme/turn-anahtar.png` (geçici stüdyo animasyonu `turn_keys`, pozlar `TURN_KEYS` / `turnKey()` —
+     `anims_side.js`). K0 ayakta → K1 omzun üstünden geri bakış (kafa `face.flip`, x 64) → K2 C kıvrımı (gövde sağrı
+     çevresinde %70, kafa kalçanın üstünde x 38, alçak) → K3 aynalı çizim, ön taraf sola dönmüş (göğüs çevresinde %70,
+     kafa x 24) → K4 son arka adım → K5 aynalı ayakta. Önden kare yok; kafa yönü tek kez değişir, ekranda x hep azalır
+     (90→64→38→24→11→7); patiler çaprazlanmaz; K2→K3 değişiminde pati x'leri aynı (21/26/51/56). Kafa taşınınca açıkta
+     kalan ense ucu boynu gövdeye gömerek gizlenir (`tuck`); `pose.squash` artık `headDy` de alır.
+     Onaydan sonra: ara kareleri anahtarlardan kur (`turn` yerine), `turn_keys`'i SİL (`exportAll` her adı dışa aktarır).
+     Bilinen küçük kusur: aynalı karelerde (K3–K5) sol kenarda bıyık 1–2 sütun kesiliyor (eskiden beri).
+     Kaynak-fotoğraflarda dönüş referansı yok (video yatıp tırmalama; Muybridge kedi plakaları yürüme/koşu) → dönüş
+     genel kedi hareketinden kuruldu.
      Sırada (yönetici 2026-12-09): `stand_to_walk` (walk ilk karesi stand'den farklı) → G2 → G3 (gerinme, esneme, pati yalama
      mutlaka) → G4 (etrafa bakınma, kuyruk sallama) → G5 (`loaf_to_front`/`front_to_loaf`) → yeni `wall_scratch` (ekran
      kenarında duvara dönük tırnak törpüleme: patiler yukarı uzanır, sırt gerilir, patiler sırayla aşağı tırmalar; giriş/çıkış
