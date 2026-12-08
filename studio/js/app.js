@@ -14,7 +14,8 @@ try {
   const cat = await import("./cat/model_side.js");
   MODELS.afrodit = { label: "Afrodit (yandan)", ...cat };
   const front = await import("./cat/model_front.js");
-  MODELS.afrodit_front = { label: "Afrodit (önden)", ...front, poses: { "loaf-onden": front.loafFront }, anims: front.anims || {} };
+  const frontAnims = await import("./cat/anims_front.js");
+  MODELS.afrodit_front = { label: "Afrodit (önden)", ...front, poses: { "loaf-onden": front.loafFront }, anims: frontAnims.anims };
 } catch (e) {
   console.warn("Afrodit modeli yüklenemedi:", e);
 }

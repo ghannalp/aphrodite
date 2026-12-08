@@ -4,7 +4,21 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: loaf_front 4. tur rötuşu (bitti, kullanıcı onayı bekliyor)
+## 0. Son iş: önden animasyonlar 1. grup (loaf_front döngü, front_blink, front_slow_blink)
+
+**loaf_front statik poz ONAYLANDI** (`b6f5719`; kullanıcı: "bu haliyle güzel olmuş devam edebiliriz").
+
+1. grup (`js/cat/anims_front.js`, testler `test/anims_front.test.mjs`; stüdyoda model "Afrodit (önden)"):
+- `loaf_front` döngü 12 sn / 8 fps: nefes 4 sn'de bir (gövde yanları + kafa ~1 px), 5,2 sn'de bir göz kırpma.
+  İlk kare = onaylı temel poz birebir.
+- `front_blink` (0,6 sn) ve `front_slow_blink` (2,8 sn: yarıya iner, bekler, tam kapanır, kafa 1 px selam, açılır);
+  ikisi de döngünün ilk karesiyle başlar/biter.
+- Önden poz aynalı (`front.mirror`) → hareketler SİMETRİK olmak zorunda (tek kulak/kafa eğme görünmez).
+- Zemin noktası yandan animasyonlarla ortak (`GROUND_POINT` [48,109]) → yandan ↔ önden geçişte pencere kaymaz.
+- Önizleme: `local/onizleme/anim-loaf_front.gif`, `anim-front_blink.gif`, `anim-front_slow_blink.gif`
+  (şeritler `local/snaps/anim-<ad>.png/.json`; GIF: `python3 local/olcum/gif.py <ad> [tekrar]`).
+
+### loaf_front 4. tur (onaylı)
 
 4. tur (kullanıcı 3. turdan memnun, "çok değiştirme"; kulak/bıyık/pati/gövde biçimi aynı kaldı):
 - **Çene/omuz ayrımı yalnız gölgeyle** (`model_front.js`): kafanın alt hattı (`head.outline(1)`) 2,6 px (cream2)
@@ -116,14 +130,13 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- **Bekleyen:** `loaf_front` önden 4. tur (rötuş) kullanıcı onayında (`local/onizleme/loaf-onden.png`,
-  `loaf-onden-karsilastirma.png`). Onay gelmeden önden animasyonlara geçme.
-- Onaydan sonra sıra (yönetici, eki-2):
+- `loaf_front` statik onaylı (`b6f5719`). Önden 1. grup bitti (§0), rapor verildi.
+- Sıra (yönetici, eki-2; her grup bitince ya da kullanıcının görmesi gereken çizim çıkınca DUR, kısa rapor):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
-  3. ⏸ önden kukla `loaf_front` statik (4. tur rötuşu yapıldı, onay bekliyor).
-  4. `loaf_front` döngü, `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
+  3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
+  4. SIRADAKİ: `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
      `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
-     `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`; mikrolar `front_blink`, `front_slow_blink`.
+     `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri
