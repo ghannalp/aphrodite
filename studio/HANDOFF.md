@@ -4,7 +4,22 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: önden animasyonlar 1. grup (loaf_front döngü, front_blink, front_slow_blink)
+## 0. Son iş: önden 2. grup — sleep_front + geçişler (bitti, kullanıcı onayı bekliyor)
+
+**1. grup ONAYLANDI** (`81a8f7a`; kullanıcı: "tamam gayet güzel olmuş").
+
+2. grup (`model_front.js` `sleepFront`, `anims_front.js`):
+- `sleepFront` poz: Afrodit'in bu pozda fotoğrafı YOK → onaylı loaf_front'tan türetildi: kafa 11 px iner (çene
+  patilerin üstünde), patiler ±8,6'ya açılır, omuz kamburu alçalır (`front.top` 0,62: h 18 üstü ölçeklenir; kulaklar
+  kamburun 1–2 px üstünde kalsın, siluet kutu olmasın), kafanın alt hattında ince iç çizgi (`front.chinLine`) →
+  kafa kollardan ayrışır. Gözler kapalı, breathAmp 2,4. `loafFront.front.top: 1` açıkça yazılı (lerpPose eksik
+  sayıyı 0 sayıyordu).
+- `sleep_front` döngü 11,4 sn (nefes 3,8 sn), `front_to_sleep_front` 3,4 sn (gözler ağırlaşır → kafa iner),
+  `sleep_front_to_front` 3,6 sn (kafa kalkar → kısa esneme → gözler açılır). Uçlar piksel piksel eşit (kontrol edildi).
+- Önizleme: `local/onizleme/uyku-onden.png` (yatış | uyku, 5× + 1:1), `anim-sleep_front.gif`,
+  `anim-front_to_sleep_front.gif`, `anim-sleep_front_to_front.gif`. Testler 29/29.
+
+### Önden 1. grup (onaylı `81a8f7a`): loaf_front döngü, front_blink, front_slow_blink
 
 **loaf_front statik poz ONAYLANDI** (`b6f5719`; kullanıcı: "bu haliyle güzel olmuş devam edebiliriz").
 
@@ -130,13 +145,13 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
 - `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
 
 ## 4. Yarım iş ve sıradaki adımlar
-- `loaf_front` statik onaylı (`b6f5719`). Önden 1. grup bitti (§0), rapor verildi.
+- `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`). 2. grup (sleep_front) onay bekliyor (§0).
 - Sıra (yönetici, eki-2; her grup bitince ya da kullanıcının görmesi gereken çizim çıkınca DUR, kısa rapor):
   1. ✅ sleep_curl yeniden (yapıldı). 2. ✅ kulak mikroları (yapıldı, `sit_ear_twitch`).
   3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
-  4. SIRADAKİ: `sleep_front` (kafa patilere sıkışık), `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
-     `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `front_to_sleep_front`,
-     `sleep_front_to_front`, `sit_to_corner`, `corner_to_sit`.
+  4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onay bekliyor).
+     SIRADAKİ: `knead` (yoğurma; `kaynak-fotograflar/afrodit/video-kareler/`),
+     `sit_corner` (Buda oturuşu, `poz-b.jpeg`), geçişler `loaf_to_front`, `front_to_loaf`, `sit_to_corner`, `corner_to_sit`.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri

@@ -72,8 +72,12 @@ function draw(ctx, w, pose) {
   //    Yanaktan aşağı ÇAN gibi açılır, dirsekte en geniş (±16,4; poz-a h 7,2'de iki yan ortalaması ±16,1), alt köşe
   //    zeminden ~3–5 px yukarıda yuvarlanır. Patiler izleyiciye yakın olduğu için daha aşağıda (zeminde) → dirsek
   //    ile pati arasında çentik: "yuvarlak gövde + önünde iki pati" (eskiden yan kenar zemine dik inip kutu gibiydi).
+  //    F.top (<1, önden uyku): kafa patilere inince omuz-sırt kamburu kafanın arkasında görünür; gevşemiş kedide
+  //    alçak → h 18'in üstü bu oranla basılır (alt gövde, dirsek ve patiler aynı kalır).
+  const top = F.top ?? 1;
+  const hs = (h) => (h > 18 ? 18 + (h - 18) * top : h);
   const half = [[0, 35 + b], [8, 34 + b], [12, 30], [12.5, 25], [13.2, 20], [14.2, 16], [15.4, 12.5], [16.1, 10], [16.2, 8.2],
-    [15.6, 6.6], [14.2, 5.4], [12.2, 4.6], [9, 3.4], [5, 2.6], [2, 2.2], [0, 2.1]];
+    [15.6, 6.6], [14.2, 5.4], [12.2, 4.6], [9, 3.4], [5, 2.6], [2, 2.2], [0, 2.1]].map(([x, h]) => [x, hs(h)]);
   const bodyPts = [...half, ...half.slice(1, -1).reverse().map(([x, h]) => [-x, h])].map(([x, h]) => [X(x * sw), Y(h)]);
   const N = bodyPts.length;
   // yanaktan göğse inen yele tüyleri (kafa–gövde birleşimini kaynaştırır)
@@ -124,6 +128,12 @@ function draw(ctx, w, pose) {
 
   // 3) kafa (izleyiciye dönük), kulaklar — doğrudan göğsün üstünde
   head.draw(ctx, S);
+  // önden uykuda kafa kolların/patilerin üstüne oturur: yanaktan çeneye ince iç çizgi (1 ton koyu), yoksa açık kafa
+  // açık kollarla kaynaşıyor. Dış hattın alt yarısı (kafa yerelinde y > 1).
+  if (F.chinLine) {
+    const lo = head.outline(1).filter(([, y]) => y > 1);
+    addLine(S.layers, xf(mul(S.world.get("head"), scale(HS, HS)), lo), 1);
+  }
   ears.draw(ctx, S);
   ctx.restore();
   return S.layers;
@@ -158,5 +168,20 @@ export const loafFront = {
   shifts: { head: [0, 0] },
   face: { view: 1, eyeOpen: 1, mouth: 0, tongue: 0 },
   breath: 0, breathAmp: 1.5,
-  front: { mirror: true, paws: [{ x: -7.4, lift: 0 }, { x: 7.4, lift: 0 }] },
+  // top: 1 açıkça yazılı (çizimi değiştirmez): lerpPose eksik sayıyı 0 sayar, uykuya geçişte 0 → 0,8 olmasın
+  front: { mirror: true, top: 1, paws: [{ x: -7.4, lift: 0 }, { x: 7.4, lift: 0 }] },
+};
+
+// Önden UYKU (sleep_front; eki-2 "bana dönük yatıp kafasını patilerine sıkıştırarak uyuma"). Afrodit'in bu pozda
+// fotoğrafı yok → onaylı loaf_front (poz-a ölçüleri) korunarak türetildi: kafa 11 px iner, çene patilerin üstüne
+// (pati üstü zeminden 7,4; çene ~7) oturur ve patilerin üst kenarını örter; patiler biraz dışa açılır (±8,6) ki
+// yanakların altından iki yanda görünsün; omuz-sırt kamburu kafanın arkasında alçak bir kubbe (top 0,62; kulaklar kamburun 1–2 px üstünde, siluet kutu olmasın);
+// kafanın alt hattında ince iç çizgi (chinLine) → kafa kollardan ayrışır; gözler
+// kapalı; nefes uykuda belirgin (breathAmp 2,4). Simetrik (mirror).
+export const sleepFront = {
+  ...structuredClone(loafFront),
+  shifts: { head: [0, 11] },
+  face: { view: 1, eyeOpen: 0, mouth: 0, tongue: 0 },
+  breath: 0, breathAmp: 2.4,
+  front: { mirror: true, top: 0.62, chinLine: true, paws: [{ x: -8.6, lift: 0 }, { x: 8.6, lift: 0 }] },
 };

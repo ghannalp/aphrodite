@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { anims } from "../js/cat/anims_front.js";
-import { loafFront } from "../js/cat/model_front.js";
+import { loafFront, sleepFront } from "../js/cat/model_front.js";
 
 test("front_idle_loop_starts_at_base_pose_and_is_calm", () => {
   const def = anims.loaf_front();
@@ -35,4 +35,33 @@ test("front_poses_stay_symmetric", () => {
       assert.equal(f.pose.angles.earN, f.pose.angles.earF, name);
       assert.equal(f.pose.shifts.head[0], 0, name);
     }
+});
+
+
+test("sleep_front_loop_starts_at_sleep_pose_eyes_closed", () => {
+  const def = anims.sleep_front();
+  assert.ok(def.loop);
+  assert.equal(def.view, "front");
+  assert.deepEqual(def.frames[0].pose, sleepFront, "uyku döngüsünün ilk karesi uyku pozu olmalı");
+  const total = def.frames.reduce((s, f) => s + f.ms, 0);
+  assert.ok(total >= 8000, "döngü en az 8 sn");
+  for (const f of def.frames) assert.ok(f.pose.face.eyeOpen <= 0.25, "uykuda gözler hep kapalı");
+  // nefes belirgin: döngüde tam iner-kalkar
+  const br = def.frames.map((f) => f.pose.breath || 0);
+  assert.ok(Math.max(...br) > 0.9 && Math.min(...br) === 0);
+});
+
+test("front_sleep_transitions_connect_loops", () => {
+  const loaf0 = anims.loaf_front().frames[0].pose;
+  const sleep0 = anims.sleep_front().frames[0].pose;
+  for (const [name, a, b] of [["front_to_sleep_front", loaf0, sleep0], ["sleep_front_to_front", sleep0, loaf0]]) {
+    const def = anims[name]();
+    assert.equal(def.loop, false, name);
+    assert.deepEqual(def.frames[0].pose, a, `${name}: ilk kare`);
+    assert.deepEqual(def.frames[def.frames.length - 1].pose, b, `${name}: son kare`);
+    // kafa tek yönde iner/kalkar (geri sıçrama yok)
+    const hy = def.frames.map((f) => f.pose.shifts.head[1]);
+    const dir = Math.sign(hy[hy.length - 1] - hy[0]);
+    for (let i = 1; i < hy.length; i++) assert.ok(dir * (hy[i] - hy[i - 1]) >= -1e-9, `${name}: kafa monoton`);
+  }
 });
