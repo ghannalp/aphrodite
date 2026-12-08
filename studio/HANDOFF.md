@@ -4,7 +4,7 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler (ONAY BEKLİYOR)
+## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAY BEKLİYOR)
 
 `corner.js` (yeni), `model_front.js` (`sitCorner`, `sitFrontTuck`, `delegate`), `anims_front.js`, `render.js`:
 - Ölçü (`poz-b.jpeg`, 1200×1600): kafa genişliği 147 px = 25 kare px → k 0,17; sıfır = göbek ortası x 640, zemin y 1200.
@@ -20,9 +20,21 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 - Animasyonlar: `sit_corner` (döngü 12 sn, nefes 4 sn, bir göz kırpma; ilk kare `sitCorner`). YENİ: `sit_to_corner`
   (3,6 sn: yandan oturuşta kafa izleyiciye döner → 1,0 sn'de önden toplu oturuşa kesme, kafa ~4 px kayar → arka
   bacaklar yavaşça öne kayar, gövde kenara yaslanır; ilk kare `sit_idle`, son kare `sit_corner` ilk karesi),
-  `corner_to_sit` (tersi). Uçlar birebir eşit; test `sit_corner_loop_and_transitions_connect_to_side_sit`. 31/31.
+  `corner_to_sit` (tersi). Uçlar birebir eşit; test `sit_corner_loop_and_transitions_connect_to_side_sit`. 32/32.
 - Önizleme: `local/onizleme/anim-sit_corner.gif`, `anim-sit_to_corner.gif`, `anim-corner_to_sit.gif`,
-  `kose-zincir.gif` (sit_idle → sit_to_corner → sit_corner → corner_to_sit → sit_idle).
+  `kose-zincir.gif` (sit_idle → sit_to_corner → sit_corner → corner_to_sit → sit_idle), `kose-oturus.png` (tek kare 4×),
+  `kose-karsilastirma.png` (poz-b | çizim | dış hat), `kose-gecis-serit.png` (geçişte 7 ara kare).
+- 2. tur (kullanıcı: "kolları incelip kalınlaşıyor … biraz daha gölgelendirme"):
+  - NEDEN: bacaklar üst/alt kenar noktalarından oluşan bantlardı; geçişte noktalar doğrusal karışıyordu. Bacak dönerken
+    (ön sol: toplu oturuşta dik, Buda'da çapraz) ara karelerde bant inceliyordu (ölçü: 5,4 → 4,0 → 7,1 px); iki uçtaki
+    kalınlıklar da farklıydı. Döngüde bacak değişmiyor (nefes yalnız gövdeyi büyütür).
+  - ÇÖZÜM: bacaklar TÜP (orta çizgi 4 nokta + SABİT yarıçap, iki uçta aynı). Orta çizgi kutupsal karışır (kök gövdeyle
+    aynı yoldan; her parçanın boyu ve en kısa açısı karışır), tüp piksel uzayında kurulur → kalınlık her karede aynı.
+    Pati ucun ucuna kaymayla bağlı. Buda ucu eski bantlardan hesaplandı (poz/oran aynı). Test `corner.test.mjs`.
+  - GÖLGE (poz-b parlaklık haritasından, ışık sol üstten): göğüs en açık → göbek orta ton → kalça/arka bacaklar gölgede;
+    gövde yanları koyu (hacim); yana inen ön bacak ile göbek arası kıvrım gölgesi, yana uzanan ön bacağın ve üstteki arka
+    bacağın altına düşen gölge (`castShadow`, source-atop); her bacağın ışıktan uzak yanı bir ton koyu hilal; en alt
+    ~2 px zemin teması gölgesi. Denendi, tutmadı: ayrı göğüs ışığı (piksele inince hedef gibi daire).
 
 **3. grup ONAYLANDI** (`6891f26`; kullanıcı: "animasyonlar bu şekilde iyi devam edelim").
 **2. grup ONAYLANDI** (`2384f82`; kullanıcı: "beğendim devam edebiliriz"). **1. grup ONAYLANDI** (`81a8f7a`;
@@ -189,7 +201,7 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
   3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
   4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onaylı). ✅ `knead` + `knead_loop`,
      `front_to_knead`, `knead_to_front` (onaylı `6891f26`).
-     ⏳ `sit_corner` + `sit_to_corner` / `corner_to_sit` (onay bekliyor). SIRADAKİ: `loaf_to_front`, `front_to_loaf`.
+     ⏳ `sit_corner` + `sit_to_corner` / `corner_to_sit` (2. tur: sabit kalınlık + gölge; onay bekliyor). SIRADAKİ: `loaf_to_front`, `front_to_loaf`.
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri
