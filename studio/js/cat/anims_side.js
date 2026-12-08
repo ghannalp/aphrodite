@@ -61,7 +61,7 @@ export const WALK = {
   },
 };
 
-function walkPose(f) {
+function walkPose(f, sniff = null) {
   const { N, dx, stance, reach, legs } = WALK;
   const p = structuredClone(stand);
   for (const [leg, [off, x0, gy, lift]] of Object.entries(legs)) {
@@ -88,6 +88,7 @@ function walkPose(f) {
   // kafa: yan profil, öne ve hafif yere bakar (Afrodit yürürken hiç izleyiciye bakmazdı)
   p.angles.head += WALK.headDown;
   p.angles.neck += WALK.neckDown;
+  if (sniff) { p.angles.head += sniff.head; p.angles.neck += sniff.neck; }
   // gövde: her basışta çok hafif yaylanma; baş sabit kalmaya çalışır; kuyruk yavaşça salınır
   const ph = (TAU * f) / N;
   p.y += 0.45 * Math.sin(2 * ph);
@@ -104,6 +105,135 @@ const walk = () => ({
     pose: walkPose(f), ms: Math.round(1000 / 12), ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: WALK.dx,
   })),
 });
+
+// Koklayarak yürüme (walk çeşidi): 3 adım döngüsü (3,6 sn, 10 fps → walk'tan biraz yavaş). 1. döngüde kafa iner
+// (burun yere yakın), 2.'de yerde kısa koklama kıpırtıları, 3.'de kalkar. İlk kare walk'un ilk karesiyle aynı poz
+// (variants kuralı: çeşitler dikişsiz değişir).
+const SNIFF = { cycles: 3, fps: 10, head: 16, neck: 14 };
+function sniffAmount(f) {
+  const N = WALK.N * SNIFF.cycles, u = f / N;
+  const down = u < 1 / 3 ? easeInOut(u * 3) : u < 2 / 3 ? 1 : 1 - easeInOut((u - 2 / 3) * 3);
+  // koklama: kafa yerdeyken burun 3 kez kısa iner-kalkar
+  const bob = u > 0.36 && u < 0.64 ? Math.max(0, Math.sin(((u - 0.36) / 0.28) * Math.PI * 3)) : 0;
+  return { head: SNIFF.head * down + 5 * bob, neck: SNIFF.neck * down };
+}
+const walkSniff = () => {
+  const n = WALK.N * SNIFF.cycles;
+  return {
+    name: "walk_sniff", view: "side", loop: true,
+    frames: Array.from({ length: n }, (_, f) => {
+      const a = sniffAmount(f);
+      return { pose: walkPose(f % WALK.N, a.head || a.neck ? a : null), ms: Math.round(1000 / SNIFF.fps), ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: WALK.dx };
+    }),
+  };
+};
+
+// ---------------------------------------------------------------------------------------------
+// Ayakta boşta: 12 sn döngü. Nefes 4 sn'de bir, kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
+function standIdlePose(t) {
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
+  const w = Math.sin((TAU * t) / 12);
+  return withAngles(stand, { tail4: 4 * w, tail5: 7 * Math.sin((TAU * t) / 12 - 0.6) + 7 * Math.sin(0.6), ...earTwitch(t, 6.8, 0.8) }, { breath });
+}
+
+/** Göz kırpma eğrisi: t0'dan dur sn boyunca 0 → 1 (kapalı) → 0. */
+function blinkCurve(t, t0 = 0.1, dur = 0.38) {
+  const u = (t - t0) / dur;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+/** Boşta döngünün ilk karesinden göz kırpma (0,6 sn); uçlar birebir ilk kare. */
+const blinkOf = (idleFrame0) => (t) => {
+  const p = structuredClone(idleFrame0);
+  const c = blinkCurve(t);
+  if (c > 0) p.face = { ...p.face, eyeOpen: 1 - c };
+  return p;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Ayakta → oturma (1,8 sn). Kalça önce iner ve öne gelir, arka patiler iki adımda (yakın, sonra uzak) gövdenin
+// altına basar, ön patiler küçük bir adımla geri çekilir; kuyruk en son dolanır. Patiler yerde kaymaz: her
+// pati yalnız kalkıkken yer değiştirir.
+const SIT_T = 1.8;
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+const phase = (t, a, b) => easeInOut(clamp01((t - a) / (b - a)));
+/** Patiyi kaldırıp taşı: u 0..1 adım ilerlemesi; yay yüksekliği lift. */
+function stepPaw(from, to, u, lift) {
+  return [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u - lift * Math.sin(Math.PI * u)];
+}
+// ayakta bileğin (wristAt) oturmadaki karşılığı: pawAng 0'da bilek = pati üstü (-1,6; -3,2)
+const SIT_WRIST = [-1.6, -3.2];
+function standToSitPose(t) {
+  if (t <= 0) return structuredClone(stand);
+  if (t >= SIT_T) return structuredClone(sit);
+  const T = SIT_T;
+  const body = phase(t, 0.1 * T, 0.95 * T);            // kalça iner, omurga dikleşir
+  const p = lerpPose(stand, sit, body, linear);
+  const tail = phase(t, 0.45 * T, T);                   // kuyruk geç gelir, en son patilerin önüne dolanır
+  for (const k of ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"]) p.angles[k] = stand.angles[k] + (sit.angles[k] - stand.angles[k]) * tail;
+  // kuyruk gövdenin içinden değil, geriye ve aşağı süpürülüp yerden öne dolanır (açı −116 → −180 geri → −270 aşağı → −356 ön)
+  if (tail < 1) p.angles.tail0 = stand.angles.tail0 + (sit.angles.tail0 - 360 - stand.angles.tail0) * tail;
+  // süpürürken kuyruk yukarı kıvrılır (karenin sol kenarından taşmasın)
+  const curlUp = Math.sin(Math.PI * tail);
+  for (const [k, a] of [["tail1", 16], ["tail2", 34], ["tail3", 40], ["tail4", 30], ["tail5", 18]]) p.angles[k] += a * curlUp;
+  for (const k of ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"]) p.shifts[k] = [0, 1].map((i) => (stand.shifts[k]?.[i] ?? 0) + ((sit.shifts[k]?.[i] ?? 0) - (stand.shifts[k]?.[i] ?? 0)) * tail);
+  p.tailFront = tail > 0.8;
+  // adımlar: [bacak, başla, bitir, yay]
+  const steps = { hn: [0.12, 0.5, 4], hf: [0.38, 0.72, 3.4], fn: [0.5, 0.78, 2.6], ff: [0.62, 0.9, 2.2] };
+  for (const [leg, [a, b, lift]] of Object.entries(steps)) {
+    const u = phase(t, a * T, b * T);
+    const L = p.legs[leg];
+    L.paw = stepPaw(stand.legs[leg].paw, sit.legs[leg].paw, u, lift);
+    L.state = u < 0.5 ? stand.legs[leg].state : sit.legs[leg].state;
+    if (leg[0] === "f") L.wristAt = [0, 1].map((i) => stand.legs[leg].wristAt[i] + (SIT_WRIST[i] - stand.legs[leg].wristAt[i]) * body);
+    L.pawAng = (leg[0] === "f" ? 30 : 20) * Math.sin(Math.PI * u);
+  }
+  return p;
+}
+const sitToStandPose = (t) => standToSitPose(SIT_T - t);
+
+// ---------------------------------------------------------------------------------------------
+// Yön değiştirme (turn, 1,1 sn): kedi olduğu yerde döner. Gövde yatayda kısalır (izleyiciye doğru dönüyor), kafa
+// izleyiciye döner; tam karşıdan bakarken çizim aynalanır (önden yüz simetrik, dikiş görünmez), sonra gövde ters
+// yönde uzar, kafa yeni yöne döner. Son kare ayakta pozun AYNASI (zemin noktası çevresinde: uygulama sonraki
+// animasyonları aynalı oynatır). Ayaklar küçük adımlarla döner; kuyruk dönüşte dikleşir.
+const TURN_T = 1.1;
+const TURN_MIN = 0.42;                                  // en kısa an: gövde boyunun ~%42'si (önden kedi genişliği)
+const TURN_CX = GROUND_POINT[0] + 0.5;                  // sıkışma ekseni (x → 97 − x ile aynı eksen)
+const TURN_MIRROR = 2 * GROUND_POINT[0];                // piksel aynası: sütun i ← 96 − i (uygulamanın aynası)
+function turnPose(t) {
+  const u = clamp01(t / TURN_T);
+  const p = structuredClone(stand);
+  if (u >= 1) { p.pixMirror = TURN_MIRROR; return p; }
+  if (u <= 0) return p;
+  const first = u < 0.5;
+  const k = first ? easeInOut(u * 2) : 1 - easeInOut((u - 0.5) * 2);    // 0 → 1 (orta) → 0
+  const sx = 1 - (1 - TURN_MIN) * k;
+  // kafa ve kuyruk dibi ortaya kayar (tam karşıdan bakarken kafa gövdenin ortasında, kuyruk arkada ortada dik):
+  // ayna anında bir yandan öbür yana sıçramasınlar
+  const hx = sx * (1 - k);
+  p.squash = { cx: TURN_CX, sx, hx };
+  // ikinci yarı: aynı poz, kare piksel düzeyinde aynalı (uygulamanın aynasıyla aynı → son kare = aynalı stand_idle)
+  if (!first) p.pixMirror = TURN_MIRROR;
+  const tailBase = stand.x - 14 + (stand.shifts.tail0?.[0] ?? 0);
+  p.shifts.tail0 = [(stand.shifts.tail0?.[0] ?? 0) + (TURN_CX - tailBase) * k, stand.shifts.tail0?.[1] ?? 0];
+  p.tailW = Math.pow(sx, -0.8);
+  p.face = { ...p.face, view: k };
+  // sıkışınca bacak/kuyruk incelmesin: kalınlık çarpanı sıkışmayı telafi eder
+  p.legW = 1 / Math.sqrt(sx);
+  p.foreW = p.foreW.map((v) => v / Math.sqrt(sx));
+  p.thigh = 1 / Math.sqrt(sx);
+  // kafa hafif kalkar, kuyruk dikleşir (dönüşte arkada yukarı)
+  p.angles.neck -= 4 * k;
+  p.angles.tail0 += 26 * k;
+  for (const j of [3, 4, 5]) p.angles[`tail${j}`] *= 1 - 0.6 * k;
+  // adım: önce yakın ön, sonra yakın arka pati kalkar
+  const fl = Math.sin(Math.PI * clamp01((u - 0.12) / 0.4)), hl = Math.sin(Math.PI * clamp01((u - 0.45) / 0.4));
+  p.legs.fn.paw = [p.legs.fn.paw[0], p.legs.fn.paw[1] - 2.4 * fl];
+  p.legs.fn.pawAng = 28 * fl;
+  p.legs.hn.paw = [p.legs.hn.paw[0], p.legs.hn.paw[1] - 2 * hl];
+  p.legs.hn.pawAng = 16 * hl;
+  return p;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
@@ -192,7 +322,13 @@ export const anims = {
   sleep_twitch: () => procFrames({ name: "sleep_twitch", loop: false, duration: 1.8, fps: 12, fn: twitchPose }),
   sit_ear_twitch: () => procFrames({ name: "sit_ear_twitch", loop: false, duration: 1.6, fps: 15, fn: sitEarTwitchPose }),
   sleep_sigh: () => procFrames({ name: "sleep_sigh", loop: false, duration: 3.4, fps: 10, fn: sighPose }),
-  // aşağıdakiler henüz taslak (Adım 4'ün ikinci kısmında)
-  stand_idle: breathe("stand_idle", stand, 2.4),
+  walk_sniff: walkSniff,
+  stand_idle: () => procFrames({ name: "stand_idle", loop: true, duration: 12, fps: 8, fn: standIdlePose }),
+  stand_blink: () => procFrames({ name: "stand_blink", loop: false, duration: 0.6, fps: 12, fn: blinkOf(standIdlePose(0)) }),
+  sit_blink: () => procFrames({ name: "sit_blink", loop: false, duration: 0.6, fps: 12, fn: blinkOf(sitIdlePose(0)) }),
+  stand_to_sit: () => procFrames({ name: "stand_to_sit", loop: false, duration: SIT_T, fps: 10, fn: standToSitPose }),
+  sit_to_stand: () => procFrames({ name: "sit_to_stand", loop: false, duration: SIT_T, fps: 10, fn: sitToStandPose }),
+  turn: () => procFrames({ name: "turn", loop: false, duration: TURN_T, fps: 12, fn: turnPose }),
+  // aşağıdaki henüz taslak (2. grupta)
   loaf_idle: breathe("loaf_idle", loaf, 3),
 };

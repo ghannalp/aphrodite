@@ -4,7 +4,7 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAY BEKLİYOR)
+## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAYLANDI `fee3058`, 2026-12-09)
 
 `corner.js` (yeni), `model_front.js` (`sitCorner`, `sitFrontTuck`, `delegate`), `anims_front.js`, `render.js`:
 - Ölçü (`poz-b.jpeg`, 1200×1600): kafa genişliği 147 px = 25 kare px → k 0,17; sıfır = göbek ortası x 640, zemin y 1200.
@@ -201,7 +201,17 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
   3. ✅ önden kukla `loaf_front` statik (onaylı `b6f5719`). ✅ `loaf_front` döngü, `front_blink`, `front_slow_blink`.
   4. ✅ `sleep_front` + `front_to_sleep_front` / `sleep_front_to_front` (onaylı). ✅ `knead` + `knead_loop`,
      `front_to_knead`, `knead_to_front` (onaylı `6891f26`).
-     ⏳ `sit_corner` + `sit_to_corner` / `corner_to_sit` (2. tur: sabit kalınlık + gölge; onay bekliyor). SIRADAKİ: `loaf_to_front`, `front_to_loaf`.
+     ✅ `sit_corner` + `sit_to_corner` / `corner_to_sit` (onaylı `fee3058`; kullanıcı: "bu oturuşu çok sık yapmasın" →
+     sıklık davranış tarafının işi, yönetici Uygulama'ya iletti; çizime dokunulmaz). `loaf_to_front`, `front_to_loaf` sonraya.
+     Adım 4 kalan v1 (yönetici 2026-12-09), gruplar: G1 yürüme/ayakta · G2 loaf + uyanma zinciri · G3 gerinme/esneme/yalama
+     · G4 mikrolar ve çeşitler · G5 önden loaf geçişleri. Her grup bitince DUR, GIF + kısa rapor.
+     ✅ **G1 (onay bekliyor):** `turn` (sıkışma + kafa izleyiciye döner, ikinci yarı `pose.pixMirror=96` ile piksel aynası →
+     son kare aynalı `stand_idle` ile 0 piksel fark; test `turn_ends_on_mirrored_stand`), `stand_idle` (12 sn), `walk_sniff`,
+     `stand_blink`, `sit_blink`, `stand_to_sit` / `sit_to_stand` (patiler sırayla basar; kuyruk geriye-aşağı süpürülüp
+     yerden öne dolanır). Yeni mekanizmalar: `pose.squash {cx,sx,hx}` (model_side), `pose.tailW` (tail.js),
+     `pose.pixMirror` (render.js). `walk` önceden vardı, değişmedi. Not: `walk` ilk karesi `stand` ile aynı değil
+     (adım ortası) → durup yürümeye geçişte küçük sıçrama; `stand_to_walk` gerekip gerekmediği yöneticiye soruldu.
+     SIRADAKİ: G2 (`loaf_idle` gerçek döngü, `loaf_blink`, `sit_to_loaf`/`loaf_to_sit`, `loaf_to_sleep`/`sleep_to_loaf`, `loaf_stretch`).
   5. Kalan gruplar (her grup bitince önizleme + kısa rapor, onay için DURMA): oturma/loaf çeşitleri (`sit_idle_b`,
      `loaf_idle_b`, `*_look_around`, `*_watch`, `sit_tail_swish`, blink'ler, lick'ler, `sit_yawn`); yürüme/ayakta
      (`walk_sniff`, `stand_idle`, `stand_look_around`, `stand_watch`, `stand_stretch`, `turn`); geçişler ve uyanma zinciri

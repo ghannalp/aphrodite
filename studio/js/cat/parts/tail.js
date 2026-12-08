@@ -17,9 +17,10 @@ export function draw(ctx, S) {
   }
   dense.push(center[center.length - 1]);
   const n = dense.length;
+  const tw = S.pose.tailW ?? 1; // kalınlık çarpanı (dönüşte yatay sıkışmayı telafi eder)
   const radii = dense.map((_, i) => {
     const u = i / (n - 1);
-    return 4.4 + 2.0 * Math.sin(Math.min(1, u * 1.5) * Math.PI * 0.5) - (u > 0.85 ? (u - 0.85) * 10 : 0);
+    return tw * (4.4 + 2.0 * Math.sin(Math.min(1, u * 1.5) * Math.PI * 0.5) - (u > 0.85 ? (u - 0.85) * 10 : 0));
   });
   const out = tubeOutline(dense, radii, 8);
   const fl = fluffOutline(out, [{ from: 0.02, to: 0.98, amp: 0.95, n: 18 }], { steps: 2, seed: 21 });

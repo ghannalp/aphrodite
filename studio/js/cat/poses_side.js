@@ -116,6 +116,7 @@ function withDefaults(p) {
   q.breathAmp ??= 1;
   q.thigh ??= 1;
   q.legW ??= 1;
+  q.tailW ??= 1;
   q.foreW ??= [1, 1, 1];
   q.body = { sy: 1, fat: 0, tuck: 0, front: 0, ...(q.body || {}) };
   return q;

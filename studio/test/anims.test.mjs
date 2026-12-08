@@ -65,10 +65,22 @@ test("multipliers_never_collapse_in_transitions", () => {
   for (const [name, make] of Object.entries(anims)) {
     for (const f of make().frames) {
       const p = f.pose;
-      for (const v of [p.body?.sy, p.breathAmp, p.thigh, p.legW, ...(p.foreW || [])])
+      for (const v of [p.body?.sy, p.breathAmp, p.thigh, p.legW, p.tailW, ...(p.foreW || [])])
         assert.ok(v === undefined || v >= 0.5, `${name}: çarpan ${v}`);
     }
   }
+});
+
+test("turn_ends_on_mirrored_stand", () => {
+  // uygulama dönüşten sonra kareleri zemin noktası çevresinde aynalar (ax → 111 − ax): son kare = aynalı stand_idle
+  const def = anims.turn();
+  const first = def.frames[0].pose, last = def.frames[def.frames.length - 1].pose;
+  const stand0 = anims.stand_idle().frames[0].pose;
+  assert.deepEqual(first, stand0);
+  const { pixMirror, ...rest } = last;
+  assert.equal(pixMirror, 2 * def.frames[0].ax, "ayna ekseni zemin noktası");
+  assert.deepEqual(rest, stand0);
+  assert.equal(def.loop, false);
 });
 
 test("transitions_are_slow", () => {

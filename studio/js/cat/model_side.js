@@ -12,13 +12,32 @@ import { POSES, REVIEW } from "./poses_side.js";
 import { anims as ANIMS } from "./anims_side.js";
 import { newLayers, applyLayers } from "../lines.js";
 
+/**
+ * pose.squash {cx, sx, hx?}: gövde yatayda x = cx çevresinde sx kadar sıkışır (dönüşte kısalma; sx < 0 → ayna).
+ * Kafa sıkışmaz, yalnız yeri taşınır (hx çarpanıyla; yoksa sx); yönünü face.view (izleyiciye dönme) ve face.flip
+ * (ayna) verir.
+ */
+function squashWorld(w, sq) {
+  if (!sq) return w;
+  const out = {};
+  for (const k of ["draw", "joint"]) {
+    out[k] = new Map(w[k]);
+    const h = out[k].get("head");
+    out[k].set("head", [h[0], h[1], h[2], h[3], sq.cx + (h[4] - sq.cx) * (sq.hx ?? sq.sx), h[5]]);
+  }
+  return out;
+}
+const squashPts = (pts, sq) => pts.map(([x, y]) => [sq.cx + (x - sq.cx) * sq.sx, y]);
+
 function draw(ctx, w, pose) {
   const S = { world: w.draw, joint: w.joint, pose, layers: newLayers() };
+  const sq = pose.squash && !pose.pawsOverTail ? pose.squash : null;
   ctx.save();
   // zemin: kedi y = GROUND çizgisinin altına taşmaz (dış çizgi o satıra oturur)
   ctx.beginPath();
   ctx.rect(0, 0, 112, GROUND);
   ctx.clip();
+  if (sq) { ctx.save(); ctx.translate(sq.cx, 0); ctx.scale(sq.sx, 1); ctx.translate(-sq.cx, 0); }
   hindleg.draw(ctx, S, "f");
   foreleg.draw(ctx, S, "f");
   if (!pose.tailFront) tail.draw(ctx, S);
@@ -29,6 +48,12 @@ function draw(ctx, w, pose) {
   foreleg.draw(ctx, S, "n");
   chest.draw(ctx, S);
   if (pose.tailFront && !pose.pawsOverTail) tail.draw(ctx, S);
+  if (sq) {
+    ctx.restore();
+    for (const it of S.layers) { if (it.fill) it.fill = squashPts(it.fill, sq); if (it.line) it.line = squashPts(it.line, sq); }
+    const sw = squashWorld(w, sq);
+    S.world = sw.draw; S.joint = sw.joint;
+  }
   head.draw(ctx, S);
   ears.draw(ctx, S);
   // pawsOverTail pozlarında (kıvrık uyku) ön patiler en önde: çenenin önünde, izleyiciye doğru
@@ -39,7 +64,7 @@ function draw(ctx, w, pose) {
 
 function overlay(img, w, pose, layers) {
   if (layers) applyLayers(img, layers);
-  face.overlay(img, { world: w.draw, pose });
+  face.overlay(img, { world: squashWorld(w, pose.squash).draw, pose });
 }
 
 /** Yalnızca kafa (tepsi simgesi için): kafa + kulaklar + yüz katmanı. */

@@ -41,6 +41,21 @@ export function renderFrame(model, pose) {
   // Model başka modelin pozunu tanırsa (önden animasyonda yandan oturuş kareleri) onu o modelle çiz
   const dm = model.delegate?.(pose);
   if (dm) return renderFrame(dm, pose);
+  // pose.pixMirror = c: kare piksel düzeyinde aynalanır (sütun i ← c − i). Uygulamanın sola bakış aynasıyla
+  // (zemin noktası çevresinde) birebir aynı sonuç verir; dönüşün ikinci yarısı bununla çizilir ki dikiş tutsun.
+  if (pose.pixMirror != null) {
+    const { pixMirror: c, ...rest } = pose;
+    const src = renderFrame(model, rest);
+    const out = { width: src.width, height: src.height, data: new Uint8ClampedArray(src.data.length) };
+    for (let y = 0; y < src.height; y++)
+      for (let x = 0; x < src.width; x++) {
+        const j = c - x;
+        if (j < 0 || j >= src.width) continue;
+        const a = (y * src.width + x) * 4, b = (y * src.width + j) * 4;
+        for (let k = 0; k < 4; k++) out.data[a + k] = src.data[b + k];
+      }
+    return out;
+  }
   // Aynalı (simetrik) modelde tek yanlı hareket (ör. önden yoğurmada tek pati kalkar): model iki simetrik poz verir;
   // sol yarı (sütun ≤ axis) birinden, sağ yarı ötekinden alınır. Kafa/yüz iki pozda aynı → dikiş görünmez.
   const sp = model.splitPose?.(pose);
