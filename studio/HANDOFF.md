@@ -210,11 +210,13 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      kafa tam önden + gövde ince dikey) "sola dönerken sağa yapıp geri sola yapıyor gibi, ön bacaklar tuhaf".
      **3. tur yöntemi (yönetici):** önce 4–6 ANAHTAR POZ şeridi, kullanıcı onaylamadan GIF/animasyon YOK. Şerit:
      `local/onizleme/turn-anahtar.png` (geçici stüdyo animasyonu `turn_keys`, pozlar `TURN_KEYS` / `turnKey()` —
-     `anims_side.js`). K0 ayakta → K1 omzun üstünden geri bakış (kafa `face.flip`, x 64) → K2 C kıvrımı (gövde sağrı
-     çevresinde %70, kafa kalçanın üstünde x 38, alçak) → K3 aynalı çizim, ön taraf sola dönmüş (göğüs çevresinde %70,
-     kafa x 24) → K4 son arka adım → K5 aynalı ayakta. Önden kare yok; kafa yönü tek kez değişir, ekranda x hep azalır
-     (90→64→38→24→11→7); patiler çaprazlanmaz; K2→K3 değişiminde pati x'leri aynı (21/26/51/56). Kafa taşınınca açıkta
-     kalan ense ucu boynu gövdeye gömerek gizlenir (`tuck`); `pose.squash` artık `headDy` de alır.
+     `anims_side.js`). K0 ayakta → K1 omzun üstünden geri bakış (kafa `face.flip`, x 64; ONAYLI) → K2 kafa geriye
+     (boyun −73°, kafa boyuna bağlı, gövde sağrı çevresinde %66) → K3 aynalı çizim, ön taraf sola dönmüş (boyun −33°,
+     göğüs çevresinde %70) → K4 son arka adım (boyun doğal) → K5 aynalı ayakta. K0, K1, K5 onaylı.
+     **Kullanıcı (2026-12-09):** ilk şeritte K2 "kafa kopup gidiyor", K3 "kafa vücuttan bağımsız geride", K4 "boyunda
+     çıkıntı" → sebep: kafa `headTo` ile elle taşınıyordu (boyundan ayrılıyor, ense ucu açıkta kalıyordu). Ders: kafa
+     yalnız BOYUN AÇISIYLA yer değiştirsin (boyun ~11 px; kafa en fazla x≈60'a geri dönebilir), `headTo` kullanma.
+     Önden kare yok; kafa yönü tek kez değişir; patiler çaprazlanmaz; K2→K3'te pati x'leri aynı (21/26/52/56).
      Onaydan sonra: ara kareleri anahtarlardan kur (`turn` yerine), `turn_keys`'i SİL (`exportAll` her adı dışa aktarır).
      Bilinen küçük kusur: aynalı karelerde (K3–K5) sol kenarda bıyık 1–2 sütun kesiliyor (eskiden beri).
      Kaynak-fotoğraflarda dönüş referansı yok (video yatıp tırmalama; Muybridge kedi plakaları yürüme/koşu) → dönüş
