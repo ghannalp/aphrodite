@@ -181,3 +181,9 @@ test("loaf_head_track_only_moves_head", () => {
     assert.equal(!!pose.face?.flip, i >= 5);
   }
 });
+
+test("hunt_tail_root_sits_inside_croup", () => {
+  // sarkan kuyrukta kök sağrının içinde (ayaktaki yükseltilmiş kök sağrıda yumru bırakıyordu)
+  for (const [n, i] of [["stalk", 0], ["crouch", 0], ["pounce", 0], ["pounce_missed", 0], ["pounce_caught", 0]])
+    assert.ok(anims[n]().frames[i].pose.shifts.tail0[1] >= 0, `${n}[${i}]`);
+});

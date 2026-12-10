@@ -653,11 +653,15 @@ function wallScratchPose(t) {
 // → konma (LAND) → sonuç: yakaladı (patilerle iki kez bastırır, kalkıp oturur) / kaçırdı (patileri kaldırıp altına
 // bakar, oturur). Uçlar boşta pozlara bağlanır (stand_idle başı, sit_idle sonu); stalk ve crouch kendi döngüleri, ilk
 // kareleri geçişlerin bağlandığı poz. Yerdeki pati ekranda sabit (pencere dx kadar ilerlerken karede dx kadar geri).
+export const HUNT_TAIL_ROOT = [0, 2];
 const HUNT_TAIL = { tail0: 95, tail1: 10, tail2: 10, tail3: 10, tail4: 10, tail5: 10 };
 function lowPose(dy, neck, head, spine = 0) {
   const p = standIdlePose(0);
   p.y += dy;
   Object.assign(p.angles, { spine, neck: p.angles.neck + neck, head, earN: 6, earF: 6, ...HUNT_TAIL });
+  // Kuyruk aşağı sarkarken kökü sağrının içine iner: ayaktaki dik kuyruk için yükseltilmiş kök (−5,5) burada sağrının
+  // üstünde ayrı bir yumru + çentik bırakıyordu (kullanıcı geri bildirimi, G6a).
+  p.shifts.tail0 = [...HUNT_TAIL_ROOT];
   return p;
 }
 /** a → b: gövde [b0, b1] aralığında, patiler kendi adım aralıklarında kalkıp taşınır (yalnız kalkıkken yer değiştirir). */

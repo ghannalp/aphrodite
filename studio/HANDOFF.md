@@ -22,6 +22,13 @@ commit mesajları projenin mevcut biçimini korur.
 - **Şu anki iş:** G6b (koşu, `6936f66`) ve G6c (loaf kafa izleme) YAPILDI — yönetici raporu bekliyor. G6 bitti.
   G6a doğrulandı (`505414e`). `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor (geri bildirim gelmedikçe dokunma).
   Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **G6a düzeltme (kullanıcı geri bildirimi, vazgeçti/kaçırdı zincirleri):** sağrıdaki çıkıntı arka bacak değil
+  **kuyruk kökü** idi: ayakta dik kuyruk için kök 5,5 px yukarıda (`stand.shifts.tail0 = [0, −5,5]`); avlanma
+  pozlarında kuyruk aşağı sarkınca (açı 95–120) bu kök sağrı çizgisinin ~6 px üstünde ayrı yumru + arkasında çentik
+  bırakıyordu (`local/olcum/kalca.py` sütun üst çizgisi). `lowPose` artık `shifts.tail0 = HUNT_TAIL_ROOT = [0, 2]`
+  (kök 7,5 px aşağı, sağrının içinde); LAND/pounce/sonuçlar bunu miras alır, geçişler karıştırır. Sağrı üst çizgisi tek
+  eğri. Bütün G6a GIF'leri ve üç zincir yeniden üretildi. Bilinen (eskiden beri): sarkan kuyruk karenin sol kenarına
+  değip kesiliyor (x 0 sütununda ≤ 12 px, sağa sarma yok).
 - **G6c** (`anims_side.js`, "G6c" bölümü, `TRACK`): yeni ad `loaf_head_track` (sözleşmeye eklenecek). Zaman değil
   YÖN çizelgesi, loop yok, 10 kare × 100 ms, dx 0; `track: {levels:5, step:7, back:5}` üst verisi. Kare = taraf×5 +
   yükseklik: 0–4 imleç önde (kafa ileri, her basamak 7° yukarı), 5–9 imleç arkada (kafa aynalı, omzun üstünden geri,
@@ -30,7 +37,7 @@ commit mesajları projenin mevcut biçimini korur.
   kulak/yüz değişir (test: `loaf_head_track_only_moves_head`). Ölçü: min IoU 0,96, x 21–100. Önizleme:
   `local/onizleme/g6c-kafa-izleme.gif`, `anim-loaf_head_track.gif`.
 - **G6b ayrıntısı (`6936f66`):**
-- **Son commit:** bu dosyayla birlikte "feat(anim): G6c loaf kafa izleme" (39/39 test yeşil).
+- **Son commit:** bu dosyayla birlikte "fix(anim): G6a sağrı yumrusu — kuyruk kökü" (40/40 test yeşil).
 - **G6b** (`anims_side.js`, "G6b: koşu" bölümü). Yeni adlar (sözleşmeye eklenecek — yönetici, manifest v2):
   `run` (döngü 10 kare 15 fps, dx 4 → 40 px/0,67 sn ≈ yürümenin 2,5 katı; dörtnal: uzak arka → yakın arka → uzak ön →
   yakın ön, son karede dört pati havada; kuyruk dik yukarı, ucu öne kıvrık; kulaklar biraz geride; `RUN`),
