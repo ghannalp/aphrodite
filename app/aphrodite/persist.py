@@ -8,7 +8,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-DEFAULT_NEEDS = {"energy": 0.7, "hunger": 0.2, "thirst": 0.2, "toilet": 0.1, "mood": 0.6}
+DEFAULT_NEEDS = {"energy": 0.7, "hunger": 0.2, "thirst": 0.2, "toilet": 0.1, "mood": 0.6, "claws": 0.1}
 NEEDS_VERSION = 2   # sürüm 1: energy 1 = yorgun, play/attention vardı → eski ihtiyaçlar sıfırlanır
 
 

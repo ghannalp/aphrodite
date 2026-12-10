@@ -301,3 +301,37 @@ def test_front_views_reachable_and_wake_from_sleep_front(durations):
     names = [a.anim for _, _, a in simulate(make(17, full=True), dur, hours=100)]
     for n in ("loaf_to_front", "knead", "front_to_sleep_front", "sleep_front_to_front", "sit_to_corner"):
         assert n in names, n
+
+
+def _demo_brain(seed=1, **kw):
+    from aphrodite.needs import Needs
+    b = Brain(random.Random(seed), Needs(energy=0.8, claws=0.0), state="loaf", **kw)
+    b.dwell_scale = 0.1
+    return b
+
+
+def test_leaves_loaf_within_demo_actions():
+    """Demo hatası: loaf'ta ~20 eylem boyunca takılıyordu. Kısa bekleme ile birkaç eylemde başka duruma geçmeli."""
+    for seed in range(20):
+        b = _demo_brain(seed)
+        now, left = 0.0, False
+        for _ in range(60):
+            a = b.next_action(now)
+            now += a.duration_s if a.duration_s is not None else 4.0
+            if b.state != "loaf":
+                left = True
+                break
+        assert left, seed
+
+
+def test_claws_urgent_triggers_wall_scratch_and_resets():
+    from aphrodite.needs import Needs
+    b = Brain(random.Random(3), Needs(energy=0.9, claws=0.7), state="stand")
+    now, seen = 0.0, False
+    for _ in range(40):
+        a = b.next_action(now)
+        now += a.duration_s if a.duration_s is not None else 3.0
+        if a.anim == "wall_scratch":
+            seen = True
+            break
+    assert seen and b.needs.claws == 0.0

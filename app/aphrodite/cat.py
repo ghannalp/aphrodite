@@ -155,6 +155,10 @@ class Cat(QObject):
         self.lift = max(0.0, (self.world.floor_y - 1) - (cy + self._grab_dy))
         self._render()
 
+    def drag_pose(self, vx: float) -> None:
+        """Sürükleme duruşu kancası. `vx`: yumuşatılmış yatay sürükleme hızı (px/sn). `drag_scruff` çizimi gelince
+        buradan eğim seviyesi seçilir (vx'e ters yönde sallanma; dururken merkeze dönüş). Şimdilik boş."""
+
     def end_drag(self) -> None:
         self.dragging = False
         self._fall_from, self._fall_t = self.lift, 0.0
@@ -169,6 +173,7 @@ class Cat(QObject):
         self.lift = self._fall_from * (1 - u * u)
         if u >= 1.0:
             self.lift = 0.0
+            self._render()   # iniş günlüğü/geri çağrısı son konumu görsün (eski kareyi değil)
             if self.on_landed is not None:
                 self.on_landed()
 

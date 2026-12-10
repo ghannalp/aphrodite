@@ -42,6 +42,10 @@ class PacingPolicy:
         return walk
 
 
+DEMO_DWELL_SCALE = 0.1   # --demo: bekleme süreleri onda bire
+DEMO_CLAWS_SPEED = 120.0  # --demo: tırnak ~dakikalar içinde uzar
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aphrodite")
     ap.add_argument("--demo", action="store_true", help="beyinle çalış, tıklamaları günlüğe yaz (--seconds ile kapanır)")
@@ -69,14 +73,16 @@ def main(argv: list[str] | None = None) -> int:
         from .brain import Brain
         from .idle import IdleWatcher
         from .needs import Needs, tick as needs_tick
-        brain = Brain(random.Random(), Needs(energy=0.05) if args.demo else Needs(), bounds=(world.left + 56, world.right - 56), x=x,
+        brain = Brain(random.Random(), Needs(energy=0.8, claws=0.5) if args.demo else Needs(), bounds=(world.left + 56, world.right - 56), x=x,
                   available=set(library))
+        if args.demo:
+            brain.dwell_scale = DEMO_DWELL_SCALE   # bekleme süreleri kısa: durumlar hızla döner
         policy = brain
         idle = IdleWatcher()
         idle.idle_changed.connect(brain.user_idle)
 
         def on_tick(dt, state):
-            brain.needs = needs_tick(brain.needs, dt, state)
+            brain.needs = needs_tick(brain.needs, dt, state, DEMO_CLAWS_SPEED if args.demo else 1.0)
     cat = Cat(library, world, window, policy, x, on_tick=on_tick)
     if idle is not None:
         idle.start()

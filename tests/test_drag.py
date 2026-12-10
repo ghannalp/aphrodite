@@ -70,3 +70,20 @@ def test_drop_falls_to_floor_and_keeps_x():
     cat._render()
     assert w.y() + w.height() - 1 == 1079
     cat.stop()
+
+
+def test_landing_callback_sees_final_window_position():
+    """Bırakınca iniş geri çağrısı zeminde render edilmiş pencereyi görmeli (eski kare konumunu değil)."""
+    cat, w, world = make()
+    cat.start()
+    ground_y = w.y()
+    cat.begin_drag(900, 1040)
+    cat.drag_to(900, 100)
+    assert w.y() < ground_y
+    seen = []
+    cat.on_landed = lambda: seen.append(w.y())
+    cat.end_drag()
+    for _ in range(40):
+        cat.step_lift(0.05)
+    assert seen == [ground_y]
+    cat.stop()

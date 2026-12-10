@@ -59,7 +59,7 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
         n = brain.needs
         persist.save_state(state_path, {
             "needs": {"energy": n.energy, "hunger": n.hunger, "thirst": n.thirst, "toilet": n.toilet,
-                      "mood": n.mood},
+                      "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right"})
 

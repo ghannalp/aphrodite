@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from . import states
 from .hunt import (CursorTracker, GIVEUP_PX, HUNT_MIN_ENERGY, POUNCE_REACH, BODY_HEIGHT_PX, dist, is_caught)
-from .needs import Needs, bump_mood, drain_energy, most_urgent
+from .needs import Needs, bump_mood, drain_energy, most_urgent, reset_claws
 
 # --- süreler (saniye) ---
 SLEEP_S = (240.0, 1200.0)   # 4–20 dk
@@ -78,6 +78,7 @@ class Brain:
         self._manual = False
         self._sleep_for_idle = False
         self._next_pose_change = 0.0
+        self.dwell_scale = 1.0         # --demo: bekleme sürelerini kısaltır
         self.floor_y = 1080            # Cat/app doğru değeri verir (imleç uzaklığı için)
         self.tracker = CursorTracker()
         self._hunt: dict | None = None
@@ -154,7 +155,7 @@ class Brain:
             if self._pending_dwell is not None:
                 st, dur = self._pending_dwell
                 self._pending_dwell = None
-                self._dwell_state, self._dwell_end, self._micro_next = st, now_s + dur, False
+                self._dwell_state, self._dwell_end, self._micro_next = st, now_s + dur * self.dwell_scale, False
                 self._next_pose_change = now_s + self.rng.uniform(*POSE_CHANGE_EVERY_S)
             if self._dwell_state is not None and now_s < self._dwell_end:
                 return self._emit(self._dwell_segment(now_s))
@@ -166,6 +167,8 @@ class Brain:
         act.facing_left = self.facing_left
         if act.anim == "turn":
             self.facing_left = not self.facing_left   # dönüş bittiğinde yön değişmiş olur
+        if act.anim == "wall_scratch":
+            self.needs = reset_claws(self.needs)
         src_dst = states.transition_of(act.anim, self.state)
         self.state = src_dst[1]
         if act.move_to_x is not None:
@@ -313,6 +316,9 @@ class Brain:
             self._plan_sleep(for_idle=False)
             return
         # (su/yemek/tuvalet: kaplar çizilene kadar kapalı; most_urgent özellik bayraklarına bakar, kedi özel bir şey yapmaz)
+        if most_urgent(self.needs) == "claws" and self._ok("wall_scratch", "turn") and self.state != "sit_corner":
+            self._plan_scratch()   # tırnak uzadı: en yakın kenara yürür, törpüler (wall_scratch sıfırlar)
+            return
         if self._maybe_run(now_s):
             return
         scores = self._scores()

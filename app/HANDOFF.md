@@ -81,3 +81,14 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 - Ölçüm (gerçek ekran, 25 sn): boşta CPU ≈ %1,1; bellek ≈ 200 MB (önceki 89 MB: 67 animasyon + aynalar) — bellek izlenmeli.
 - Testler: 83 geçti (`tests/test_hunt.py`, `tests/test_needs.py` yeni).
 - Bilinen: yakalama y-toleransı 110 px (imleç zeminden daha yüksekse ıska); `wall_scratch` ~6 px boşluk; imleç verisi yalnız XWayland pencereleri üstündeyken.
+
+## 2d. Düzeltmeler + tırnak ihtiyacı (2026-12-11)
+- **Demo'da loaf'ta takılma:** hata kenar eksikliği değildi; loaf beklemesi 1–6 dk, demo 2,5 dk sürdüğü için hiç çıkamadı (ayrıca
+  `Needs(energy=0.05)` yeni anlamda "bitkin" demek). Çözüm: `Brain.dwell_scale` (demo 0,1) + demo ihtiyaçları `energy=0.8, claws=0.5`,
+  tırnak demo'da 120× hızlı. Test: `test_leaves_loaf_within_demo_actions`.
+- **İniş y'si:** `step_lift` geri çağrıyı render'dan önce çağırıyordu → günlük eski pencere konumunu (964) yazıyordu; gerçek konum doğruydu.
+  Artık önce `_render()`. Test: `test_landing_callback_sees_final_window_position`.
+- **6. ihtiyaç `claws`:** ~6 sa'da "orta"ya çıkar; orta/acil olunca kedi en yakın kenara yürür, `wall_scratch` oynar (sıfırlar). Öncelik:
+  tuvalet > su > yemek > uyku > tırnak. Kayıtta `claws` var (eski kayıtta yoksa varsayılan 0,1). Rastgele nadir törpüleme duruyor.
+- **Sürükleme kancası:** `Cat.drag_pose(vx)` boş; `drag_scruff` çizimi gelince eğim seviyesi buradan seçilir.
+- Testler her zaman repo kökünden: `.venv/bin/python -m pytest tests` (87 geçiyor).

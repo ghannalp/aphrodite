@@ -66,3 +66,17 @@ def test_most_urgent_priority_and_feature_flags():
     # çizimler yokken (bayraklar kapalı) yalnız uyku etkiler
     assert most_urgent(both) is None
     assert most_urgent(Needs(energy=0.05)) == "sleep"
+
+
+def test_claws_rise_and_priority():
+    from aphrodite.needs import Needs, tick, most_urgent, level, reset_claws
+    n = Needs(claws=0.0, energy=0.9)
+    for _ in range(6 * 3600 // 60):
+        n = tick(n, 60, "stand")
+        n.energy = 0.9
+    assert level(n.claws) >= 2 and most_urgent(n) == "claws"
+    assert most_urgent(reset_claws(n)) is None
+    assert most_urgent(Needs(energy=0.05, claws=0.9)) == "sleep"           # uyku tırnaktan önce
+    assert most_urgent(Needs(toilet=0.9, claws=0.9), {"litter": True, "claws": True}) == "toilet"
+    capped = tick(Needs(claws=0.94), 10**6, "stand")
+    assert capped.claws <= 0.95
