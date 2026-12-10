@@ -29,16 +29,15 @@ commit mesajları projenin mevcut biçimini korur.
   katmanı. Yönetici isteğiyle paletler kullanıcı seçimi oldu: 7 palet (mercan = varsayılan, hardal, pastel, klasik,
   koyu, lila, ahsap); `app/assets/prop_<ad>_<palet>.png` + ortak `prop_<ad>.json`, manifest `props.palettes`/`default`.
   Hepsi bir arada: `local/onizleme/props-paletler.png`. `check_assets.py` eşyaları da denetler (TAMAM).
-- **B (kaplarla kedi) — ÇİZİLDİ, ONAY BEKLİYOR (bu commit).** `studio/js/cat/anims_side.js` "Adım 9 B" bölümü:
+- **B (kaplarla kedi) — ONAYLI ve DIŞA AKTARILDI** (çizim `9766e44`/`ba3ad0c`; aktarım: manifest 74 animasyon, `check_assets` 115 dikiş TAMAM). `studio/js/cat/anims_side.js` "Adım 9 B" bölümü:
   `stand_to_eat` / `eat` (döngü 3,2 sn) / `eat_to_stand`, `stand_to_drink` / `drink` (döngü 2 sn, 8 dil vuruşu) /
   `drink_to_stand`, `sit_wait_bowl` (6,7 sn, sit_idle'dan sit_idle'a; kaba bak → izleyiciye dön, "miyav" → kaba bak).
   Kap yeri `BOWL_DX` = 44 (kabın ax'ı = kedi zemin x + 44; eki-4'e yazıldı). Kuyruk yemekte öne dolanır (`tailFront`),
   geçişte kökten uca dalga gibi iner + uçlar hafif kıvrılır (sol kenara değmez — betikle ölçüldü). `parts/face.js`:
   `face.clipGround` (yalnız kap pozlarında) bıyığı zemin altına çizmez; onaylı eski kareler birebir aynı (betikle). Dikişler 0 px (betik), testler 40/40.
   GIF'ler (kap mercan paletinde, arka→kedi→ön): `local/onizleme/b-yeme.gif`, `b-icme.gif`, `b-bos-kap.gif`
-  (`local/olcum/bowl_chain.py`). Henüz `app/assets`'e AKTARILMADI (onaydan sonra; `check_assets.py` EDGES'e
-  yeni dikişler eklenecek).
-- **Sıradaki:** B onayı → dışa aktarım → `drag_scruff` (enseden asılma, sallanma, ~5 düzeyli eğim tablosu + ense
+  (`local/olcum/bowl_chain.py`). `check_assets.py`: EDGES'e eat/drink geçişleri, SIT mikrolarına `sit_wait_bowl`.
+- **Sıradaki (şu an):** `drag_scruff` (enseden asılma, sallanma, ~5 düzeyli eğim tablosu + ense
   noktası önerisi) → C kum → D balonlar (eki-5).
 - (Aşağısı Adım 4 dönemi.)
 - **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,

@@ -32,10 +32,13 @@ EDGES = [
     ("pounce", "crouch", "@pounce_caught"), ("pounce", "crouch", "@pounce_missed"),
     ("pounce_caught", None, SIT), ("pounce_missed", None, SIT),
     ("walk_to_run", "walk", "run"), ("run_to_walk", "run", "walk"),
+    # Adım 9 B — kapta yeme/içme (eki-4)
+    ("stand_to_eat", STAND, "eat"), ("eat_to_stand", "eat", STAND),
+    ("stand_to_drink", STAND, "drink"), ("drink_to_stand", "drink", STAND),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],
-    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish"],
+    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish", "sit_wait_bowl"],
     LOAF: ["loaf_blink", "loaf_lick", "loaf_stretch", "loaf_look_around", "loaf_tail_swish"],
     SLEEP: ["sleep_twitch", "sleep_sigh"],
     "loaf_front": ["front_blink", "front_slow_blink", "knead"],

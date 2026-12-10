@@ -191,7 +191,7 @@ Yalnız yön çizelgesi animasyonlarında (`loaf_head_track`). Kareler zamana g�
 
 ---
 
-# Sürüm 2 eki-4 — eşyalar (props): mama kabı, su kabı, kum kabı (Adım 9, 2026-12-11; ÖNERİ, onay bekliyor)
+# Sürüm 2 eki-4 — eşyalar (props): mama kabı, su kabı, kum kabı (Adım 9, 2026-12-11; eşyalar ve B grubu ONAYLI, app/assets'te)
 
 Kullanıcı kararı (2026-12-11): mamayı/suyu kullanıcı doldurur, kumu kullanıcı değiştirir; kedi boş kabın / dolu kum
 kabının başında bekler. Eşyalar kediden ayrı çizilir; uygulama onları zemine koyar, kedi onların arasına çizilir.
@@ -248,7 +248,7 @@ sağda, aynı zemin satırında (`BOWL_DX` = 44; kedi sola bakarken −44). Mama
 kediyi kabın 44 px soluna yürütür, durdurur, sonra yeme/içme zincirini oynatır.
 Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'sine göre yükseltilmiş çizilir.
 
-## Kap animasyonları (B grubu, çizildi; onay bekliyor)
+## Kap animasyonları (B grubu, onaylı, app/assets'te)
 | Ad | Döngü | Başlar / biter | Not |
 |---|---|---|---|
 | `stand_to_eat` | hayır | `stand_idle` → `eat` | 1,9 sn: kafa önce kaba bakar, kalça çömelir, kuyruk öne dolanır |
