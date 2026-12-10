@@ -4,6 +4,15 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
 üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
+## Görsel tasarrufu (kullanıcı kuralı, 2026-12-10) — resimler token tüketiminin en büyük sebebi
+1. Kullanıcıya gösterilecek resim/GIF dosya olarak üretilir (`local/onizleme/`), yolu yöneticiye bildirilir; o resmi
+   ayrıca okuma. Canlı panel açıkken ekran görüntüsü alma.
+2. Kendin bakman şartsa: kareleri en fazla 2–3× büyüt, birden çok kareyi tek yan yana şeritte oku, yalnız düzelttiğin
+   bölgeyi kırp. Aynı resmi iki kez okuma.
+3. Ölçü/karşılaştırma (boyut, piksel farkı, hizalama, IoU) betikle yapılır, sonuç yazı olarak okunur.
+4. Her animasyon onaylanıp commit edilince bu dosya güncellenir ve commit edilir; yönetici oturumu kapatıp yeni Stüdyo
+   açabilir (biriken resimler sıfırlanır).
+
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
 - **Şu anki iş:** G2 (loaf + uyanma zinciri) — BİTTİ, kullanıcı onayı bekliyor. (`turn` `4d634ee` ve `stand_to_walk`
   `c6e2709` ONAYLANDI.)
