@@ -10,3 +10,10 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-08 · Önden 2. grup (sleep_front pozu, döngü, dalma/uyanma geçişleri): kullanıcı onayladı (Stüdyo `2384f82`).
 - 2026-12-08 · knead (yoğurma) + geçişler: kullanıcı onayladı (Stüdyo `6891f26`), hareket inceliği olduğu gibi kaldı. Kullanıcının bir avlanma animasyonu fikri var; çizimlerden sonraki tartışmada ele alınacak (Adım 12 imleçle oyunla ilişkili).
 - 2026-12-08 · Avlanma fikri: kullanıcının tam metni `docs/fikirler/avlanma.md`'ye kaydedildi; çizimler bitince tartışılıp Adım 12 ile birleştirilecek.
+- 2026-12-08 · sit_corner: kullanıcı genel hâlden memnun; yalnızca kolların incelip kalınlaşması düzeltilecek ve gölgelendirme artırılacak. Yöneticinin önerdiği kafa/bacak/yaslanma değişiklikleri istenmedi.
+- 2026-12-09 · sit_corner (köşe/Buda oturuşu) 2. tur onaylandı (Stüdyo `fee3058`). Kullanıcı: bu oturuşu **çok sık yapmasın** → Adım 7'de davranış beyninde sit_corner'a düşük seçim ağırlığı (nadir) verilecek.
+- 2026-12-09 · Yandan 1. grup (stand_idle, walk_sniff, blink'ler, stand_to_sit/sit_to_stand, Stüdyo `db89773`): onaylandı. **turn TUTMADI:** "3B cismi kendi ekseninde döndürmek gibi" → yeniden yapılacak. stand_to_walk geçişi eklenecek.
+- 2026-12-09 · Kalan v1'in hepsi isteniyor: gerinme, esneme, pati yalama, etrafa bakınma, kuyruk sallama, loaf_to_front/front_to_loaf.
+- 2026-12-09 · YENİ: ekran kenarına (sağ/sol) gelince kenara tırnak törpüleme + patileri yukarı uzatıp sırt germe (wall_scratch). Çizim Stüdyo'da; kenar tetiklemesi Adım 7'de Uygulama'ya.
+- 2026-12-09 · turn 2. tur (`94cc36f`) DENENDİ, TUTMADI — önden geçiş karesi yüzünden sağ-sol yalpalama, ön bacaklar tuhaf. Bundan sonra önce anahtar poz şeridi onaylatılır, sonra animasyon; önden kare kullanılmaz (U/C kıvrımlı dönüş).
+- 2026-12-10 · turn anahtar poz şeridi (6 poz, U/C kıvrımlı, Stüdyo `82e9e22`) onaylandı — 3. resimde kopuk kafa, 4. resimde geride kalan kafa, 5. resimde boyun çıkıntısı düzeltildi. Sıradaki: bu pozlardan animasyon.
