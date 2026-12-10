@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { anims, WALK, TURN_KEYS } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
-const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side" };
+const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk" };
 // tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
 const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep", sit_ear_twitch: "sit_idle" };
 
@@ -95,6 +95,24 @@ test("turn_follows_approved_keys_without_front_frame", () => {
   for (const [i, k] of [[6, 1], [10, 2], [21, 4]]) close(f[i].pose, TURN_KEYS[k], `kare ${i} / K${k}`);
   // 2. turdaki önden kare yalpalattı (KARARLAR): dönüşte hiçbir kare izleyiciye dönük değil
   for (const [i, x] of f.entries()) assert.equal(x.pose.face?.view ?? 0, 0, `kare ${i} önden`);
+});
+
+test("stand_to_walk_accelerates_without_sliding", () => {
+  // yavaş hızlanma (dx 0 → 2, hiç geri yok), yerdeki pati ekranda sabit (karede tam dx kadar geri), ≥ 2 pati yerde
+  const f = anims.stand_to_walk().frames;
+  const dx = f.map((x) => x.dx);
+  assert.equal(dx[0], 0);
+  for (let i = 1; i < dx.length; i++) assert.ok(dx[i] >= 0 && dx[i] <= 2 && Number.isInteger(dx[i]));
+  for (let i = 0; i + 1 < f.length; i++) {
+    let grounded = 0;
+    for (const leg of ["fn", "ff", "hn", "hf"]) {
+      const a = f[i].pose.legs[leg], b = f[i + 1].pose.legs[leg];
+      const still = a.onGround !== false && b.onGround !== false && a.paw[1] === b.paw[1];
+      if (a.onGround !== false) grounded++;
+      if (still) assert.ok(Math.abs(b.paw[0] - a.paw[0] + f[i].dx) < 1e-9, `kare ${i} ${leg}: pati kaydı`);
+    }
+    assert.ok(grounded >= 2, `kare ${i}: yerde ${grounded} pati`);
+  }
 });
 
 test("transitions_are_slow", () => {

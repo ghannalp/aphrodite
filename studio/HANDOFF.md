@@ -1,18 +1,22 @@
 # Stüdyo oturumu — devir notu (2026-12-10)
 
 Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kopyalari/Aphrodite/studyo-4b9dd0`).
-`main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
-`local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
+`main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
+üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** `turn` 3. tur animasyonu (onaylı anahtar şerit `82e9e22`'den) — BİTTİ, kullanıcı onayı bekliyor.
-- **Son commit:** `4d634ee` feat(anim): turn 3. tur (34/34 test yeşil). Önizleme: `local/onizleme/anim-turn.gif`,
-  `turn-zincir.gif`, `turn-serit.png`.
-- **Yarım kalan:** yok. Onay gelmezse düzeltme yeri `js/cat/anims_side.js` → `TURN_K` (köprü satırları kare 12–13),
-  `TURN_STEPS_A/B`. Ayrıntı: §4 "3. tur animasyon".
-- **Sıradaki:** onaydan sonra `stand_to_walk` (walk ilk karesi stand'den farklı) → G2 → G3 → G4 → G5 → `wall_scratch`.
+- **Şu anki iş:** `stand_to_walk` — BİTTİ, kullanıcı onayı bekliyor. (`turn` 3. tur ONAYLANDI, `4d634ee`.)
+- **Son commit:** bu dosyayla birlikte, "feat(anim): stand_to_walk" (35/35 test yeşil). Önizleme:
+  `local/onizleme/anim-stand_to_walk.gif`, `stand_to_walk-zincir.gif` (stand_idle → stand_to_walk → walk ×4),
+  `stand_to_walk-serit.png`.
+- **stand_to_walk:** 14 kare (12 fps, ~1,2 sn). Kafa iner; dx `S2W_DX` 0→1→2 (yavaş hızlanma, toplam 12 px; son kare
+  dx 0 = walk'un ilk karesiyle aynı poz); patiler yürüyüş sırasıyla birer adım (hf → ff → hn, fn en son kalkar),
+  yerdeki pati ekranda sabit (testli). Ayarlanacaksa: `S2W_DX`, `S2W_STEPS` (`js/cat/anims_side.js`).
+- **Yarım kalan:** yok. Açık nokta (uygulama tarafı): geçişin son karesi ile walk'un ilk karesi aynı poz → uygulama
+  ikisini art arda gösterirse 1 kare (83 ms) duraklama olur.
+- **Sıradaki:** onaydan sonra G2 (loaf + uyanma zinciri) → G3 → G4 → G5 → `wall_scratch`.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
-  yöneticinin paneli 8766 (durdurma).
+  yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) artık dx ile ilerletir.
 
 ## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAYLANDI `fee3058`, 2026-12-09)
 
@@ -237,6 +241,7 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      anahtarla aynı (test `turn_follows_approved_keys_without_front_frame`; patiler adım ortasında farklı olabilir).
      Önizleme: `local/onizleme/anim-turn.gif`, `turn-zincir.gif` (stand_idle → turn → aynalı stand_idle), `turn-serit.png`.
      Küçük kusur adayları: kare 14'te karın altında küçük beyaz çentik; ayarlanacaksa `TURN_K` köprü satırları.
+     ✅ **turn ONAYLANDI** (kullanıcı "Onaylıyorum", `4d634ee`, 2026-12-10). ✅ `stand_to_walk` yapıldı (onay bekliyor).
      Bilinen küçük kusur: aynalı karelerde (K3–K5) sol kenarda bıyık 1–2 sütun kesiliyor (eskiden beri).
      Kaynak-fotoğraflarda dönüş referansı yok (video yatıp tırmalama; Muybridge kedi plakaları yürüme/koşu) → dönüş
      genel kedi hareketinden kuruldu.

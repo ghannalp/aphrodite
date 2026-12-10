@@ -192,6 +192,48 @@ function standToSitPose(t) {
 const sitToStandPose = (t) => standToSitPose(SIT_T - t);
 
 // ---------------------------------------------------------------------------------------------
+// Ayakta → yürüme (14 kare, 12 fps ≈ 1,17 sn). Kafa öne-aşağı iner; kedi yavaşça hızlanır (kare başına dx 0 → 1 → 2) ve
+// patiler yürüyüş sırasıyla birer adım atar: uzak arka (küçük), uzak ön, yakın arka (son karede basar), yakın ön
+// (son karelerde kalkar; yürümenin ilk karesinde zaten havada). Patiler yalnız kalkıkken yer değiştirir: yerdeki pati
+// ekranda sabit (poz x'i = dünya x'i − o ana kadarki toplam dx). Son kare walk'un ilk karesiyle aynı poz.
+const S2W_N = 14;
+const S2W_DX = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 0];   // kare i gösterilip geçince ileri kayma
+const S2W_W = S2W_DX.reduce((a, d, i) => (a.push(a[i] + d), a), [0]);  // kare i'ye kadar toplam
+// adımlar (kare): [başla, bitir, yay px]
+const S2W_STEPS = { hf: [3, 6, 2.2], ff: [6, 10, 3], hn: [9, 14, 3] };
+function standToWalkPose(t) {
+  const W0 = walkPose(0);
+  const i = Math.round(t * 12);
+  if (i <= 0) return structuredClone(stand);
+  if (i >= S2W_N) return W0;
+  const body = easeInOut(clamp01(i / S2W_N));
+  const p = lerpPose(stand, W0, body, linear);
+  const W = S2W_W[i], Wend = S2W_W[S2W_N];
+  for (const leg of ["hf", "ff", "hn", "fn"]) {
+    const L = p.legs[leg], from = stand.legs[leg].paw, to = W0.legs[leg].paw;
+    const hind = leg[0] === "h";
+    if (leg === "fn") {
+      // son karelerde kalkar: walk'un ilk karesindeki salınımın başı
+      const u = clamp01((i - 12) / 2);
+      const wx = from[0] + (to[0] + Wend - from[0]) * easeInOut(u);
+      L.paw = [wx - W, from[1] + (to[1] - from[1]) * Math.sin((Math.PI / 2) * u)];
+      L.pawAng = W0.legs.fn.pawAng * u;
+      L.onGround = u === 0;
+      continue;
+    }
+    const [a, b, lift] = S2W_STEPS[leg];
+    const u = clamp01((i - a) / (b - a));
+    const [wx, y] = stepPaw([from[0], from[1]], [to[0] + Wend, to[1]], easeInOut(u), lift);
+    L.paw = [wx - W, y];
+    const sw = Math.sin(Math.PI * u);
+    L.pawAng = (hind ? 22 : 36) * sw;
+    L.onGround = u <= 0 || u >= 1;
+    if (hind) L.hock = stand.legs[leg].hock + (W0.legs[leg].hock - stand.legs[leg].hock) * body + 16 * sw;
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Yön değiştirme (turn, 2 sn, 12 fps) — 3. tur. Anahtar poz şeridi kullanıcı onaylı (2026-12-10, `82e9e22`).
 // Önceki iki deneme reddedildi: v1 "kendi ekseninde dönen 3B cisim", v2 (ortada tam önden kare) "sağa-sola yalpalıyor".
 // Bu sürümde tam önden kare YOK: kafa yalnız profilde (face.flip ile omzun üstünden geriye bakar), yönü tek kez değişir
@@ -431,6 +473,7 @@ export const anims = {
   sit_blink: () => procFrames({ name: "sit_blink", loop: false, duration: 0.6, fps: 12, fn: blinkOf(sitIdlePose(0)) }),
   stand_to_sit: () => procFrames({ name: "stand_to_sit", loop: false, duration: SIT_T, fps: 10, fn: standToSitPose }),
   sit_to_stand: () => procFrames({ name: "sit_to_stand", loop: false, duration: SIT_T, fps: 10, fn: sitToStandPose }),
+  stand_to_walk: () => procFrames({ name: "stand_to_walk", loop: false, duration: S2W_N / 12, fps: 12, fn: standToWalkPose, dx: (i) => S2W_DX[i] }),
   turn: () => procFrames({ name: "turn", loop: false, duration: TURN_T, fps: 12, fn: turnPose }),
   // aşağıdaki henüz taslak (2. grupta)
   loaf_idle: breathe("loaf_idle", loaf, 3),
