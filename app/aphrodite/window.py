@@ -62,8 +62,8 @@ class CatWindow(QWidget):
         bbox, region = cached
         self._bbox, self._region = bbox, region
         # GNOME pencereyi ekranın altından taşırmaz; kutunun alt kenarı zeminin altına inmesin
-        oy = min(floor_y - 1 - frame.ay, floor_y - (bbox.y() + bbox.height()))
-        self.setGeometry(x - frame.ax + bbox.x(), oy + bbox.y(), bbox.width(), bbox.height())
+        oy = min(floor_y - 1 - frame.ay, floor_y - (frame.oy + bbox.y() + bbox.height()))
+        self.setGeometry(x - frame.ax + frame.ox + bbox.x(), oy + frame.oy + bbox.y(), bbox.width(), bbox.height())
         self._apply_mask(key)
         self.update()
 

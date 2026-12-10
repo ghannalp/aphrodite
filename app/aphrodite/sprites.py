@@ -20,6 +20,16 @@ class Frame:
     ax: int   # zemin noktası (karenin içinde)
     ay: int
     dx: int   # bu kare geçince kedinin ileri kayacağı piksel
+    # Bellek: `image` yalnızca görünen piksellerin kutusuna kırpılmıştır (ox, oy = kutunun tam karedeki sol-üst köşesi;
+    # fw, fh = tam kare boyu). ax/ay tam kare koordinatlarında kalır.
+    ox: int = 0
+    oy: int = 0
+    fw: int = 0
+    fh: int = 0
+
+    def __post_init__(self) -> None:
+        if not self.fw:
+            self.fw, self.fh = self.image.width(), self.image.height()
 
 
 @dataclass
@@ -34,6 +44,35 @@ class Animation:
     @property
     def duration_ms(self) -> int:
         return sum(f.ms for f in self.frames)
+
+
+def _alpha_bbox(img: QImage) -> QRect:
+    """Alfa > 0 piksellerin sınır kutusu (boşsa boş dikdörtgen)."""
+    a = img.convertToFormat(QImage.Format_Alpha8)
+    w, h, stride = a.width(), a.height(), a.bytesPerLine()
+    raw = bytes(a.constBits())
+    top = bottom = -1
+    left, right = w, -1
+    for y in range(h):
+        row = raw[y * stride:y * stride + w]
+        stripped = row.lstrip(b"\0")
+        if not stripped:
+            continue
+        if top < 0:
+            top = y
+        bottom = y
+        left = min(left, w - len(stripped))
+        right = max(right, len(row.rstrip(b"\0")) - 1)
+    if top < 0:
+        return QRect()
+    return QRect(left, top, right - left + 1, bottom - top + 1)
+
+
+def _cropped(full: QImage, ms: int, ax: int, ay: int, dx: int) -> Frame:
+    box = _alpha_bbox(full)
+    if box.isEmpty():
+        box = QRect(0, 0, 1, 1)
+    return Frame(full.copy(box), ms, ax, ay, dx, box.x(), box.y(), full.width(), full.height())
 
 
 def _load_one(assets_dir: Path, name: str) -> Animation:
@@ -53,7 +92,7 @@ def _load_one(assets_dir: Path, name: str) -> Animation:
         ms, ax, ay, dx = int(m["ms"]), int(m["ax"]), int(m["ay"]), int(m.get("dx", 0))
         if not (20 <= ms <= 2000 and 0 <= ax < fw and 0 <= ay < fh):
             raise ValueError(f"kare {i}: geçersiz değer")
-        frames.append(Frame(sheet.copy(i * fw, 0, fw, fh), ms, ax, ay, dx))
+        frames.append(_cropped(sheet.copy(i * fw, 0, fw, fh), ms, ax, ay, dx))
     track = meta.get("track")
     if track is not None:
         if not (isinstance(track, dict) and all(isinstance(track.get(k), int) for k in ("levels", "step", "back"))
@@ -100,14 +139,25 @@ def load_library(assets_dir: Path) -> Library:
                 ok = [n for n in opts if n in lib]
                 if len(ok) > 1 or (ok and ok[0] != base):
                     lib.variants[base] = ok
+    _trim_heap()
     return lib
+
+
+def _trim_heap() -> None:
+    """Yükleme sırasında geçici büyük görüntülerin bıraktığı boş bellek işletim sistemine geri verilir (yalnız glibc)."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
 
 
 def mirrored(anim: Animation) -> Animation:
     """Yatay ayna (sola bakış). ax → frame_w-1-ax, dx → -dx. Önbellekli."""
     if anim._mirror is None:
         frames = [
-            Frame(f.image.mirrored(True, False), f.ms, f.image.width() - 1 - f.ax, f.ay, -f.dx)
+            Frame(f.image.mirrored(True, False), f.ms, f.fw - 1 - f.ax, f.ay, -f.dx,
+                  f.fw - f.ox - f.image.width(), f.oy, f.fw, f.fh)
             for f in anim.frames
         ]
         m = Animation(anim.name, anim.view, anim.loop, frames, anim.track)

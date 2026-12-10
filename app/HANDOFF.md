@@ -5,7 +5,7 @@ Yeni oturum bunu okuyarak devam eder. Proje genel kuralları: kökteki `CLAUDE.m
 
 ## 1. Hedef ve kullanıcı kararları
 - Afrodit ekranın alt kenarında kendi kendine yaşar; Python 3.10 + PySide6, XWayland (`QT_QPA_PLATFORM=xcb`).
-- **Sakin varsayılan:** zamanın ≥ %85'i uyku/loaf/oturma (önden ve köşe durumları da sakin sayılır), yürüme ≤ %10.
+- **Sakin varsayılan:** zamanın ~%70'i uyku/loaf/oturma (önden ve köşe durumları da sakin sayılır; ~%74–77 ölçüldü, test aralığı 0,62–0,85), yürüme ≤ %25.
   Kullanıcı çalışırken açık durur, dikkat dağıtmamalı.
 - **Çevrimdışı:** `app/aphrodite/` içinde `socket/urllib/http/requests/ssl` yok (`test_no_network_imports`).
 - **Pencere:** ekran boyunda değil, kedi boyunda; odak almaz (`WindowDoesNotAcceptFocus`, `WA_X11DoNotAcceptFocus`,
@@ -92,3 +92,4 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
   tuvalet > su > yemek > uyku > tırnak. Kayıtta `claws` var (eski kayıtta yoksa varsayılan 0,1). Rastgele nadir törpüleme duruyor.
 - **Sürükleme kancası:** `Cat.drag_pose(vx)` boş; `drag_scruff` çizimi gelince eğim seviyesi buradan seçilir.
 - Testler her zaman repo kökünden: `.venv/bin/python -m pytest tests` (87 geçiyor).
+- **Bellek (2026-12-11):** kareler görünen piksel kutusuna kırpılıyor (`Frame.ox/oy/fw/fh`; `ax/ay` tam kare koordinatında kalır; pencere ve ayna buna göre) + yüklemeden sonra `malloc_trim`. Gerçek uygulama `--demo` RSS: ~200 MB → ~120 MB (yalnız birkaç ayna yüklüyken). Tüm animasyonların aynası yüklenirse +~40 MB (en kötü ~160 MB; ayna isteğe bağlı üretilir).

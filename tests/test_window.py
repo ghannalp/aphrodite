@@ -34,3 +34,19 @@ def test_window_has_no_focus_flags():
     assert w.windowFlags() & Qt.WindowDoesNotAcceptFocus
     assert w.windowFlags() & Qt.WindowStaysOnTopHint
     assert w.focusPolicy() == Qt.NoFocus
+
+
+def test_cropped_frame_gives_same_geometry_as_full_frame():
+    from aphrodite.sprites import _cropped, mirrored, Animation
+    full = _frame()
+    w1, w2 = CatWindow(), CatWindow()
+    cr = _cropped(full.image, 80, 56, 108, 0)
+    assert cr.image.width() < 112
+    w1.show_frame(full, x=500, floor_y=1080)
+    w2.show_frame(cr, x=500, floor_y=1080)
+    assert w1.geometry() == w2.geometry()
+    m_full = mirrored(Animation("a", "side", True, [full])).frames[0]
+    m_crop = mirrored(Animation("a", "side", True, [cr])).frames[0]
+    w1.show_frame(m_full, x=500, floor_y=1080)
+    w2.show_frame(m_crop, x=500, floor_y=1080)
+    assert w1.geometry() == w2.geometry()

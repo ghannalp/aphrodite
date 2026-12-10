@@ -21,8 +21,8 @@ def test_load_library_reads_placeholders(assets_dir):
         assert len(anim.frames) == len(meta["frames"])
         assert anim.loop == meta["loop"]
         assert anim.view == meta["view"]
-        assert anim.frames[0].image.width() == meta["frame_w"]
-        assert anim.frames[0].image.height() == meta["frame_h"]
+        assert anim.frames[0].fw == meta["frame_w"]
+        assert anim.frames[0].fh == meta["frame_h"]
 
 
 def test_load_library_skips_broken_sheet(assets_dir, tmp_path):
