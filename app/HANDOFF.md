@@ -70,3 +70,14 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 - **İkinci kopya kilidi:** `aphrodite.lock` (kayıt klasöründe); normal çalışma ikinci kez açılmaz. `--demo` kilit kullanmaz.
 - `pytest` kökten çalıştırılır: `/home/cihan/Desktop/claude/projects/Aphrodite/.venv/bin/pytest -q`.
 - İletişim yönetici oturumu üzerinden; kullanıcıya doğrudan soru sorulmaz.
+
+## 2c. Adım 7 evre 2–3 (2026-12-11): imleç avı, koşu, dinlenme %70, ihtiyaç modeli
+- `app/aphrodite/hunt.py`: `CursorTracker` (yakın ≤300 px + 2 sn hareketsiz + "silahlı"), `is_caught`, `track_index/track_step` (loaf_head_track yön çizelgesi). İmleç verisi eski/değişmezse (QCursor yalnız XWayland üstünde güncel) av tetiklenmez: imlecin başlangıçtan ≥40 px oynayıp yeniden durması gerekir; her av/izlemeden sonra yine yeniden silahlanma gerekir.
+- `Animator.play_track/set_track_target/release`: kafa takibi her 100 ms komşu kareye; taraf değişiminde önce yükseklik 0.
+- `Brain.on_cursor` (Cat her tick'te `QCursor.pos()` verir) → av: ayakta/oturma/yürüme enerji ≥ %40 ise av; yatarken (`loaf`) her zaman kafa takibi, sonra olasılık = enerji (≥ %40) ile kalkıp avlanır. Av: yaklaş → dön → stand_to_stalk → stalk (16 px'lik parçalar, imleç her parçada okunur) → crouch (1–1,6 sn) → crouch_wiggle %70 → pounce → pounce_caught/missed. İmleç 430 px'ten uzağa giderse (stalk/yaklaşma sırasında) vazgeçer; çömelmişken vazgeçmez, ıskalar. Av enerji 0,05–0,06 harcar, keyif +0,08/+0,03. `brain.stats` sayaçları (hunts/caught/missed/runs).
+- Koşu: uyanık ~30–60 dk'da bir (enerji ≥ %0,6): walk_to_run → run 5–15 sn → run_to_walk, %50 hayalî fareye atılma (ıska). Yürüyüşe %12 kısa hızlanma (brisk).
+- Dinlenme ≈ %70: puanlar/süreler ayarlandı (stand 20–90 sn, walk 10–40 sn); 24 sa simülasyonda ~%74–77 (imleç yokken; imleç avları ekler). `test_calm_time_budget` 0,62–0,85 aralığı.
+- `needs.py` yeniden yazıldı: hunger/thirst/toilet (1 = acil), energy (1 = dinç), mood (1 = keyifli); düzeyler hafif ≥0,35 / orta ≥0,60 / acil ≥0,85; üst sınır 0,95 (hasta olmaz); öncelik tuvalet > su > yemek > uyku; enerji < %10 → olduğu yerde uyur. `FEATURES = {bowls: False, litter: False}`: kap/kum çizimleri gelene kadar kedi bu ihtiyaçlar için özel bir şey yapmaz. `catch_up(needs, elapsed)` açılışta kapalıyken geçen süreyi işler (kayıtta `saved_at`, `needs_version`=2; eski kayıtlar sıfırlanır, konum/yön korunur).
+- Ölçüm (gerçek ekran, 25 sn): boşta CPU ≈ %1,1; bellek ≈ 200 MB (önceki 89 MB: 67 animasyon + aynalar) — bellek izlenmeli.
+- Testler: 83 geçti (`tests/test_hunt.py`, `tests/test_needs.py` yeni).
+- Bilinen: yakalama y-toleransı 110 px (imleç zeminden daha yüksekse ıska); `wall_scratch` ~6 px boşluk; imleç verisi yalnız XWayland pencereleri üstündeyken.

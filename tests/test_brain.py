@@ -147,8 +147,9 @@ def test_calm_time_budget(durations, full):
             calm += d
         if src == "walk" or dst == "walk":
             walking += d
-    assert calm / total >= 0.85, calm / total
-    assert walking / total <= 0.10, walking / total
+    # KARARLAR 2026-12-11: dinlenme (uyku, loaf, oturma, bakım, gerinme) ≈ %70; hareketli anlar geri kalan
+    assert 0.62 <= calm / total <= 0.85, calm / total
+    assert walking / total <= 0.25, walking / total
 
 
 def test_walk_target_stays_in_bounds(durations):

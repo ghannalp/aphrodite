@@ -6,6 +6,9 @@ from typing import Callable
 from .sprites import Animation, Frame
 
 
+TRACK_STEP_MS = 100   # kafa takibinde komşu kareye geçiş aralığı
+
+
 class Animator:
     def __init__(self) -> None:
         self._anim: Animation | None = None
@@ -16,6 +19,14 @@ class Animator:
         self._done = False
         self._dx = 0
         self._changed = False
+        self._track: dict | None = None   # kafa takibi modu: yön çizelgesi (kare = taraf×back + yükseklik)
+        self._track_target = 0
+        self._release = False
+        self._track_elapsed = 0
+
+    @property
+    def tracking(self) -> bool:
+        return self._track is not None
 
     @property
     def animation(self) -> Animation | None:
@@ -33,13 +44,48 @@ class Animator:
     def play(self, anim: Animation, on_done: Callable[[], None] | None = None,
              on_loop: Callable[[], None] | None = None) -> None:
         self._anim, self._i, self._elapsed = anim, 0, 0
+        self._track = None
         self._on_done, self._on_loop, self._done = on_done, on_loop, False
         self._changed = True
+
+    def play_track(self, anim: Animation, on_done: Callable[[], None] | None = None) -> None:
+        """Yön çizelgeli animasyon (loaf_head_track): kare 0'dan başlar, hedef kareye komşu adımlarla ilerler."""
+        assert anim.track is not None
+        self.play(anim, on_done=on_done)
+        self._track, self._track_target, self._release, self._track_elapsed = anim.track, 0, False, 0
+
+    def set_track_target(self, index: int) -> None:
+        if self._track is not None and self._anim is not None:
+            self._track_target = max(0, min(len(self._anim.frames) - 1, index))
+
+    def release(self) -> None:
+        """Takibi bırak: kare 0'a (önde/düz) dön, sonra bitti say."""
+        if self._track is not None:
+            self._release, self._track_target = True, 0
+
+    def _tick_track(self, ms: int) -> bool:
+        from .hunt import track_step
+        assert self._track is not None
+        self._track_elapsed += ms
+        step_ms = TRACK_STEP_MS
+        while self._track_elapsed >= step_ms:
+            self._track_elapsed -= step_ms
+            nxt = track_step(self._i, self._track_target, self._track["back"])
+            if nxt != self._i:
+                self._i, self._changed = nxt, True
+        if self._release and self._i == 0:
+            self._done, self._track = True, None
+            cb, self._on_done = self._on_done, None
+            if cb is not None:
+                cb()
+        return self._changed
 
     def ms_to_next(self) -> int:
         """Bir sonraki kare değişimine kalan süre (ms)."""
         if self._anim is None or self._done:
             return 1000
+        if self._track is not None:
+            return max(1, TRACK_STEP_MS - self._track_elapsed)
         return max(1, self.current_frame.ms - self._elapsed)
 
     def consumed_dx(self) -> int:
@@ -54,6 +100,8 @@ class Animator:
         self._changed = False
         if self._done:
             return False
+        if self._track is not None:
+            return self._tick_track(ms)
         self._elapsed += ms
         frames = self._anim.frames
         while self._elapsed >= frames[self._i].ms:

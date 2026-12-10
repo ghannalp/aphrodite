@@ -8,11 +8,12 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-DEFAULT_NEEDS = {"energy": 0.3, "hunger": 0.2, "thirst": 0.2, "play": 0.2, "attention": 0.2}
+DEFAULT_NEEDS = {"energy": 0.7, "hunger": 0.2, "thirst": 0.2, "toilet": 0.1, "mood": 0.6}
+NEEDS_VERSION = 2   # sürüm 1: energy 1 = yorgun, play/attention vardı → eski ihtiyaçlar sıfırlanır
 
 
 def default_state() -> dict:
-    return {"needs": dict(DEFAULT_NEEDS), "x": None, "facing": "right"}
+    return {"needs": dict(DEFAULT_NEEDS), "needs_version": NEEDS_VERSION, "saved_at": None, "x": None, "facing": "right"}
 
 
 def default_path() -> Path:
@@ -28,11 +29,21 @@ def _valid(raw: object) -> dict:
     needs = raw.get("needs", {})
     if not isinstance(needs, dict):
         raise ValueError("needs nesne değil")
+    ver = raw.get("needs_version")
+    legacy = ver is None and ("play" in needs or "attention" in needs)   # sürüm 1: energy 1 = yorgun
+    reset = legacy or (ver is not None and ver != NEEDS_VERSION)
     for k in DEFAULT_NEEDS:
         v = needs.get(k, DEFAULT_NEEDS[k])
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             raise ValueError(f"needs.{k} sayı değil")
         state["needs"][k] = min(1.0, max(0.0, float(v)))
+    if reset:   # eski anlamlı kayıt: ihtiyaçlar varsayılana döner (konum/yön korunur)
+        state["needs"] = dict(DEFAULT_NEEDS)
+        state["saved_at"] = None
+    saved_at = raw.get("saved_at")
+    if isinstance(saved_at, (int, float)) and not isinstance(saved_at, bool):
+        if not reset:
+            state["saved_at"] = float(saved_at)   # duvar saati (time.time): kapalıyken geçen süre için
     x = raw.get("x")
     if x is not None:
         if isinstance(x, bool) or not isinstance(x, (int, float)):

@@ -1,40 +1,98 @@
-"""İhtiyaçlar: 0..1 arası, 1 = ihtiyaç çok. Oranlar burada (ince ayar kullanıcıyla yapılır)."""
+"""İhtiyaçlar (0..1). hunger/thirst/toilet: 1 = çok acil. energy: 1 = dinç. mood: 1 = keyifli.
+Oranlar burada (ince ayar kullanıcıyla yapılır). Kedi asla hasta olmaz: ihtiyaçlar "acil" düzeyinde (NEED_CAP) takılı kalır.
+Uygulama kapalıyken geçen süre açılışta `catch_up` ile işlenir.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
 # saniye başına değişim
-ENERGY_TIRING = 1 / (3 * 3600)     # uyanıkken: 0'dan 1'e ~3 saat (1 = çok yorgun / uykusu var)
-ENERGY_RESTING = 1 / (15 * 60)     # uyurken: 1'den 0'a ~15 dakika
+ENERGY_DRAIN = 1 / (3 * 3600)       # uyanıkken: dolu → boş ~3 saat
+ENERGY_RESTING = 1 / (15 * 60)      # uyurken: boş → dolu ~15 dakika
 HUNGER_RISE = 1 / (6 * 3600)
 THIRST_RISE = 1 / (4 * 3600)
-PLAY_RISE = 1 / (1.5 * 3600)
-PLAY_FALL_WALKING = 1 / (10 * 60)  # yürürken oyun isteği azalır
-ATTENTION_RISE = 1 / (3 * 3600)
-EAT_FALL = 1 / 120                 # Adım 9'da bağlanır
+TOILET_RISE = 1 / (8 * 3600)
+MOOD_FALL = 1 / (10 * 3600)         # ilgisiz kalınca yavaş düşer
+MOOD_FLOOR = 0.25                   # keyif bundan aşağı düşmez
+EAT_FALL = 1 / 120                  # Adım 9'da bağlanır
 DRINK_FALL = 1 / 60
-ATTENTION_FALL_PET = 1 / 30        # Adım 10'da bağlanır
+TOILET_FALL = 1 / 40
+MOOD_RISE_PET = 1 / 60              # sevilirken (Adım 10)
+MOOD_RISE_PLAY = 1 / 300            # koşarken/avlanırken
+
+NEED_CAP = 0.95                     # "acil" düzeyinde takılır (asla daha kötü olmaz)
+MILD, MEDIUM, URGENT = 0.35, 0.60, 0.85
+SLEEP_NOW_ENERGY = 0.10             # bunun altında kedi olduğu yerde uyur
+CATCH_UP_MAX_S = 3 * 24 * 3600      # kapalı kalma süresi en çok bu kadar işlenir (zaten acilde takılır)
+
+# Kaplar/kum kabı çizimleri gelene kadar bu davranışlar kapalı: ihtiyaç modeli işler, ama kedi özel bir şey yapmaz.
+FEATURES = {"bowls": False, "litter": False}
+
 
 
 @dataclass
 class Needs:
-    energy: float = 0.3      # 1 = çok yorgun
+    energy: float = 0.7
     hunger: float = 0.2
     thirst: float = 0.2
-    play: float = 0.2
-    attention: float = 0.2
+    toilet: float = 0.1
+    mood: float = 0.6
 
 
-def _c(v: float) -> float:
-    return 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+def _c(v: float, hi: float = 1.0) -> float:
+    return 0.0 if v < 0.0 else hi if v > hi else v
+
+
+def level(v: float) -> int:
+    """Eksiklik düzeyi: 0 yok · 1 hafif · 2 orta · 3 acil."""
+    return 3 if v >= URGENT else 2 if v >= MEDIUM else 1 if v >= MILD else 0
 
 
 def tick(needs: Needs, dt_s: float, activity: str) -> Needs:
-    """`activity`: o sırada yapılan şey (durum adı: sleep, walk, sit, loaf, stand; ileride eat/drink/pet)."""
-    energy = needs.energy + (-ENERGY_RESTING if activity == "sleep" else ENERGY_TIRING) * dt_s
+    """`activity`: durum adı (sleep, walk, run, ...; ileride eat/drink/litter/pet)."""
+    sleeping = activity.startswith("sleep")
+    energy = needs.energy + (ENERGY_RESTING if sleeping else -ENERGY_DRAIN) * dt_s
     hunger = needs.hunger + HUNGER_RISE * dt_s - (EAT_FALL * dt_s if activity == "eat" else 0)
     thirst = needs.thirst + THIRST_RISE * dt_s - (DRINK_FALL * dt_s if activity == "drink" else 0)
-    play = needs.play + PLAY_RISE * dt_s - (PLAY_FALL_WALKING * dt_s if activity in ("walk", "play") else 0)
-    attention = needs.attention + ATTENTION_RISE * dt_s - (ATTENTION_FALL_PET * dt_s if activity == "pet" else 0)
-    return replace(needs, energy=_c(energy), hunger=_c(hunger), thirst=_c(thirst), play=_c(play),
-                   attention=_c(attention))
+    toilet = needs.toilet + TOILET_RISE * dt_s - (TOILET_FALL * dt_s if activity == "litter" else 0)
+    mood = needs.mood - MOOD_FALL * dt_s
+    if activity == "pet":
+        mood += MOOD_RISE_PET * dt_s
+    elif activity in ("run", "stalk", "crouch", "hunt"):
+        mood += MOOD_RISE_PLAY * dt_s
+    if mood < needs.mood:   # yalnızca düşerken tabana takılır (taban altındaysa yükselmez, düşmez)
+        mood = max(mood, min(needs.mood, MOOD_FLOOR))
+    return Needs(energy=_c(energy), hunger=_c(hunger, NEED_CAP), thirst=_c(thirst, NEED_CAP),
+                 toilet=_c(toilet, NEED_CAP), mood=_c(mood))
+
+
+def catch_up(needs: Needs, elapsed_s: float) -> Needs:
+    """Uygulama kapalıyken geçen süre: açlık/susuzluk/tuvalet artar (acilde takılır), kedi dinlenmiş sayılır, keyif yavaş düşer."""
+    t = max(0.0, min(elapsed_s, CATCH_UP_MAX_S))
+    mood = max(min(needs.mood, MOOD_FLOOR), needs.mood - MOOD_FALL * t)
+    return Needs(energy=_c(needs.energy + t / (30 * 60)), hunger=_c(needs.hunger + HUNGER_RISE * t, NEED_CAP),
+                 thirst=_c(needs.thirst + THIRST_RISE * t, NEED_CAP), toilet=_c(needs.toilet + TOILET_RISE * t, NEED_CAP),
+                 mood=mood)
+
+
+def bump_mood(needs: Needs, delta: float) -> Needs:
+    return replace(needs, mood=_c(needs.mood + delta))
+
+
+def drain_energy(needs: Needs, amount: float) -> Needs:
+    return replace(needs, energy=_c(needs.energy - amount))
+
+
+def most_urgent(needs: Needs, features: dict[str, bool] | None = None) -> str | None:
+    """Öncelik: tuvalet > su > yemek > uyku. Yalnızca "orta" ya da "acil" olan ve özelliği açık olan döner.
+    energy < %10 ise (kaplar kapalı olsa da) "sleep": olduğu yerde uyur."""
+    f = FEATURES if features is None else features
+    if needs.energy < SLEEP_NOW_ENERGY:
+        return "sleep"
+    if f.get("litter") and level(needs.toilet) >= 2:
+        return "toilet"
+    if f.get("bowls") and level(needs.thirst) >= 2:
+        return "water"
+    if f.get("bowls") and level(needs.hunger) >= 2:
+        return "food"
+    return None

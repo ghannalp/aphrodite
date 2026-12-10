@@ -5,14 +5,15 @@ import random
 from dataclasses import dataclass
 
 from . import states
-from .needs import Needs
+from .hunt import (CursorTracker, GIVEUP_PX, HUNT_MIN_ENERGY, POUNCE_REACH, BODY_HEIGHT_PX, dist, is_caught)
+from .needs import Needs, bump_mood, drain_energy, most_urgent
 
 # --- süreler (saniye) ---
 SLEEP_S = (240.0, 1200.0)   # 4–20 dk
 LOAF_S = (60.0, 360.0)      # 1–6 dk
 SIT_S = (30.0, 240.0)       # 30 sn–4 dk
-STAND_S = (8.0, 30.0)
-WALK_S = (3.0, 15.0)
+STAND_S = (20.0, 90.0)
+WALK_S = (10.0, 40.0)
 IDLE_SEGMENT_S = (5.0, 15.0)   # döngü parçaları; arada mikro hareket ve kesintiye bakma fırsatı
 USER_IDLE_SLEEP_AFTER_S = 600.0
 WALK_SPEED_PX_S = 22.0         # planlama için ortalama (walk 24 px/sn, walk_sniff 20); gerçek hız kareden (dx) gelir.
@@ -28,6 +29,23 @@ DWELL_RANGE = {"sleep": SLEEP_S, "loaf": LOAF_S, "sit": SIT_S, "stand": STAND_S,
 EDGE_PX = 4                 # köşe oturuşu yalnızca kenara bu kadar yakınken
 TURN_BEFORE_IDLE = 0.5      # boşta duruma geçmeden önce yön değiştirme olasılığı
 FRONT_SLEEP_CHANCE = 0.3    # uykuya önden (sleep_front) dalma olasılığı
+# --- av ve koşu ---
+HUNT_APPROACH_PX = 70        # çömelmeden önce sinsice yürüyeceği mesafe (POUNCE_REACH'in ötesi)
+STALK_SEG_PX = 16            # sinsi yürüyüşte her parçada gidilen mesafe (sonra imleç yeniden okunur)
+STALK_MAX_SEGMENTS = 80
+CROUCH_S = (1.0, 1.6)
+WIGGLE_CHANCE = 0.7
+HUNT_COST = (0.05, 0.06)     # her av enerji harcar; sabit bekleme yok
+HUNT_MOOD_CAUGHT, HUNT_MOOD_MISSED = 0.08, 0.03
+LOAF_TRACK_S = (3.0, 6.0)
+RUN_EVERY_S = (1800.0, 3600.0)   # uyanıkken saatte 1–2 koşu
+RUN_S = (5.0, 15.0)
+RUN_SPEED_PX_S = 60.0
+RUN_MIN_ENERGY = 0.6
+RUN_COST, RUN_MOOD = 0.04, 0.05
+RUN_PRETEND_CHANCE = 0.5     # koşunun ardından hayalî fareye atılma
+BRISK_CHANCE = 0.12          # yürüyüşe küçük bir hızlanma (kısa koşu) katma
+SCORE_SIT, SCORE_LOAF = 1.0, 0.8   # dinlenme ~%70 hedefi (KARARLAR 2026-12-11)
 IDLE_TARGETS = ("sit", "loaf", "loaf_front", "sleep", "stand")
 
 
@@ -60,6 +78,12 @@ class Brain:
         self._manual = False
         self._sleep_for_idle = False
         self._next_pose_change = 0.0
+        self.floor_y = 1080            # Cat/app doğru değeri verir (imleç uzaklığı için)
+        self.tracker = CursorTracker()
+        self._hunt: dict | None = None
+        self._hunt_request: str | None = None   # "hunt" | "track" (yatarken kafa takibi)
+        self._next_run_at = 0.0
+        self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0}
 
     # --- dış olaylar ---
     def user_idle(self, seconds: float) -> None:
@@ -74,6 +98,35 @@ class Brain:
         """Tepsi menüsünden Uyut/Uyandır."""
         self._manual = on
         self._update_idle()
+
+    def _hunt_ok(self) -> bool:
+        return self._ok("stand_to_stalk", "stalk", "stalk_to_crouch", "crouch", "pounce", "pounce_missed", "turn")
+
+    def on_cursor(self, now_s: float, pos: tuple[int, int] | None) -> None:
+        """Her tick'te imleç konumu (QCursor.pos; yalnız XWayland üstünde güncel). Av/kafa takibini tetikler."""
+        self.tracker.update(now_s, pos)
+        if self._user_idle or self.state in states.SLEEP_STATES or self._hunt_request:
+            return
+        h = self._hunt
+        if h is not None:
+            if h["phase"] in ("go", "stalk") and self._cursor_gone():
+                self.interrupt_pending = True   # imleç uzaklaştı: vazgeç
+            return
+        if not self.tracker.triggered(now_s, self.x, self.floor_y):
+            return
+        energy = self.needs.energy
+        if self.state in ("stand", "sit", "walk"):
+            if energy >= HUNT_MIN_ENERGY and self._hunt_ok():
+                self._hunt_request = "hunt"
+        elif self.state == "loaf" and self._ok("loaf_head_track"):
+            self._hunt_request = "track"
+        if self._hunt_request:
+            self.tracker.consume()
+            self.interrupt_pending = True
+
+    def _cursor_gone(self) -> bool:
+        pos = self.tracker.pos
+        return pos is None or dist(pos, (self.x, self.floor_y - BODY_HEIGHT_PX)) > GIVEUP_PX
 
     def _update_idle(self) -> None:
         idle = self._sys_idle or self._manual
@@ -93,6 +146,11 @@ class Brain:
         while True:
             if self._queue:
                 return self._emit(self._queue.pop(0))
+            if self._hunt is not None:
+                act = self._hunt_step()
+                if act is not None:
+                    return self._emit(act)
+                continue
             if self._pending_dwell is not None:
                 st, dur = self._pending_dwell
                 self._pending_dwell = None
@@ -118,6 +176,16 @@ class Brain:
         self._queue.clear()
         self._pending_dwell = None
         self._dwell_state = None
+        self._hunt = None
+        if self.state == "crouch":          # çömelmişken vazgeçilmez: atıl, ıska
+            self._queue = [Action("pounce", None, facing_left=self.facing_left),
+                           Action("pounce_missed", None, facing_left=self.facing_left)]
+            self._hunt_request = None
+            return
+        req, self._hunt_request = self._hunt_request, None
+        if req and not self._user_idle:
+            self._start_hunt(req)
+            return
         if self._user_idle:
             self._plan_sleep(for_idle=True)
         elif self.state in states.SLEEP_STATES:
@@ -213,14 +281,14 @@ class Brain:
     def _scores(self) -> dict[str, float]:
         n = self.needs
         s = {
-            "sit": 3.0,
-            "loaf": 2.4,
-            "sleep": 0.3 + 6.0 * n.energy ** 2,
-            "stand": 0.15 + 0.3 * n.play + 0.2 * n.attention,
-            "walk": 0.12 + 0.5 * n.play + 0.2 * n.hunger + 0.2 * n.thirst,
+            "sit": SCORE_SIT,
+            "loaf": SCORE_LOAF,
+            "sleep": 0.2 + 3.0 * (1.0 - n.energy) ** 2,
+            "stand": 3.0 + 1.0 * n.energy,
+            "walk": 2.6 + 1.4 * max(0.0, n.energy - 0.2),
         }
         if self._state_ok("loaf_front"):
-            s["loaf_front"] = 1.2
+            s["loaf_front"] = 0.4
         if self._state_ok("sit_corner") and self._ok("walk", "turn"):
             s["corner"] = 1.5 if self._at_edge() else 0.35   # kenardaysa daha olası; değilse kenara yürür
         if self._ok("wall_scratch", "turn"):
@@ -241,13 +309,20 @@ class Brain:
             else:
                 self._plan_wake()
             return
+        if most_urgent(self.needs) == "sleep":   # enerji < %10: olduğu yerde uyur
+            self._plan_sleep(for_idle=False)
+            return
+        # (su/yemek/tuvalet: kaplar çizilene kadar kapalı; most_urgent özellik bayraklarına bakar, kedi özel bir şey yapmaz)
+        if self._maybe_run(now_s):
+            return
         scores = self._scores()
         # puanlar ağırlık: en yüksek puan her zaman kazanmaz, aksi hâlde nadir davranışlar hiç görülmezdi
         target = self.rng.choices(list(scores), weights=list(scores.values()))[0]
         if target == "sleep":
             self._plan_sleep(for_idle=False)
         elif target == "walk":
-            self._plan_walk()
+            if not (self.needs.energy >= 0.5 and self.rng.random() < BRISK_CHANCE and self._plan_run(brisk=True)):
+                self._plan_walk()
         elif target == "corner":
             self._plan_corner()
         elif target == "scratch":
@@ -323,3 +398,148 @@ class Brain:
         queue.append(Action("walk", dur, target, go_left))
         self._queue = queue
         self._pending_dwell = None
+
+    # --- av ---
+    def _start_hunt(self, req: str) -> None:
+        if req == "track":
+            self._queue = [Action("loaf_head_track", self.rng.uniform(*LOAF_TRACK_S), facing_left=self.facing_left)]
+            e = self.needs.energy
+            if e >= HUNT_MIN_ENERGY and self._hunt_ok() and self.rng.random() < e:   # yatarken: olasılık = enerji
+                self._hunt = {"phase": "go", "restarts": 0, "segments": 0}
+            else:
+                self._pending_dwell = ("loaf", self.rng.uniform(30.0, 90.0))
+        else:
+            self._hunt = {"phase": "go", "restarts": 0, "segments": 0}
+
+    def _end_hunt(self) -> None:
+        self._hunt = None
+        self._queue = self._transition_actions(self.state, "stand")
+        self._pending_dwell = ("stand", self.rng.uniform(4.0, 10.0))
+
+    def _hunt_step(self) -> Action | None:
+        h = self._hunt
+        assert h is not None
+        pos = self.tracker.pos
+        lo, hi = self.bounds
+        ph = h["phase"]
+        gone = self._cursor_gone()
+        d = 1 if (pos is not None and pos[0] > self.x) else -1
+        if ph == "go":
+            if gone or pos is None:
+                return self._abort_hunt()
+            q: list[Action] = []
+            st, facing = self.state, self.facing_left
+            stand_off = POUNCE_REACH + HUNT_APPROACH_PX
+            if abs(pos[0] - self.x) > stand_off + 10:
+                x_to = int(max(lo, min(hi, pos[0] - d * stand_off)))
+                if abs(x_to - self.x) > 8:
+                    st, facing = self._walk_to(st, facing, self.x, x_to, q)
+            if facing != (d < 0):
+                turn = self._turn_actions(st)
+                if not turn:
+                    return self._abort_hunt()
+                q += turn
+                st = "stand"
+            q += self._transition_actions(st, "stalk")
+            self._queue = q
+            h["phase"] = "stalk"
+            return None
+        if ph == "stalk":
+            if gone or pos is None or h["segments"] > STALK_MAX_SEGMENTS:
+                return self._abort_hunt()
+            if (d < 0) != self.facing_left:   # imleç arkada kaldı: dönüp yeniden sinsile
+                h["restarts"] += 1
+                if h["restarts"] > 2:
+                    return self._abort_hunt()
+                h["phase"] = "go"
+                self._queue = self._turn_actions(self.state)
+                if not self._queue:
+                    return self._abort_hunt()
+                self._queue += self._transition_actions("stand", "stalk")
+                h["phase"] = "stalk"
+                return None
+            ahead = abs(pos[0] - self.x)
+            seg = min(STALK_SEG_PX, ahead - POUNCE_REACH)
+            x_to = int(max(lo, min(hi, self.x + d * seg)))
+            if ahead <= POUNCE_REACH + 6 or abs(x_to - self.x) < 1:
+                self._queue = self._transition_actions("stalk", "crouch")
+                h["phase"] = "crouch"
+                return None
+            h["segments"] += 1
+            return Action("stalk", 4.0, x_to)
+        if ph == "crouch":
+            h["phase"] = "wiggle"
+            return Action("crouch", self.rng.uniform(*CROUCH_S))
+        if ph == "wiggle":
+            h["phase"] = "pounce"
+            if self._ok("crouch_wiggle") and self.rng.random() < WIGGLE_CHANCE:
+                return Action("crouch_wiggle", None)
+            return None
+        # pounce: imleç hâlâ patinin altında mı
+        d = -1 if self.facing_left else 1
+        caught = (not gone and pos is not None
+                  and is_caught(pos, self.x + d * 36, self.floor_y, self.facing_left) and self._ok("pounce_caught"))
+        self._queue = [Action("pounce", None), Action("pounce_caught" if caught else "pounce_missed", None)]
+        self._hunt = None
+        self._pending_dwell = ("sit", self.rng.uniform(4.0, 12.0))
+        self.stats["hunts"] += 1
+        self.stats["caught" if caught else "missed"] += 1
+        self.needs = bump_mood(drain_energy(self.needs, self.rng.uniform(*HUNT_COST)),
+                               HUNT_MOOD_CAUGHT if caught else HUNT_MOOD_MISSED)
+        return None
+
+    def _abort_hunt(self) -> None:
+        self._end_hunt()
+        return None
+
+    # --- koşu ---
+    def _maybe_run(self, now_s: float) -> bool:
+        if self._next_run_at == 0.0:
+            self._next_run_at = now_s + self.rng.uniform(600.0, RUN_EVERY_S[1])
+            return False
+        if now_s < self._next_run_at:
+            return False
+        self._next_run_at = now_s + self.rng.uniform(*RUN_EVERY_S)
+        if self.needs.energy < RUN_MIN_ENERGY:
+            return False
+        return self._plan_run(brisk=False)
+
+    def _plan_run(self, brisk: bool) -> bool:
+        if not self._ok("walk_to_run", "run", "run_to_walk", "turn"):
+            return False
+        lo, hi = self.bounds
+        dur = self.rng.uniform(2.0, 4.0) if brisk else self.rng.uniform(*RUN_S)
+        pretend = (not brisk and self.rng.random() < RUN_PRETEND_CHANCE
+                   and self._ok("stand_to_stalk", "stalk_to_crouch", "crouch", "pounce", "pounce_missed"))
+        margin = 99 + (60 if pretend else 0) + 10    # geçiş animasyonlarının kat ettiği yol + atılma payı
+        room_l, room_r = self.x - lo - margin, hi - self.x - margin
+        go_left = self.rng.random() < 0.5
+        if (room_l if go_left else room_r) < 3 * RUN_SPEED_PX_S:
+            go_left = room_l > room_r
+        room = room_l if go_left else room_r
+        dur = min(dur, room / RUN_SPEED_PX_S)
+        if dur < 2.0:
+            return False
+        dist_px = int(dur * RUN_SPEED_PX_S)
+        target = int(self.x + (-dist_px if go_left else dist_px))
+        q: list[Action] = []
+        st = self.state
+        if go_left != self.facing_left:
+            q += self._turn_actions(st)
+            st = "stand"
+        q += self._transition_actions(st, "run")
+        q.append(Action("run", dur + 2.0, target))
+        q += self._transition_actions("run", "walk")
+        if pretend:
+            q += self._transition_actions("walk", "crouch")
+            q.append(Action("crouch", self.rng.uniform(0.8, 1.2)))
+            q += [Action("pounce", None), Action("pounce_missed", None)]
+            self._pending_dwell = ("sit", self.rng.uniform(4.0, 12.0))
+        else:
+            self._pending_dwell = None
+        self._queue = q
+        if not brisk:
+            self.stats["runs"] += 1
+        self.needs = bump_mood(drain_energy(self.needs, RUN_COST * (0.4 if brisk else 1.0)),
+                               RUN_MOOD * (0.4 if brisk else 1.0))
+        return True

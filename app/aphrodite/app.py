@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import random
+import time
 import signal
 import sys
 from pathlib import Path
@@ -15,7 +16,7 @@ from . import autostart, persist
 from .brain import Brain
 from .cat import Cat
 from .idle import IdleWatcher
-from .needs import Needs, tick as needs_tick
+from .needs import Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
 from .window import CatWindow
@@ -42,7 +43,10 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     state = persist.load_state(state_path)
     x = state["x"] if state["x"] is not None else (world.left + world.right) // 2
     window = CatWindow()
-    brain = Brain(random.Random(), Needs(**state["needs"]), bounds=(world.left + 56, world.right - 56), x=x,
+    needs = Needs(**state["needs"])
+    if state.get("saved_at") is not None:   # uygulama kapalıyken geçen süre
+        needs = catch_up(needs, time.time() - state["saved_at"])
+    brain = Brain(random.Random(), needs, bounds=(world.left + 56, world.right - 56), x=x,
                   available=set(library))
     brain.facing_left = state["facing"] == "left"
 
@@ -54,8 +58,9 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     def save() -> None:
         n = brain.needs
         persist.save_state(state_path, {
-            "needs": {"energy": n.energy, "hunger": n.hunger, "thirst": n.thirst, "play": n.play,
-                      "attention": n.attention},
+            "needs": {"energy": n.energy, "hunger": n.hunger, "thirst": n.thirst, "toilet": n.toilet,
+                      "mood": n.mood},
+            "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right"})
 
     idle = IdleWatcher()

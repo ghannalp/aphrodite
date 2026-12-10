@@ -10,6 +10,7 @@ from PySide6.QtGui import QCursor
 
 from .animator import Animator
 from .brain import Action
+from .hunt import track_index
 from .states import ANIM_STATES as ANIM_STATE
 from .sprites import Animation, choose_variant, mirrored
 from .window import CatWindow
@@ -85,6 +86,8 @@ class Cat(QObject):
         for _ in range(8):  # eksik animasyon varsa o eylemi atla
             if hasattr(self.policy, "x"):
                 self.policy.x = self.x   # beyin gerçek konumu bilsin
+            if hasattr(self.policy, "floor_y"):
+                self.policy.floor_y = self.world.floor_y
             act = self.policy.next_action(self.now_s())
             if choose_variant(act.anim, self._variants, self._rng) in self.library:
                 return act
@@ -110,7 +113,9 @@ class Cat(QObject):
         anim = self.library[choose_variant(act.anim, self._variants, self._rng)]
         if act.facing_left and anim.view != "front":   # önden görünüm simetrik: aynalanmaz
             anim = mirrored(anim)
-        if anim.loop:
+        if anim.track is not None:   # kafa takibi: yön çizelgesi, imleci izler
+            self.animator.play_track(anim, on_done=self._one_shot_done)
+        elif anim.loop:
             self.animator.play(anim, on_loop=lambda: self._play(act))
         else:
             self.animator.play(anim, on_done=self._one_shot_done)
@@ -123,6 +128,11 @@ class Cat(QObject):
         assert act is not None
         if self._action_done:
             return True
+        if self.animator.tracking:   # süre dolunca ya da kesinti gelince başı düzeltip biter (on_done)
+            if (act.duration_s is not None and self._action_elapsed >= act.duration_s) \
+                    or getattr(self.policy, "interrupt_pending", False):
+                self.animator.release()
+            return self._action_done
         if act.duration_s is not None and self._action_elapsed >= act.duration_s:
             return True
         if act.move_to_x is not None:
@@ -170,6 +180,7 @@ class Cat(QObject):
         self._action_elapsed += dt
         if self.on_tick is not None and self.action is not None:
             self.on_tick(dt, ANIM_STATE.get(self.action.anim, ("", ""))[1])
+        self._feed_cursor(now)
         self.animator.tick(max(1, round(dt * 1000)))
         self.step_lift(dt)
         if not self.dragging and self.lift <= 0:
@@ -180,6 +191,18 @@ class Cat(QObject):
             guard += 1
         self._render()
         self._schedule()
+
+    def _feed_cursor(self, now: float) -> None:
+        """İmleç konumunu beyne verir (QCursor.pos yalnız XWayland üstünde güncel: eski veri av başlatmaz) ve başı çevirir."""
+        if not hasattr(self.policy, "on_cursor"):
+            return
+        p = QCursor.pos()
+        pos = (p.x(), p.y())
+        self.policy.on_cursor(now, pos)
+        trk = self.animator._track
+        if trk is not None:
+            self.animator.set_track_target(track_index(self.x, self.world.floor_y, pos, self.facing_left,
+                                                       trk["levels"], trk["step"], trk["back"]))
 
     def _render(self) -> None:
         self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y - round(self.lift))
