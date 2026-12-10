@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from . import states
 from .hunt import (CursorTracker, GIVEUP_PX, HUNT_MIN_ENERGY, POUNCE_REACH, BODY_HEIGHT_PX, dist, is_caught)
-from .needs import Needs, bump_mood, drain_energy, most_urgent, reset_claws
+from .needs import FEATURES, Needs, bump_mood, drain_energy, level, most_urgent, reset_claws
 
 # --- süreler (saniye) ---
 SLEEP_S = (240.0, 1200.0)   # 4–20 dk
@@ -47,6 +47,11 @@ RUN_PRETEND_CHANCE = 0.5     # koşunun ardından hayalî fareye atılma
 BRISK_CHANCE = 0.12          # yürüyüşe küçük bir hızlanma (kısa koşu) katma
 SCORE_SIT, SCORE_LOAF = 1.0, 0.8   # dinlenme ~%70 hedefi (KARARLAR 2026-12-11)
 IDLE_TARGETS = ("sit", "loaf", "loaf_front", "sleep", "stand")
+SATED = 0.10                 # yerken/içerken bu seviyeye inince doyar
+MEAL_CHUNK_S = 6.0           # yeme/içme döngüsü bu uzunlukta parçalarla oynar (kap yavaş yavaş boşalır)
+WAIT_ROUNDS = 3              # boş kabın başında bekleme turu; sonra vazgeçer
+GIVEUP_S = (900.0, 1500.0)   # vazgeçince bu kadar süre kaba gitmez (kullanıcı doldurursa hemen gider)
+MEAL_ANIMS = {"food": ("stand_to_eat", "eat", "eat_to_stand", "eat"), "water": ("stand_to_drink", "drink", "drink_to_stand", "drink")}
 
 
 @dataclass
@@ -84,7 +89,10 @@ class Brain:
         self._hunt: dict | None = None
         self._hunt_request: str | None = None   # "hunt" | "track" (yatarken kafa takibi)
         self._next_run_at = 0.0
-        self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0}
+        self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0, "meals": 0}
+        self.bowls = None                  # props.Bowls (yoksa kaplar kapalı)
+        self._meal: dict | None = None     # {"kind", "phase": "eat"|"wait", "n"}
+        self._giveup_until: dict[str, float] = {}
 
     @property
     def passive(self) -> bool:
@@ -157,6 +165,11 @@ class Brain:
                 if act is not None:
                     return self._emit(act)
                 continue
+            if self._meal is not None:
+                act = self._meal_step(now_s)
+                if act is not None:
+                    return self._emit(act)
+                continue
             if self._pending_dwell is not None:
                 st, dur = self._pending_dwell
                 self._pending_dwell = None
@@ -185,6 +198,7 @@ class Brain:
         self._pending_dwell = None
         self._dwell_state = None
         self._hunt = None
+        self._meal = None
         if self.state == "crouch":          # çömelmişken vazgeçilmez: atıl, ıska
             self._queue = [Action("pounce", None, facing_left=self.facing_left),
                            Action("pounce_missed", None, facing_left=self.facing_left)]
@@ -320,8 +334,10 @@ class Brain:
         if most_urgent(self.needs) == "sleep":   # enerji < %10: olduğu yerde uyur
             self._plan_sleep(for_idle=False)
             return
-        # (su/yemek/tuvalet: kaplar çizilene kadar kapalı; most_urgent özellik bayraklarına bakar, kedi özel bir şey yapmaz)
-        if most_urgent(self.needs) == "claws" and self._ok("wall_scratch", "turn") and self.state != "sit_corner":
+        for kind in ("water", "food"):   # öncelik: su > yemek (tuvalet kum kabıyla gelecek)
+            if self._meal_wanted(kind) and self._plan_meal(kind, now_s):
+                return
+        if FEATURES.get("claws") and level(self.needs.claws) >= 2 and self._ok("wall_scratch", "turn") and self.state != "sit_corner":
             self._plan_scratch()   # tırnak uzadı: en yakın kenara yürür, törpüler (wall_scratch sıfırlar)
             return
         if self._maybe_run(now_s):
@@ -340,6 +356,74 @@ class Brain:
             self._plan_scratch()
         else:
             self._plan_to(target, (target, self.rng.uniform(*DWELL_RANGE[target])))
+
+    # --- mama / su ---
+    def on_refill(self, kind: str) -> None:
+        """Kullanıcı kabı doldurdu: vazgeçme sayacı sıfırlanır; kedi aç/susuzsa hemen gitsin (kesinti)."""
+        self._giveup_until.pop(kind, None)
+        if self._meal_wanted(kind) and self._meal is None:
+            self.interrupt_pending = True
+
+    def _meal_wanted(self, kind: str) -> bool:
+        need = self.needs.hunger if kind == "food" else self.needs.thirst
+        return bool(self.bowls and FEATURES.get("bowls") and level(need) >= 2)
+
+    def _plan_meal(self, kind: str, now_s: float) -> bool:
+        """Kaba yürür, kaba dönük durur; kap doluysa yer/içer, boşsa oturup bekler. Çizim eksikse/vazgeçildiyse False."""
+        a_in, a_loop, a_out, _ = MEAL_ANIMS[kind]
+        if now_s < self._giveup_until.get(kind, 0.0) or not self._ok(a_in, a_loop, a_out, "sit_wait_bowl", "stand_to_sit"):
+            return False
+        sx, face_left = self.bowls.stand_spot(kind)
+        lo, hi = self.bounds
+        if not lo <= sx <= hi:
+            return False
+        q: list[Action] = []
+        st, facing = self.state, self.facing_left
+        if abs(self.x - sx) > 3:
+            st, facing = self._walk_to(st, facing, self.x, sx, q)
+        if facing != face_left and self._ok("turn"):
+            q += self._turn_actions(st)
+            st = "stand"
+        empty = self.bowls.empty(kind)
+        q += self._transition_actions(st, "sit" if empty else "stand")
+        self._queue = q
+        self._meal = {"kind": kind, "phase": "wait" if empty else "eat", "n": 0, "face_left": face_left, "x": sx}
+        return True
+
+    def _meal_step(self, now_s: float) -> Action | None:
+        m, b = self._meal, self.bowls
+        kind = m["kind"]
+        a_in, a_loop, a_out, activity = MEAL_ANIMS[kind]
+        face = m["face_left"]
+        need = self.needs.hunger if kind == "food" else self.needs.thirst
+        if self.state == "eat" and activity != "eat" or self.state == "drink" and activity != "drink":
+            self._meal = None
+            return None
+        if m["phase"] == "wait":
+            if not b.empty(kind):           # kullanıcı doldurdu: kalk, ye
+                self._queue = self._transition_actions(self.state, "stand")
+                m["phase"] = "eat"
+                return None
+            if m["n"] >= 2 * WAIT_ROUNDS:   # bekleme bitti: vazgeç (bir süre kaba gitmez)
+                self._giveup_until[kind] = now_s + self.rng.uniform(*GIVEUP_S)
+                self._meal = None
+                return None
+            m["n"] += 1
+            return Action("sit_wait_bowl", None, facing_left=face) if m["n"] % 2 else Action("sit_idle", 4.0, facing_left=face)
+        # phase == "eat"
+        if self.state == activity:            # yeme/içme döngüsünde
+            if need <= SATED or b.empty(kind):
+                self._meal = None
+                if need <= SATED:
+                    self.stats["meals"] += 1
+                return Action(a_out, None, facing_left=face)
+            want = min(MEAL_CHUNK_S, (need - SATED) * (120 if kind == "food" else 60))
+            used = b.consume(kind, max(1.0, want))
+            return Action(a_loop, max(1.0, used), facing_left=face)
+        if b.empty(kind) or need <= SATED:    # kap yolda boşaldı / zaten tok
+            self._meal = None
+            return None
+        return Action(a_in, None, facing_left=face)
 
     def _walk_to(self, st: str, facing: bool, x_from: int, x_to: int, q: list[Action]) -> tuple[str, bool]:
         """`q`'ya x_to'ya yürüyüşü ekler (gerekirse önce dönerek); (son durum, son yön) döner."""

@@ -1,0 +1,28 @@
+{
+ "name": "prop_litter_box",
+ "kind": "prop",
+ "frame_w": 88,
+ "frame_h": 26,
+ "ax": 44,
+ "ay": 25,
+ "states": {
+  "clean": {
+   "back": [
+    0
+   ],
+   "front": [
+    1
+   ]
+  },
+  "used": {
+   "back": [
+    2
+   ],
+   "front": [
+    3
+   ]
+  }
+ },
+ "floor_y": 10,
+ "rim_y": 12
+}

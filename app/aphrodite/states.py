@@ -9,14 +9,17 @@ FRONT_STATES = ("sit_corner", "loaf_front", "sleep_front", "kneading")   # önde
 # Av durumları: stalk (sinsi yürüyüş), crouch (çömelme), pounced (atılma bitti, konma bekliyor; döngüsü yok).
 # `pounced` yalnızca av planında geçilir; BFS yolu ona uğramaz (çıkışı tek yönlü).
 HUNT_STATES = ("stalk", "crouch")
-STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run") + SLEEP_STATES + HUNT_STATES
+STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run", "eat", "drink") + SLEEP_STATES + HUNT_STATES
 
 # GRAPH[kaynak][hedef] = geçiş animasyonunun adı. Boş ad "" = animasyon gerekmez
 # (yürümeden ayakta durmaya geçiş: çizilmedi, yürüyüşün ilk karesi ayakta pozdan ayırt edilemez).
 GRAPH: dict[str, dict[str, str]] = {
     "walk": {"stand": "", "run": "walk_to_run"},
     "run": {"walk": "run_to_walk"},
-    "stand": {"walk": "stand_to_walk", "sit": "stand_to_sit", "stalk": "stand_to_stalk"},
+    "stand": {"walk": "stand_to_walk", "sit": "stand_to_sit", "stalk": "stand_to_stalk", "eat": "stand_to_eat",
+              "drink": "stand_to_drink"},
+    "eat": {"stand": "eat_to_stand"},
+    "drink": {"stand": "drink_to_stand"},
     "stalk": {"stand": "stalk_to_stand", "crouch": "stalk_to_crouch"},
     "crouch": {"pounced": "pounce"},
     "pounced": {"sit": "pounce_missed"},   # yakalama için av planı `pounce_caught`'ı ayrıca seçer
@@ -35,7 +38,7 @@ GRAPH: dict[str, dict[str, str]] = {
 IDLE_ANIM = {"walk": "walk", "stand": "stand_idle", "sit": "sit_idle", "loaf": "loaf_idle", "sleep": "sleep",
              "sleep_curl": "sleep_curl", "sleep_side": "sleep_side",
              "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front",
-             "kneading": "knead_loop", "stalk": "stalk", "crouch": "crouch", "run": "run"}
+             "kneading": "knead_loop", "stalk": "stalk", "crouch": "crouch", "run": "run", "eat": "eat", "drink": "drink"}
 
 # Mikro hareketler: durum → (kısa animasyon, ağırlık). Uyku ve yürüme döngüsünde nefes/adım zaten sürer.
 MICRO: dict[str, list[tuple[str, float]]] = {
@@ -56,6 +59,8 @@ MICRO: dict[str, list[tuple[str, float]]] = {
     "stalk": [],
     "crouch": [("crouch_wiggle", 1.0)],
     "run": [],
+    "eat": [],
+    "drink": [],
 }
 # Yalnız duvar kenarında, kenara dönükken oynar (brain `_plan_scratch`); MICRO'da değil.
 SPECIAL_MICROS = ("wall_scratch", "loaf_head_track")
@@ -93,8 +98,9 @@ ANIM_STATES: dict[str, tuple[str, str]] = {
     "knead": ("loaf_front", "loaf_front"), "knead_loop": ("kneading", "kneading"),
     "run_hop": ("run", "run"), "walk_sniff": ("walk", "walk"),
     "front_blink": ("loaf_front", "loaf_front"), "front_slow_blink": ("loaf_front", "loaf_front"),
+    "sit_wait_bowl": ("sit", "sit"),
 }
-for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run"):
+for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run", "eat", "drink"):
     ANIM_STATES[_st] = (_st, _st)
 for _src, _edges in GRAPH.items():
     for _dst, _name in _edges.items():

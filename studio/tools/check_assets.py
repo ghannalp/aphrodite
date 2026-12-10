@@ -32,10 +32,13 @@ EDGES = [
     ("pounce", "crouch", "@pounce_caught"), ("pounce", "crouch", "@pounce_missed"),
     ("pounce_caught", None, SIT), ("pounce_missed", None, SIT),
     ("walk_to_run", "walk", "run"), ("run_to_walk", "run", "walk"),
+    # Adım 9 B — kapta yeme/içme (eki-4)
+    ("stand_to_eat", STAND, "eat"), ("eat_to_stand", "eat", STAND),
+    ("stand_to_drink", STAND, "drink"), ("drink_to_stand", "drink", STAND),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],
-    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish"],
+    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish", "sit_wait_bowl"],
     LOAF: ["loaf_blink", "loaf_lick", "loaf_stretch", "loaf_look_around", "loaf_tail_swish"],
     SLEEP: ["sleep_twitch", "sleep_sigh"],
     "loaf_front": ["front_blink", "front_slow_blink", "knead"],
@@ -79,7 +82,25 @@ def main() -> int:
         frames = [im[:, i * fw:(i + 1) * fw] for i in range(len(fr))]
         if any(not (fm[..., 3] > 0).any() for fm in frames): errs.append(f"{n}: boş kare")
         anims[n] = dict(meta=meta, frames=frames)
-    extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - {"manifest"})
+    props = man.get("props") or {}
+    pnames = props.get("names", []) if isinstance(props, dict) else []
+    pals = [p["id"] for p in props.get("palettes", [])] if isinstance(props, dict) else []
+    if pnames and props.get("default") not in pals: errs.append("props: default paletlerde yok")
+    for n in pnames:
+        pj = ASSETS / f"{n}.json"
+        if not pj.exists():
+            errs.append(f"{n}: JSON eksik"); continue
+        meta = json.loads(pj.read_text())
+        idx = [i for st in meta["states"].values() for lay in st.values() for i in lay]
+        for pk in pals:
+            pp = ASSETS / f"{n}_{pk}.png"
+            if not pp.exists():
+                errs.append(f"{n}_{pk}: PNG eksik"); continue
+            im = np.asarray(Image.open(pp).convert("RGBA"))
+            total += pp.stat().st_size
+            if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}_{pk}: boyut")
+            if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}_{pk}: yarı saydam piksel")
+    extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - set(pnames) - {"manifest"})
     if extra: warns.append(f"manifestte olmayan dosyalar: {extra}")
 
     def frame(spec, first):

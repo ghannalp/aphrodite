@@ -67,7 +67,14 @@
   "sit_to_corner",
   "corner_to_sit",
   "loaf_to_front",
-  "front_to_loaf"
+  "front_to_loaf",
+  "stand_to_eat",
+  "eat",
+  "eat_to_stand",
+  "stand_to_drink",
+  "drink",
+  "drink_to_stand",
+  "sit_wait_bowl"
  ],
  "variants": {
   "walk": [
@@ -77,6 +84,44 @@
   "run": [
    "run",
    "run_hop"
+  ]
+ },
+ "props": {
+  "names": [
+   "prop_food_bowl",
+   "prop_water_bowl",
+   "prop_litter_box"
+  ],
+  "default": "mercan",
+  "palettes": [
+   {
+    "id": "mercan",
+    "name": "Mercan"
+   },
+   {
+    "id": "hardal",
+    "name": "Hardal ve kobalt"
+   },
+   {
+    "id": "pastel",
+    "name": "Pastel"
+   },
+   {
+    "id": "klasik",
+    "name": "Klasik beyaz-gri"
+   },
+   {
+    "id": "koyu",
+    "name": "Koyu"
+   },
+   {
+    "id": "lila",
+    "name": "Pembe-lila"
+   },
+   {
+    "id": "ahsap",
+    "name": "Doğal ahşap"
+   }
   ]
  }
 }

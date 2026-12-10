@@ -16,6 +16,9 @@ from . import autostart, persist
 from .brain import Brain
 from .cat import Cat
 from .idle import IdleWatcher
+from .journal import Journal
+from .props import Bowls, palettes
+from .propwin import BowlViews
 from .needs import Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
@@ -49,11 +52,24 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     brain = Brain(random.Random(), needs, bounds=(world.left + 56, world.right - 56), x=x,
                   available=set(library))
     brain.facing_left = state["facing"] == "left"
+    pals, default_pal = palettes(ASSETS)
+    bowls = Bowls.from_dict(state.get("bowls"), world.right - 170, default_pal, [p["id"] for p in pals])
+    bowls.clamp(world.left + 56, world.right - 56)   # iki kasenin de durak noktası kedinin sınırları içinde kalsın
+    brain.bowls = bowls
+    views = BowlViews(ASSETS, bowls, world.floor_y)
+    journal = Journal(state.get("first_run"), state.get("daily"))
 
     def on_tick(dt: float, st: str) -> None:
         brain.needs = needs_tick(brain.needs, dt, st)
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
+
+    def on_action(act, _x) -> None:
+        journal.on_anim(act.anim)
+        if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):
+            views.refresh()   # kap doluluğu değişti (az sayıda eylemde; her karede değil)
+
+    cat.on_action = on_action
 
     def save() -> None:
         n = brain.needs
@@ -61,13 +77,23 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
             "needs": {"energy": n.energy, "hunger": n.hunger, "thirst": n.thirst, "toilet": n.toilet,
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
-            "x": cat.x, "facing": "left" if cat.facing_left else "right"})
+            "x": cat.x, "facing": "left" if cat.facing_left else "right",
+            "bowls": bowls.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
 
     tray = Tray(autostart.is_enabled())
-    tray.toggle_visible.connect(lambda show: cat.resume() if show else cat.pause())
+    def toggle_visible(show: bool) -> None:
+        if show:
+            views.show()
+            cat.resume()
+            views.show_front()
+        else:
+            cat.pause()
+            views.hide()
+
+    tray.toggle_visible.connect(toggle_visible)
     tray.toggle_sleep.connect(brain.set_manual_sleep)
 
     def set_autostart(on: bool) -> None:
@@ -93,7 +119,9 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     if seconds:
         QTimer.singleShot(seconds * 1000, quit_app)
 
+    views.show()          # sıra: arka katman → kedi → ön katman (kedinin burnu kaseye girer)
     cat.start()
+    views.show_front()
     idle.start()
     code = app.exec()
     lock.unlock()

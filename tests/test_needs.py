@@ -63,8 +63,9 @@ def test_most_urgent_priority_and_feature_flags():
     assert most_urgent(Needs(hunger=0.7, energy=0.5), on) == "food"
     assert most_urgent(Needs(hunger=0.5, energy=0.5), on) is None        # yalnız hafif: harekete geçmez
     assert most_urgent(Needs(toilet=0.9, energy=0.05), on) == "sleep"    # enerji < %10: uyku hepsinden önce
-    # çizimler yokken (bayraklar kapalı) yalnız uyku etkiler
-    assert most_urgent(both) is None
+    # kum kabı çizimi yokken (litter kapalı) tuvalet etkilemez; kaplar açık
+    assert most_urgent(both) == "water"
+    assert most_urgent(both, {}) is None
     assert most_urgent(Needs(energy=0.05)) == "sleep"
 
 
@@ -74,8 +75,8 @@ def test_claws_rise_and_priority():
     for _ in range(6 * 3600 // 60):
         n = tick(n, 60, "stand")
         n.energy = 0.9
-    assert level(n.claws) >= 2 and most_urgent(n) == "claws"
-    assert most_urgent(reset_claws(n)) is None
+    assert level(n.claws) >= 2 and most_urgent(n, {"claws": True}) == "claws"
+    assert most_urgent(reset_claws(n), {"claws": True}) is None
     assert most_urgent(Needs(energy=0.05, claws=0.9)) == "sleep"           # uyku tırnaktan önce
     assert most_urgent(Needs(toilet=0.9, claws=0.9), {"litter": True, "claws": True}) == "toilet"
     capped = tick(Needs(claws=0.94), 10**6, "stand")

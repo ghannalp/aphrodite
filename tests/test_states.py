@@ -52,7 +52,7 @@ def test_every_exported_animation_is_known_to_states(assets_dir):
     used = set(states.IDLE_ANIM.values()) | {n for e in states.GRAPH.values() for n in e.values() if n}
     used |= {n for ms in states.MICRO.values() for n, _ in ms}
     used |= set(states.SPECIAL_MICROS) | set(states.HUNT_ACTIONS) | set(states.RUN_ACTIONS)
-    used |= {"turn", "walk_sniff", "run_hop"}
+    used |= {"turn", "walk_sniff", "run_hop", "sit_wait_bowl"}   # sit_wait_bowl: beyin boş kabın başında seçer
     drawn_missing = {"sit_idle_b", "loaf_idle_b", "stand_watch", "sit_watch", "loaf_watch"}
     for n in names:
         assert n in used, f"{n} hiçbir yerde kullanılmıyor"

@@ -27,7 +27,7 @@ SLEEP_NOW_ENERGY = 0.10             # bunun altında kedi olduğu yerde uyur
 CATCH_UP_MAX_S = 3 * 24 * 3600      # kapalı kalma süresi en çok bu kadar işlenir (zaten acilde takılır)
 
 # Kaplar/kum kabı çizimleri gelene kadar bu davranışlar kapalı: ihtiyaç modeli işler, ama kedi özel bir şey yapmaz.
-FEATURES = {"bowls": False, "litter": False, "claws": True}
+FEATURES = {"bowls": True, "litter": False, "claws": True}
 
 
 
