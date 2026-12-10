@@ -36,3 +36,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · Koşma / hayali fare sıklığı: uyanıkken saatte 1–2 kez, her biri 5–15 sn. ONAYLANDI.
 - 2026-12-10 · Ayakta/otururken av ve enerji: enerji %40'ın altındaysa avlanmaz, yalnız izler. ONAYLANDI.
 - 2026-12-10 · G5 2. tur (kalk → dön → önden yat): ONAYLANDI (`55ef0ee`). Sıradaki wall_scratch, sonra G6.
+- 2026-12-10 · crouch_wiggle (popo sallama): TUTMADI — yalnız yukarı-aşağı titriyor. Yeni: baş gömük ve sabit, kalça yüksek, arka patiler sırayla basar, omurgada S dalgası, kuyruk ucu ters fazda kıvrılır, sonra donma. Stüdyo yeniden yapıyor.
