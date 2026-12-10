@@ -188,3 +188,54 @@ Yalnız yön çizelgesi animasyonlarında (`loaf_head_track`). Kareler zamana g�
 ## Henüz çizilmeyen adlar (manifestte YOK)
 `sit_idle_b`, `loaf_idle_b`, `stand_watch`, `sit_watch`, `loaf_watch`. Uygulama bunları bulamazsa atlar
 (`load_library` eksikleri düşürür); `MICRO` tablosundaki ağırlıkları yok sayılır.
+
+---
+
+# Sürüm 2 eki-4 — eşyalar (props): mama kabı, su kabı, kum kabı (Adım 9, 2026-12-11; ÖNERİ, onay bekliyor)
+
+Kullanıcı kararı (2026-12-11): mamayı/suyu kullanıcı doldurur, kumu kullanıcı değiştirir; kedi boş kabın / dolu kum
+kabının başında bekler. Eşyalar kediden ayrı çizilir; uygulama onları zemine koyar, kedi onların arasına çizilir.
+
+## Dosyalar
+Her eşya `app/assets/prop_<ad>.png` (kareler soldan sağa tek sıra, alfa 0/255, kedi paletiyle aynı dış çizgi) +
+`prop_<ad>.json`. Manifeste isteğe bağlı yeni anahtar (eski okuyucular yok sayar, `version` 2 kalır):
+```json
+{"version": 2, "animations": ["..."], "variants": {}, "props": ["prop_food_bowl", "prop_water_bowl", "prop_litter_box"]}
+```
+
+## JSON
+```json
+{"name": "prop_food_bowl", "kind": "prop", "frame_w": 32, "frame_h": 16, "ax": 16, "ay": 15,
+ "states": {"empty": {"back": [0], "front": [1]}, "half": {"back": [2], "front": [3]}, "full": {"back": [4], "front": [5]}},
+ "mouth": [16, 5]}
+```
+| Alan | Anlamı |
+|---|---|
+| `kind` | her zaman `"prop"` |
+| `ax, ay` | eşyanın zemin noktası (alt kenarın ortası; `ay` = en alt dolu satır). Uygulama bunu ekranın zemin çizgisine oturtur — kedinin `ay`'si ile aynı çizgi |
+| `states` | durum → katmanlar. Her katman kare indeksleri listesi; birden çok kare varsa `ms` aralıkla döngü (su parıltısı) |
+| `back` | kedinin **arkasına** çizilir (kabın içi, mama/su yüzeyi, kum yüzeyi, arka kenar) |
+| `front` | kedinin **önüne** çizilir (kabın ön duvarı): kedinin ağzı/patileri kabın içine girmiş görünür |
+| `ms` | isteğe bağlı; çok kareli katman döngüsünün kare süresi |
+| `mouth` | kaplarda: ağız elipsinin merkezi (kare koordinatı) — yeme/içme animasyonunda burun buraya iner |
+| `floor_y`, `rim_y` | kum kabında: kum yüzeyinin ve ön duvarın üst satırı (kare koordinatı) |
+
+Çizim sırası: `back` → kedi → `front`. Yandan çizilen eşyalar simetriktir; kedi sola bakarken aynalamak gerekmez
+(aynalanırsa `ax → frame_w - 1 - ax`).
+
+## Eşyalar
+| Ad | Kare | Durumlar | Not |
+|---|---|---|---|
+| `prop_food_bowl` | 32×16 | `empty`, `half`, `full` | ağız 26 px (≈13 cm), yükseklik 11 px; dolu: mama tümseği ağzın 3 px üstüne taşar |
+| `prop_water_bowl` | 32×16 | `empty`, `half`, `full` | aynı biçim, başka renk; `half`/`full` 2 kare parıltı (`ms` 700) |
+| `prop_litter_box` | 88×26 | `clean`, `used` | dış 78 px uzun, ön duvar 14 px (kedi adım atarak girer); `used`: topaklar + kaba saçılmış birkaç tane |
+
+Kediye göre yer (yeme/içme/tuvalet animasyonları çizilince bu tabloya kesin ofset yazılır): kedi kabın **sağa
+bakarken solunda** durur; kabın `ax`'ı kedinin zemin noktasından `+N` px sağda (N, B grubunda belirlenir).
+Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'sine göre yükseltilmiş çizilir.
+
+## Ayrılan adlar (B–D grupları, çizilince kesinleşir)
+- Kaplar: `stand_to_eat`, `eat` (döngü), `eat_to_stand`, `stand_to_drink`, `drink` (döngü), `drink_to_stand`,
+  `sit_wait_bowl` (boş kap başında oturup kaba, sonra izleyiciye bakıp "miyav").
+- Kum: `litter_in` (kaba girip çömelme), `litter_squat` (döngü), `litter_cover` (patilerle örtme), `litter_out` (çıkış).
+- Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).
