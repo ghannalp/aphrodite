@@ -48,3 +48,6 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Tuvalet animasyonu basit: kum kabına çıkar, oturur, sonra patileriyle kumu örter, iner.
 - 2026-12-11 · Çizilmeyen 5 anim (sit_idle_b, loaf_idle_b, stand/sit/loaf_watch) ATLANDI (yönetici önerisi, kullanıcı itiraz etmedi; gerekirse sonra).
 - 2026-12-11 · Paralel çalışma: Stüdyo → Adım 9 çizimleri (kaplar, yeme, içme, tuvalet, boş kap başında bekleme, balonlar); Uygulama → Adım 7 (gerçek kareler + davranış kuralları + 5 ihtiyaçlı model). Panel ve kapların uygulamaya bağlanması sonra.
+- 2026-12-11 · Kap renkleri: iki seçenek yerine KİŞİSELLEŞTİRME — birkaç hazır renk takımı (a, b + yenileri), kullanıcı panelden/tepsiden seçer. Şimdilik yalnız renk; ileride başka şeyler eklenebilir.
+- 2026-12-11 · Sürükleme: düz durmasın — ensesinden tutulmuş kedi gibi sarksın (bacaklar, kollar, kuyruk yerçekimiyle aşağı), sürükleme yönünün tersine hafif salınsın (sağa çekince sola kayar, sola çekince sağa). Stüdyo çizer (salınım seviyeli tablo), Uygulama hızla sürer.
+- 2026-12-11 · Yeni ihtiyaç: TIRNAK (6. gösterge). Tırnaklar zamanla uzar; belli aralıklarla ekranın kenarına gidip wall_scratch yapar, ihtiyaç sıfırlanır. Panelde gösterilir.
