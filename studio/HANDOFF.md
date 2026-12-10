@@ -19,9 +19,19 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G6b (koşu, `6936f66`) ve G6c (loaf kafa izleme) YAPILDI — yönetici raporu bekliyor. G6 bitti.
-  G6a doğrulandı (`505414e`). `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor (geri bildirim gelmedikçe dokunma).
-  Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **Şu anki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
+  ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
+  (`app/assets/tray_icon.png` 64 px, `tray_icon_22.png`) güncel kafadan yeniden üretildi (`snapIcon` + `tools/tray_icon.py`).
+  Sözleşmeye **eki-3** yazıldı (yeni adlar + isteğe bağlı `track` alanı). `metaOf`/`buildSheet` artık `track`'i JSON'a taşır.
+- **Denetim:** `python3 studio/tools/check_assets.py` → dosyalar, 112×112, alfa 0/255, ms/ax/ay/dx, manifest, çeşitler ve
+  105 geçiş/mikro dikişi (zemin noktası hizalı, piksel piksel) TAMAM. Uygulamanın `load_library`'si (dal
+  `claude/uygulama-d8677c`) 67'sini uyarısız yükledi. `tests/test_placeholders.py` v1/v2 manifest kabul eder (3/3), stüdyo 40/40.
+- **Yeniden dışa aktarma:** sunucu 8765 (bu çalışma kopyası) → sayfada her model için (`afrodit`, `afrodit_front`)
+  `await window.studio.exportAnim(ad)`; serve.py manifesti v1 biçiminde ekler → sonra manifesti v2 olarak yeniden yaz
+  (sıra: anims_side, anims_front tanım sırası; variants yukarıdaki) ve `check_assets.py` çalıştır.
+- **Çizilmeyenler (manifestte yok):** `sit_idle_b`, `loaf_idle_b`, `stand_watch`, `sit_watch`, `loaf_watch`.
+- **Sıradaki:** yönetici raporu; Adım 7 (Uygulama oturumu). Çizim işi yok.
+- (Aşağısı önceki turların ayrıntısı.)
 - **crouch_wiggle yeniden (kullanıcı: "sadece aşağı-yukarı titriyor"):** `WIG` sabitleri (`T` 2,6 sn, 15 fps,
   2,5 Hz). Kafa+göğüs sabit (`pinChest`: göğüs kökü crouch'taki yerde tutulur, omurga/göğüs açısı telafi eder), sağrı
   4 px kalkar, ileri-geri ±3,2 px + yukarı-aşağı sallanır; omuzdan kuyruk köküne S dalgası (göğüs/boyun ters faz);
@@ -273,7 +283,7 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
   ölçülerek yeniden kuruldu (`local/referans-olcumleri.md` "Önden yatış"): çan biçimi alçak gövde, boyun yok, kalça
   tümseği yok, ön kollar yerde; 48×55 → 43×43 px. Ölçü araçları: `local/olcum/onden_ust_uste.py`,
   `local/olcum/onden_karsilastirma.py` (önce `snap('front4', [poz], 4, 1)`). Testler: 24/24 yeşil.
-- `app/assets/`'e henüz HİÇBİR şey dışa aktarılmadı (yer tutucular duruyor). Manifest v2 en sonda yazılacak.
+- `app/assets/`'e dışa aktarıldı (`b9b9e2f`, manifest v2, 67 animasyon).
 
 ## 4. Yarım iş ve sıradaki adımlar
 - `loaf_front` statik onaylı (`b6f5719`), önden 1. grup onaylı (`81a8f7a`), 2. grup onaylı (`2384f82`). 3. grup (knead) onaylı
