@@ -18,6 +18,7 @@ class Animator:
         self._on_loop: Callable[[], None] | None = None
         self._done = False
         self._dx = 0
+        self._sdx = 0.0
         self._changed = False
         self._track: dict | None = None   # kafa takibi modu: yön çizelgesi (kare = taraf×back + yükseklik)
         self._track_target = 0
@@ -80,6 +81,24 @@ class Animator:
                 cb()
         return self._changed
 
+    def _smooth(self, ms: int) -> float:
+        frames, i, el, rem, out = self._anim.frames, self._i, self._elapsed, ms, 0.0
+        while rem > 0:
+            f = frames[i]
+            take = min(rem, f.ms - el)
+            out += f.dx * take / f.ms
+            rem -= take
+            el += take
+            if el >= f.ms:
+                el = 0
+                if i + 1 < len(frames):
+                    i += 1
+                elif self._anim.loop:
+                    i = 0
+                else:
+                    break
+        return out
+
     def ms_to_next(self) -> int:
         """Bir sonraki kare değişimine kalan süre (ms)."""
         if self._anim is None or self._done:
@@ -88,6 +107,16 @@ class Animator:
             return max(1, TRACK_STEP_MS - self._track_elapsed)
         return max(1, self.current_frame.ms - self._elapsed)
 
+    @property
+    def moving(self) -> bool:
+        """Geçerli kare kediyi kaydırıyor mu (zemin hareketi için hızlı tick gerekir)."""
+        return self._anim is not None and not self._done and self._track is None and self.current_frame.dx != 0
+
+    def smooth_dx(self) -> float:
+        """Son tick'te kat edilmesi gereken yol (kesirli): her karenin dx'i o karenin süresine eşit yayılır.
+        Toplam, kare kare `consumed_dx` ile aynıdır; fark: hareket kare sınırında sıçramaz, her tick'te akar."""
+        return self._sdx
+
     def consumed_dx(self) -> int:
         """Son tick'te geçilen karelerin dx toplamı."""
         return self._dx
@@ -95,6 +124,7 @@ class Animator:
     def tick(self, ms: int) -> bool:
         """`ms` kadar ilerletir. Kare değiştiyse (ya da araya yeni animasyon girdiyse) True."""
         self._dx = 0
+        self._sdx = 0.0
         if self._anim is None:
             return False
         self._changed = False
@@ -102,6 +132,7 @@ class Animator:
             return False
         if self._track is not None:
             return self._tick_track(ms)
+        self._sdx = self._smooth(ms)
         self._elapsed += ms
         frames = self._anim.frames
         while self._elapsed >= frames[self._i].ms:

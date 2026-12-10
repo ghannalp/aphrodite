@@ -5,7 +5,7 @@ import logging
 import random
 import time
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QCursor
 
 from .animator import Animator
@@ -18,6 +18,7 @@ from .world import World
 
 log = logging.getLogger(__name__)
 
+MOVE_TICK_MS = 33   # yürürken/koşarken zemin hareketi bu aralıkla (~30 Hz; 16 ms işlemciyi %5 yapıyordu) akar; duran kedide yavaş tick
 FALL_S = 0.3   # bırakınca zemine iniş süresi
 FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
 
@@ -41,6 +42,7 @@ class Cat(QObject):
         self._warned: set[str] = set()
         self.on_action = on_action   # on_action(Action, x): her yeni eylemde (teşhis kaydı için)
         self.on_tick = on_tick   # on_tick(dt_s, durum_adı): ihtiyaçları ilerletmek için
+        self._x_rem = 0.0          # kesirli piksel birikimi (yumuşak hareket)
         self.lift = 0.0            # zeminden yükseklik (px): sürüklerken ve düşerken > 0
         self.dragging = False
         self._grab_dx = 0
@@ -53,6 +55,7 @@ class Cat(QObject):
         self.window.dropped.connect(lambda p: self.end_drag())
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
+        self._timer.setTimerType(Qt.PreciseTimer)
         self._timer.timeout.connect(self._on_timer)
 
     # --- yaşam döngüsü ---
@@ -189,7 +192,10 @@ class Cat(QObject):
         self.animator.tick(max(1, round(dt * 1000)))
         self.step_lift(dt)
         if not self.dragging and self.lift <= 0:
-            self.x = self.world.clamp_anchor(self.x + self.animator.consumed_dx(), 112)
+            want = self.animator.smooth_dx() + self._x_rem
+            step = round(want)
+            self._x_rem = want - step
+            self.x = self.world.clamp_anchor(self.x + step, 112)
         guard = 0
         while self._action_finished() and guard < 4:
             self._begin(self._next())
@@ -210,6 +216,9 @@ class Cat(QObject):
                                                        trk["levels"], trk["step"], trk["back"]))
 
     def _render(self) -> None:
+        # av/koşu sırasında pencere tıklama almaz: pencere duran imlecin üstüne binerse Mutter imleç odağını
+        # eski pencerede tutabiliyor (bkz. HANDOFF 2e)
+        self.window.set_click_through(bool(getattr(self.policy, "passive", False)))
         self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y - round(self.lift))
 
     def _schedule(self) -> None:
@@ -220,4 +229,6 @@ class Cat(QObject):
         # policy kesinti isteyebilir (kullanıcı döndü vb.): en geç 250 ms'de bir bak
         if self.dragging or self.lift > 0:
             wait = min(wait, 16)
+        elif self.animator.moving:
+            wait = min(wait, MOVE_TICK_MS)
         self._timer.start(max(10, min(wait, 250)))

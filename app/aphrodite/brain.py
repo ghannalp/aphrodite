@@ -86,6 +86,11 @@ class Brain:
         self._next_run_at = 0.0
         self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0}
 
+    @property
+    def passive(self) -> bool:
+        """Av/koşu sürerken pencere tıklamayı geçirir (imleç üstüne binebilir)."""
+        return self._hunt is not None or self._hunt_request is not None or self.state in ("run", "stalk", "crouch", "pounced", "hunt")
+
     # --- dış olaylar ---
     def user_idle(self, seconds: float) -> None:
         self._sys_idle = seconds >= USER_IDLE_SLEEP_AFTER_S

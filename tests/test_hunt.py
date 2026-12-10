@@ -190,3 +190,13 @@ def test_run_requires_energy_and_stays_in_bounds():
     assert b._maybe_run(5.0)
     run = next(a for a in b._queue if a.anim == "run")
     assert 110 <= run.move_to_x <= 1800 and 2.0 <= run.duration_s <= 17.0
+
+
+def test_brain_passive_during_hunt_and_run_only():
+    b = _brain(1)
+    assert not b.passive
+    _point_at(b, (1000, FLOOR - 20))
+    assert b.passive                      # av isteği bekliyor
+    b2 = _brain(2, state="run")
+    assert b2.passive
+    assert not _brain(3, state="sit").passive

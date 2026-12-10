@@ -51,14 +51,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--demo", action="store_true", help="beyinle çalış, tıklamaları günlüğe yaz (--seconds ile kapanır)")
     ap.add_argument("--pace", action="store_true", help="Adım 5 yürüme denemesi (beyin yok)")
     ap.add_argument("--log", default="/tmp/aphrodite-demo.log", help="teşhis kaydı dosyası (tık, fare, eylemler)")
+    ap.add_argument("--verbose", action="store_true", help="günlüğü terminale de yaz (varsayılan: yalnız uyarılar; demo kaydı dosyaya)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     args = ap.parse_args(argv)
     if not (args.demo or args.pace):
-        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+        logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run
         return run(args.seconds)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s",
-                        handlers=[logging.StreamHandler(), logging.FileHandler(args.log, mode="w", encoding="utf-8")])
+    # Terminale akan günlük, Claude'un terminal panelini meşgul eder: demo kaydı yalnız dosyaya gider (--verbose: terminale de)
+    handlers = [logging.FileHandler(args.log, mode="w", encoding="utf-8")] + ([logging.StreamHandler()] if args.verbose else [])
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s", handlers=handlers)
 
     app = QApplication(sys.argv[:1])
     world = World.from_screen(QGuiApplication.primaryScreen())

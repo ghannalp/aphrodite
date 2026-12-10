@@ -50,3 +50,13 @@ def test_cropped_frame_gives_same_geometry_as_full_frame():
     w1.show_frame(m_full, x=500, floor_y=1080)
     w2.show_frame(m_crop, x=500, floor_y=1080)
     assert w1.geometry() == w2.geometry()
+
+
+def test_click_through_flag_toggles_without_error():
+    w = CatWindow()
+    w.show_frame(_frame(), x=500, floor_y=1080)
+    w.set_click_through(True)
+    assert w._click_through is True
+    w.show_frame(_frame(), x=510, floor_y=1080)
+    w.set_click_through(False)
+    assert w._click_through is False

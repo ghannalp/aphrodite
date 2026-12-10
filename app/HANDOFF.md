@@ -93,3 +93,14 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 - **Sürükleme kancası:** `Cat.drag_pose(vx)` boş; `drag_scruff` çizimi gelince eğim seviyesi buradan seçilir.
 - Testler her zaman repo kökünden: `.venv/bin/python -m pytest tests` (87 geçiyor).
 - **Bellek (2026-12-11):** kareler görünen piksel kutusuna kırpılıyor (`Frame.ox/oy/fw/fh`; `ax/ay` tam kare koordinatında kalır; pencere ve ayna buna göre) + yüklemeden sonra `malloc_trim`. Gerçek uygulama `--demo` RSS: ~200 MB → ~120 MB (yalnız birkaç ayna yüklüyken). Tüm animasyonların aynası yüklenirse +~40 MB (en kötü ~160 MB; ayna isteğe bağlı üretilir).
+
+## 2e. Yumuşak hareket + diğer uygulamalarda girdi donması (2026-12-11)
+- **Düşük yenileme:** neden = yürüme/koşma x'i karenin ms'sine (83/67 ms) bağlı tick'te, kare başına dx (2/4 px) sıçramasıyla
+  ilerliyordu (~11–15 Hz). Çözüm: `Animator.smooth_dx()` karenin dx'ini süresine yayar, `Cat._x_rem` kesri biriktirir, hareket
+  ederken tick `MOVE_TICK_MS=33` (~30 Hz, `Qt.PreciseTimer`). Ölçüm (ekransız): yürüme 10,7 → 23 x-değişimi/sn (24 px/sn ile uyumlu),
+  koşu 14,7 → 34. Sürekli yürüme işlemcisi %2,9, `--demo` ~%1,5, duran kedi yavaş tick (değişmedi). 16 ms denendi: %5 → tutmadı.
+- **Girdi donması (kanıtlanmadı):** Claude uygulaması yerel Wayland istemcisi, kedi XWayland penceresi. Şüphe: imleç duruyorken pencere
+  imlecin altında/yanında geometri+giriş bölgesi değiştirince Mutter imleç odağını kedi yüzeyinde tutuyor. Denetimler: `grabMouse`
+  hiçbir yerde yok; X giriş şekli (XShapeGetRectangles) demo boyunca örneklendi: dikdörtgenler hep pencerenin içinde (~3400 px² opak alan).
+  Önlem: av/koşu (`Brain.passive`) sırasında giriş bölgesi boş (`CatWindow.set_click_through`). Donma yeniden üretilemedi → kullanıcı denemeli.
+- **Günlük:** varsayılan seviye WARNING; `--verbose` INFO. `--demo` yalnız dosyaya yazar (terminal akışı yok).

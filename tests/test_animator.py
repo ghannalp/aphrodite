@@ -73,3 +73,20 @@ def test_animator_ms_to_next_frame():
     assert a.ms_to_next() == 100
     a.tick(30)
     assert a.ms_to_next() == 70
+
+
+def test_smooth_dx_sums_to_frame_dx_and_flows_each_tick():
+    from aphrodite.sprites import Animation, Frame
+    from aphrodite.animator import Animator
+    import PySide6.QtGui as g
+    img = g.QImage(2, 2, g.QImage.Format_ARGB32)
+    a = Animator()
+    a.play(Animation("w", "side", True, [Frame(img, 80, 0, 0, 4), Frame(img, 80, 0, 0, 4)]))
+    total, ticks = 0.0, []
+    for _ in range(20):
+        a.tick(16)
+        ticks.append(a.smooth_dx())
+        total += a.smooth_dx()
+    assert all(t > 0 for t in ticks)                 # her tick'te akar, sıçramaz
+    assert abs(total - 4 * 320 / 80) < 1e-6          # 320 ms = 4 kare × 4 px
+    assert a.moving

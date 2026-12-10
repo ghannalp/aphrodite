@@ -35,6 +35,7 @@ class CatWindow(QWidget):
         self._region = QRegion()
         self._bbox_cache: dict[int, tuple[QRect, QRegion]] = {}
         self._applied_size = None
+        self._click_through = False
         self._frame: Frame | None = None
         self._press_global: QPoint | None = None
         self._dragging = False
@@ -68,13 +69,20 @@ class CatWindow(QWidget):
         self.update()
 
     def _apply_mask(self, key: int, force: bool = False) -> None:
-        sig = (key, self.width(), self.height())
+        sig = (key, self.width(), self.height(), self._click_through)
         if sig == self._applied_size and not force:
             return
         self._applied_size = sig
         if self.isVisible():
             self.setMask(self._region)
-            set_input_region(int(self.winId()), self._region)
+            set_input_region(int(self.winId()), QRegion() if self._click_through else self._region)
+
+    def set_click_through(self, on: bool) -> None:
+        """Açıkken pencere hiç tıklama/fare odağı almaz (görünüm aynı kalır)."""
+        if on != self._click_through:
+            self._click_through = on
+            if self._frame is not None:
+                self._apply_mask(self._frame.image.cacheKey())
 
     def reapply_input_region(self) -> None:
         if self._frame is not None:
