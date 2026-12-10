@@ -104,3 +104,18 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
   hiçbir yerde yok; X giriş şekli (XShapeGetRectangles) demo boyunca örneklendi: dikdörtgenler hep pencerenin içinde (~3400 px² opak alan).
   Önlem: av/koşu (`Brain.passive`) sırasında giriş bölgesi boş (`CatWindow.set_click_through`). Donma yeniden üretilemedi → kullanıcı denemeli.
 - **Günlük:** varsayılan seviye WARNING; `--verbose` INFO. `--demo` yalnız dosyaya yazar (terminal akışı yok).
+
+## 2f. Mama/su kapları, yeme-içme, tepsi, durum paneli (2026-12-11)
+- **Varlıklar:** stüdyo dalından `app/assets` (kaplar 7 palet, eat/drink/wait animasyonları) alındı; birleştirme yok.
+- **Kap modeli** `props.py` (`Bowls`: konum, mama/su doluluğu 0..1, palet; `state()` empty/half/full; `stand_spot()`): mama kabı `x`, su kabı `x+48`;
+  kedi mamaya sağa bakarak `x-44`'te, suya sola bakarak `x+92`'de durur. Varsayılan konum ekranın sağına yakın (`world.right-170`), kayıtta `bowls`.
+- **Pencereler** `propwin.py` (`BowlViews`): her kap için arka + ön katman, küçük tıklama geçiren XWayland penceresi. Sıra: arka → kedi → ön
+  (`views.show(); cat.start(); views.show_front()`; `xwininfo -root -tree` ile doğrulandı). Su parıltısı 700 ms zamanlayıcıyla, yalnız çok kareli durumda.
+- **Davranış** (`Brain._plan_meal/_meal_step`): su/mama "orta"+ ise (öncelik su > mama) kaba yürür → `stand_to_eat|drink` → `eat|drink` döngüleri
+  (her döngü ≤6 sn, kabı ve ihtiyacı düşürür; ihtiyaç ≤0,10 ya da kap boş olunca `*_to_stand`). Kap boşsa oturup `sit_wait_bowl`/`sit_idle`
+  (3 tur), sonra 15–25 dk vazgeçer; `Brain.on_refill(kind)` vazgeçmeyi siler ve kesinti ister → hemen gider. `FEATURES["bowls"]=True`, litter False.
+- **Tepsi:** Durum · Mama koy · Su koy · Kap rengi (7 palet, radyo; seçim kayıtlı). **Durum paneli** `panel.py`: 6 çubuk, Türkçe etkinlik, günün avları,
+  "N. gündür birlikte" (`journal.py`, kayıtta `first_run`/`daily`), ruh hâline göre yüz kırpığı (loaf_front/front_slow_blink/sleep_front), düğmeler.
+  Yalnız açıkken 1 sn'de bir güncellenir.
+- Ölçüm (gerçek çalışma, panel kapalı): işlemci ~%1, bellek ~125 MB. 102 test geçiyor.
+- Bilinen: kum kabı (litter) yok → "Kumu değiştir" pasif. Kap sürükleme yapılmadı (kolay değildi: konum şimdilik yalnız kayıt dosyasından).

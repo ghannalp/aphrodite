@@ -17,6 +17,7 @@ from .brain import Brain
 from .cat import Cat
 from .idle import IdleWatcher
 from .journal import Journal
+from .panel import StatusPanel
 from .props import Bowls, palettes
 from .propwin import BowlViews
 from .needs import Needs, catch_up, tick as needs_tick
@@ -64,7 +65,10 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
 
+    panel = StatusPanel(brain, journal, library)
+
     def on_action(act, _x) -> None:
+        panel.set_current_anim(act.anim)
         journal.on_anim(act.anim)
         if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):
             views.refresh()   # kap doluluğu değişti (az sayıda eylemde; her karede değil)
@@ -83,7 +87,7 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
 
-    tray = Tray(autostart.is_enabled())
+    tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette)
     def toggle_visible(show: bool) -> None:
         if show:
             views.show()
@@ -95,6 +99,30 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
 
     tray.toggle_visible.connect(toggle_visible)
     tray.toggle_sleep.connect(brain.set_manual_sleep)
+
+    def feed(kind: str) -> None:
+        bowls.fill(kind)
+        views.refresh()
+        brain.on_refill(kind)
+
+    def set_palette(pid: str) -> None:
+        bowls.palette = pid
+        views.refresh()
+        save()
+
+    def show_status() -> None:
+        if panel.isVisible():
+            panel.hide()
+            return
+        g = QGuiApplication.primaryScreen().availableGeometry()
+        panel.adjustSize()
+        panel.move(g.right() - panel.width() - 24, g.bottom() - panel.height() - 140)
+        panel.show()
+
+    tray.feed_requested.connect(feed)
+    panel.feed_requested.connect(feed)
+    tray.palette_changed.connect(set_palette)
+    tray.status_requested.connect(show_status)
 
     def set_autostart(on: bool) -> None:
         autostart.enable(RUN_SH) if on else autostart.disable()

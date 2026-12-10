@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QPoint, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 ICON = Path(__file__).resolve().parent.parent / "assets" / "tray_icon.png"
@@ -34,8 +34,12 @@ class Tray(QObject):
     toggle_sleep = Signal(bool)      # True = uyut
     autostart_changed = Signal(bool)
     quit_requested = Signal()
+    status_requested = Signal()
+    feed_requested = Signal(str)     # "food" | "water"
+    palette_changed = Signal(str)    # palet kimliği
 
-    def __init__(self, autostart_on: bool, parent: QObject | None = None) -> None:
+    def __init__(self, autostart_on: bool, parent: QObject | None = None,
+                 palettes: list[dict] | None = None, palette: str = "") -> None:
         super().__init__(parent)
         self.icon = QSystemTrayIcon(placeholder_icon(), self)
         self.icon.setToolTip("Afrodit")
@@ -46,6 +50,25 @@ class Tray(QObject):
         self.act_auto.setCheckable(True)
         self.act_auto.setChecked(autostart_on)
         self.act_quit = QAction("Çıkış", self.menu)
+        self.act_status = QAction("Durum", self.menu)
+        self.act_food = QAction("Mama koy", self.menu)
+        self.act_water = QAction("Su koy", self.menu)
+        self.menu.addAction(self.act_status)
+        self.menu.addAction(self.act_food)
+        self.menu.addAction(self.act_water)
+        self.palette_menu = self.menu.addMenu("Kap rengi")
+        self.palette_group = QActionGroup(self.palette_menu)
+        self.palette_actions: dict[str, QAction] = {}
+        for p in palettes or []:
+            a = QAction(p["name"], self.palette_menu)
+            a.setCheckable(True)
+            a.setChecked(p["id"] == palette)
+            self.palette_group.addAction(a)
+            self.palette_menu.addAction(a)
+            self.palette_actions[p["id"]] = a
+            a.triggered.connect(lambda _=False, pid=p["id"]: self.palette_changed.emit(pid))
+        self.palette_menu.setEnabled(bool(palettes))
+        self.menu.addSeparator()
         for a in (self.act_visible, self.act_sleep, self.act_auto):
             self.menu.addAction(a)
         self.menu.addSeparator()
@@ -55,6 +78,9 @@ class Tray(QObject):
         self.act_sleep.triggered.connect(self._on_sleep)
         self.act_auto.toggled.connect(self.autostart_changed)
         self.act_quit.triggered.connect(self.quit_requested)
+        self.act_status.triggered.connect(self.status_requested)
+        self.act_food.triggered.connect(lambda: self.feed_requested.emit("food"))
+        self.act_water.triggered.connect(lambda: self.feed_requested.emit("water"))
         self.icon.setContextMenu(self.menu)
 
     def _on_visible(self) -> None:
