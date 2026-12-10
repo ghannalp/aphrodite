@@ -19,10 +19,18 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G6b (koşu) YAPILDI — yönetici raporu bekliyor; sıradaki G6c (loaf kafa izleme). G6a yönetici
-  tarafından doğrulandı (`505414e`), kullanıcı bilgisayarda bakacak. `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor
-  (geri bildirim gelmedikçe dokunma). Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): G6b koşu" (38/38 test yeşil).
+- **Şu anki iş:** G6b (koşu, `6936f66`) ve G6c (loaf kafa izleme) YAPILDI — yönetici raporu bekliyor. G6 bitti.
+  G6a doğrulandı (`505414e`). `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor (geri bildirim gelmedikçe dokunma).
+  Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **G6c** (`anims_side.js`, "G6c" bölümü, `TRACK`): yeni ad `loaf_head_track` (sözleşmeye eklenecek). Zaman değil
+  YÖN çizelgesi, loop yok, 10 kare × 100 ms, dx 0; `track: {levels:5, step:7, back:5}` üst verisi. Kare = taraf×5 +
+  yükseklik: 0–4 imleç önde (kafa ileri, her basamak 7° yukarı), 5–9 imleç arkada (kafa aynalı, omzun üstünden geri,
+  aynı yükseklikler). Kare 0 = `loaf_idle` ilk karesi. Uygulama hedefe komşu karelerden 100 ms'de bir basamak yürür;
+  taraf değişirken önce yükseklik 0'a iner (0 ↔ 5 geçişi), bitince kare 0'a dönüp loaf_idle'a geçer. Yalnız kafa/boyun/
+  kulak/yüz değişir (test: `loaf_head_track_only_moves_head`). Ölçü: min IoU 0,96, x 21–100. Önizleme:
+  `local/onizleme/g6c-kafa-izleme.gif`, `anim-loaf_head_track.gif`.
+- **G6b ayrıntısı (`6936f66`):**
+- **Son commit:** bu dosyayla birlikte "feat(anim): G6c loaf kafa izleme" (39/39 test yeşil).
 - **G6b** (`anims_side.js`, "G6b: koşu" bölümü). Yeni adlar (sözleşmeye eklenecek — yönetici, manifest v2):
   `run` (döngü 10 kare 15 fps, dx 4 → 40 px/0,67 sn ≈ yürümenin 2,5 katı; dörtnal: uzak arka → yakın arka → uzak ön →
   yakın ön, son karede dört pati havada; kuyruk dik yukarı, ucu öne kıvrık; kulaklar biraz geride; `RUN`),

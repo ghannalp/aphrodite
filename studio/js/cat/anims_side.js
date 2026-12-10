@@ -943,6 +943,23 @@ const R2W_STEPS = { hn: [[0, 1, 2], [4, 8, 4], [13, 17, 3]], ff: [[0, 4, 4], [9,
   hf: [[2, 7, 4], [11, 15, 3]] };
 const r2w = steppedTransition(runPose(0), walkPose(0), R2W_N, R2W_DX, R2W_STEPS);
 
+// ---------------------------------------------------------------------------------------------
+// G6c: loaf'ta kafa izleme (yalnız izleme; gövde loaf_idle'ın ilk karesinde kalır). Zaman değil YÖN çizelgesi:
+// kare i = taraf × 5 + yükseklik. Taraf 0 = imleç önde (kafa ileri), 1 = imleç arkada (kafa omzun üstünden geri, aynalı).
+// Yükseklik 0..4 = imleç kedinin göz hizasında → çok yukarıda (kafa her basamakta 7° kalkar). Kare 0 = loaf_idle'ın
+// ilk karesi. Uygulama hedef kareye komşu kareler üzerinden (100 ms'de bir basamak) yürür; taraf değişirken önce
+// yükseklik 0'a iner, aynalanma 0 ↔ 5 arasında olur.
+export const TRACK = { levels: 5, step: 7 };
+function loafTrackPose(i) {
+  const p = loafIdlePose(0);
+  const back = i >= TRACK.levels, h = i % TRACK.levels, up = TRACK.step * h;
+  if (!h && !back) return p;
+  // ileri bakışta kafa yukarı = eksi açı; aynalı (geri) kafada yukarı = artı açı
+  addAngles(p, { head: back ? up : -up, neck: -1.5 * h - (back ? 6 : 0), earN: 1.5 * h, earF: 1 * h });
+  if (back) p.face = { ...p.face, flip: true };
+  return p;
+}
+
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -1055,6 +1072,8 @@ export const anims = {
   pounce: () => worldAnim("pounce", POUNCE.T, POUNCE.fps, pounceWorld, pounceWin, CROUCH, LAND),
   pounce_caught: () => worldAnim("pounce_caught", CAUGHT.T, 10, caughtWorld, resWin(CAUGHT.sit), LAND, sitIdlePose(0)),
   pounce_missed: () => worldAnim("pounce_missed", MISSED.T, 10, missedWorld, resWin(MISSED.sit), LAND, sitIdlePose(0)),
+  loaf_head_track: () => ({ name: "loaf_head_track", view: "side", loop: false, track: { ...TRACK, back: TRACK.levels },
+    frames: Array.from({ length: 2 * TRACK.levels }, (_, i) => ({ pose: loafTrackPose(i), ms: 100, ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: 0 })) }),
   run: () => runFrames("run", RUN.N, (f) => f),
   run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),
   walk_to_run: () => procFrames({ name: "walk_to_run", loop: false, duration: W2R_N / RUN.fps, fps: RUN.fps,

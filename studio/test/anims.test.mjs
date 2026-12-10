@@ -167,3 +167,17 @@ test("run_gallop_has_flight_and_hop_variant_matches", () => {
   assert.deepEqual(hop[0].pose, run[0].pose);
   assert.ok(Math.min(...hop.map((f) => f.pose.y)) < Math.min(...run.map((f) => f.pose.y)) - 3, "zıplama yüksek değil");
 });
+
+test("loaf_head_track_only_moves_head", () => {
+  // yön çizelgesi: kare 0 = loaf_idle'ın ilk karesi; gövde/bacak/kuyruk hiçbir karede değişmez
+  const f = anims.loaf_head_track().frames, loaf0 = anims.loaf_idle().frames[0].pose;
+  assert.equal(f.length, 10);
+  assert.deepEqual(f[0].pose, loaf0);
+  for (const [i, { pose, dx }] of f.entries()) {
+    assert.equal(dx, 0);
+    assert.deepEqual(pose.legs, loaf0.legs, `kare ${i}: bacaklar`);
+    assert.equal(pose.x, loaf0.x); assert.equal(pose.y, loaf0.y);
+    for (const k of Object.keys(loaf0.angles)) if (!["head", "neck", "earN", "earF"].includes(k)) assert.equal(pose.angles[k], loaf0.angles[k], `kare ${i}: ${k}`);
+    assert.equal(!!pose.face?.flip, i >= 5);
+  }
+});
