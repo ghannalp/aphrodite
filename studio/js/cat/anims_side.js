@@ -592,6 +592,63 @@ const loafSwishPose = (t) => micro(loafIdlePose(0), SWISH_T, (t, p) => tailSwish
 const standSwishPose = (t) => micro(standIdlePose(0), SWISH_T, (t, p) => tailSwish(t, p, -1))(t);
 
 // ---------------------------------------------------------------------------------------------
+// wall_scratch (9,5 sn): ekran kenarına (duvara) dönük tırnak törpüleme. Kedi arka patilerle bir adım öne gelir ve arka
+// ayakları üstüne kalkar (omurga −60°, kuyruk yerde arkaya uzanır), ön patiler duvara uzanır (pati tabanı duvara dönük),
+// patiler sırayla yukarıdan aşağı çeker (6 vuruş, gövde her vuruşta hafif yaylanır, gözler kısık), sonra aynı yoldan
+// iner ve geri adımla ayakta duruşa döner. Duvar çizgisi kare x ≈ WALL_X (ayakta burun ucu x 98) — uygulama pencereyi
+// buna göre kenara dayar. Uçlar birebir `stand_idle` ilk karesi.
+export const WALL_X = 98;
+const WS_T = 9.5, WS_UP = [0.2, 2.6], WS_DOWN = [6.9, 9.3];
+const WS_STROKE = 0.72;                                           // bir patinin bir vuruş süresi (çekiş + dönüş)
+const WS_TOP = 28, WS_BOT = 46;                                   // vuruşun pati y aralığı
+const REAR = (() => {
+  const p = standIdlePose(0);
+  p.x = 50; p.y = 86;
+  Object.assign(p.angles, { spine: -60, chest: 0, neck: 85, head: -15, tail0: 100, tail1: 15, tail2: 20, tail3: 15, tail4: 10, tail5: 5 });
+  p.legs.fn = { paw: [WALL_X - 2, WS_TOP + 4], state: "stand", pawAng: -80, wristAt: [-2.8, -3.2] };
+  p.legs.ff = { paw: [WALL_X - 3, WS_TOP + 12], state: "stand", pawAng: -80, wristAt: [-2.8, -3.2] };
+  p.legs.hn = { paw: [42, G], hock: 35, state: "stand" };
+  p.legs.hf = { paw: [48, G - 1], hock: 35, state: "stand" };
+  p.legX = { ...p.legX, f1: 5, f2: 5 };
+  return p;
+})();
+/** Patinin vuruş konumu: s 0..1 (0–0,6 duvarda aşağı çekiş, 0,6–1 duvardan hafif ayrılıp yukarı dönüş). */
+function strokePaw(s, x) {
+  if (s < 0.6) return [x, lerpN(WS_TOP, WS_BOT, easeInOut(s / 0.6))];
+  const u = (s - 0.6) / 0.4;
+  return [x - 3 * Math.sin(Math.PI * u), lerpN(WS_BOT, WS_TOP, easeInOut(u))];
+}
+function wallScratchPose(t) {
+  const s0 = standIdlePose(0);
+  if (t <= 0 || t >= WS_T) return s0;
+  const up = phase(t, ...WS_UP) * (1 - phase(t, ...WS_DOWN));
+  const p = lerpPose(s0, REAR, up, linear);
+  // arka patiler: tek tek adım (yalnız kalkıkken yer değiştirir)
+  for (const [leg, go, back] of [["hn", [0.2, 0.8], [8.75, 9.35]], ["hf", [0.6, 1.2], [8.35, 8.95]]]) {
+    const u = phase(t, ...go) * (1 - phase(t, ...back));
+    const arc = (w) => Math.sin(Math.PI * clamp01((t - w[0]) / (w[1] - w[0])));
+    const s = s0.legs[leg].paw, r = REAR.legs[leg].paw;
+    p.legs[leg].paw = [lerpN(s[0], r[0], u), lerpN(s[1], r[1], u) - 3 * (arc(go) + arc(back))];
+  }
+  // ön patiler: kalkışta yerden duvara yay çizerek, vuruşlarda sırayla aşağı çekiş
+  const scr = hump(t, WS_UP[1] - 0.1, WS_UP[1] + 0.2, WS_DOWN[0] - 0.2, WS_DOWN[0] + 0.1);
+  for (const [leg, off] of [["fn", 0], ["ff", 0.5]]) {
+    const base = REAR.legs[leg].paw;
+    const s = (((t - WS_UP[1]) / WS_STROKE + off) % 1 + 1) % 1;
+    const st = strokePaw(s, base[0]);
+    const L = p.legs[leg];
+    L.paw = lerp2(L.paw, st, scr);
+    L.paw[0] = Math.min(L.paw[0], WALL_X - 1);                    // pati duvarı geçmez
+  }
+  // her vuruşta gövde hafif yaylanır; gözler kısılır, kulaklar hafif geride
+  const bob = Math.sin((TAU * (t - WS_UP[1])) / WS_STROKE) * scr;
+  p.y += 0.8 * bob;
+  addAngles(p, { spine: 2 * bob, earN: -6 * scr, earF: -6 * scr });
+  p.face = { ...p.face, eyeOpen: 1 - 0.55 * scr };
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -693,4 +750,5 @@ export const anims = {
   sit_tail_swish: () => procFrames({ name: "sit_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: sitSwishPose }),
   loaf_tail_swish: () => procFrames({ name: "loaf_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: loafSwishPose }),
   stand_tail_swish: () => procFrames({ name: "stand_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: standSwishPose }),
+  wall_scratch: () => procFrames({ name: "wall_scratch", loop: false, duration: WS_T, fps: 10, fn: wallScratchPose }),
 };

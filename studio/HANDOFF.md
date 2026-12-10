@@ -19,27 +19,27 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G5 2. tur (`loaf_to_front` / `front_to_loaf`) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G4
+- **Şu anki iş:** `wall_scratch` YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G5 2. tur `55ef0ee`, G4
   `7324c9d`, G3 `8e8cc3f`, `turn` `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): G5 2. tur — kalkıp önüne dönerek yatma" (36/36 test yeşil).
-- **1. tur REDDEDİLDİ** (`aaa80aa`): yatarken yerinde dönme (gövde `squash` ile daralıp kafa kayıyordu) kötü göründü.
-  Kullanıcı: "kalksın, sonra önüne dönüp yatsın" (tersi de: kalk, dön, yanına yat).
-- **2. tur** (`js/cat/anims_front.js` "G5" bölümü, 6,5 sn): önden AYAKTA poz yok ve gerekmedi → "kalkış" OTURARAK yapılır,
-  onaylı parçalar yeniden kullanılır: `loaf_to_sit` (2,4 sn; `anims_side.js` artık `LOAF_T`, `sitToLoafPose`,
-  `loafToSitPose` dışa verir) → `sit_to_corner`'ın ilk 1,3 sn'si (kafa izleyiciye döner, 1,0 sn'de önden toplu oturuşa
-  kesme — onaylı kesme, IoU 0,63) → YENİ "çökme" 2,0 sn (`corner.js` `pose.front.corner.sink` 0..1: boy `SINK_VS` 0,55'e
-  basılır, genişlik `SINK_W` −0,12, arka kütle (kalça, arka bacaklar, kuyruk) `SINK_HIND` 0,3 ile ortaya toplanır; x ve kafa
-  kayması `sitFrontTuck` → `loafFront`) → önden loaf'a kesme (IoU ≥ 0,9) → kafa hafif yerleşir (nod). `front_to_loaf`
-  tersi (kalk → dön → yanına yat). Uçlar birebir (`loaf_idle` / `loaf_front` ilk kareleri); test
-  `loaf_front_transitions_connect_to_side_loaf` aynı kaldı ve geçiyor. Ölçü: `local/olcum/g5olc.py` (uçlar, IoU < 0,9
-  kare çiftleri, gövde dışı piksel) — tek düşük çift onaylı kesme 0,63; kafa kopması yok.
-- **Önizleme** (`local/onizleme/`): `anim-loaf_to_front.gif`, `anim-front_to_loaf.gif`, `*-serit.png`, zincir
-  `g5-onden-yatis-zincir.gif` (loaf_idle → loaf_to_front → loaf_front → front_to_loaf → loaf_idle). Eski `g5-uzun-zincir` silindi.
-- **Ne tutmadı + neden:** 1. tur (yukarıda). 2. turda çökme→loaf kesmesi önce IoU 0,82 (kalça/arka bacaklar geniş) →
-  `SINK_HIND` 0,4 ile 0,89 → `SINK_W` −0,12 + `SINK_HIND` 0,3 ile ≥ 0,9. Resim OKUNMADI, yalnız betikle ölçüldü.
-- **Yarım kalan:** yok. Yöneticiden ileriye not: yatarken imleci yalnız kafayı çevirerek izleyecek → ileride
-  "loaf kafa izleme" mikrosu (yalnız kafa yönü) gerekecek.
-- **Sıradaki:** onaydan sonra `wall_scratch`.
+- **Son commit:** bu dosyayla birlikte "feat(anim): wall_scratch" (36/36 test yeşil; `wall_scratch` MICRO listesinde).
+- **wall_scratch** (`js/cat/anims_side.js`, "wall_scratch" bölümü; 9,5 sn, 10 fps, tek seferlik mikro, uçlar birebir
+  `stand_idle` ilk karesi): arka patiler sırayla bir adım öne (kalça x 30,5 → 50), kedi arka ayakları üstüne kalkar
+  (`REAR`: omurga −60°, boyun +85, kafa −15, kuyruk yerde arkaya; kalkış 0,2–2,6 sn), ön patiler duvara uzanır (taban
+  duvara dönük, `pawAng` −80, `legX` f1/f2 5) → 6 vuruş: patiler sırayla y 28 → 46 aşağı çeker, duvardan 3 px ayrılıp
+  yukarı döner (`WS_STROKE` 0,72 sn, iki pati yarım faz kaymalı), gövde her vuruşta hafif yaylanır, gözler kısık,
+  kulaklar hafif geride → iniş 6,9–9,3 sn, arka patiler geri adım. Duvar çizgisi `export const WALL_X = 98` (ayakta burun
+  ucu); patiler duvarı geçmez (≤ 97). Kalkış/inişte bıyık uçları 1–4 px duvarı geçer (x ≤ 102) — kenarda kesilir.
+- **Ölçü** (`local/olcum/microolc.py <ad> <ilk boşta> <son boşta>`, genel): uçlar birebir; kareler arası en düşük IoU
+  0,78 (kalkış/iniş ortası, arka adım + dikleşme aynı anda); kopuk piksel ≤ 23 (ayakta duruşta 21, bıyıklar).
+  Resim OKUNMADI; poz, tarayıcıda alfa maskesinin metin (ASCII) dökümüyle kuruldu.
+- **Önizleme** (`local/onizleme/`): `anim-wall_scratch.gif`, `wall_scratch-serit.png`, zincir `wall-scratch-zincir.gif`
+  (stand_idle → wall_scratch → stand_idle → turn).
+- **Ne tutmadı + neden:** ilk sürümde kalkış 1,5 sn → IoU 0,67 (çok hızlı) → 2,4 sn'ye uzatıldı (0,78). Kalkışta
+  patiye verilen öne yay patiyi duvarın 4 px ötesine taşıyordu → kaldırıldı, pati x ≤ WALL_X − 1.
+- **Yarım kalan:** yok. Uygulama tarafına not: kenar tetiklemesi davranışın işi; pencere, kare x `WALL_X` ekran kenarına
+  gelecek şekilde konur (sol kenarda yatay ayna).
+- **Sıradaki:** G6 (av + oyun ortak pozları: çömelme/sinsi yürüyüş, popo sallama, atılma, konma, koşu döngüsü,
+  zıplamalar; + loaf kafa izleme) — yönetici ONAYLAMADAN başlama.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 
