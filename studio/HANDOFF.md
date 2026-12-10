@@ -19,27 +19,31 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** `wall_scratch` YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G5 2. tur `55ef0ee`, G4
-  `7324c9d`, G3 `8e8cc3f`, `turn` `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): wall_scratch" (36/36 test yeşil; `wall_scratch` MICRO listesinde).
-- **wall_scratch** (`js/cat/anims_side.js`, "wall_scratch" bölümü; 9,5 sn, 10 fps, tek seferlik mikro, uçlar birebir
-  `stand_idle` ilk karesi): arka patiler sırayla bir adım öne (kalça x 30,5 → 50), kedi arka ayakları üstüne kalkar
-  (`REAR`: omurga −60°, boyun +85, kafa −15, kuyruk yerde arkaya; kalkış 0,2–2,6 sn), ön patiler duvara uzanır (taban
-  duvara dönük, `pawAng` −80, `legX` f1/f2 5) → 6 vuruş: patiler sırayla y 28 → 46 aşağı çeker, duvardan 3 px ayrılıp
-  yukarı döner (`WS_STROKE` 0,72 sn, iki pati yarım faz kaymalı), gövde her vuruşta hafif yaylanır, gözler kısık,
-  kulaklar hafif geride → iniş 6,9–9,3 sn, arka patiler geri adım. Duvar çizgisi `export const WALL_X = 98` (ayakta burun
-  ucu); patiler duvarı geçmez (≤ 97). Kalkış/inişte bıyık uçları 1–4 px duvarı geçer (x ≤ 102) — kenarda kesilir.
-- **Ölçü** (`local/olcum/microolc.py <ad> <ilk boşta> <son boşta>`, genel): uçlar birebir; kareler arası en düşük IoU
-  0,78 (kalkış/iniş ortası, arka adım + dikleşme aynı anda); kopuk piksel ≤ 23 (ayakta duruşta 21, bıyıklar).
-  Resim OKUNMADI; poz, tarayıcıda alfa maskesinin metin (ASCII) dökümüyle kuruldu.
-- **Önizleme** (`local/onizleme/`): `anim-wall_scratch.gif`, `wall_scratch-serit.png`, zincir `wall-scratch-zincir.gif`
-  (stand_idle → wall_scratch → stand_idle → turn).
-- **Ne tutmadı + neden:** ilk sürümde kalkış 1,5 sn → IoU 0,67 (çok hızlı) → 2,4 sn'ye uzatıldı (0,78). Kalkışta
-  patiye verilen öne yay patiyi duvarın 4 px ötesine taşıyordu → kaldırıldı, pati x ≤ WALL_X − 1.
-- **Yarım kalan:** yok. Uygulama tarafına not: kenar tetiklemesi davranışın işi; pencere, kare x `WALL_X` ekran kenarına
-  gelecek şekilde konur (sol kenarda yatay ayna).
-- **Sıradaki:** G6 (av + oyun ortak pozları: çömelme/sinsi yürüyüş, popo sallama, atılma, konma, koşu döngüsü,
-  zıplamalar; + loaf kafa izleme) — yönetici ONAYLAMADAN başlama.
+- **Şu anki iş:** G6a (avlanma) YAPILDI — ONAY BEKLİYOR (2026-12-10). `wall_scratch` (`ce2c0ac`) de hâlâ onay bekliyor
+  (yönetici geri bildirim göndermedikçe dokunma). Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **Son commit:** bu dosyayla birlikte "feat(anim): G6a avlanma" (37/37 test yeşil).
+- **G6a** (`js/cat/anims_side.js`, "G6a: avlanma" bölümü). Yeni adlar (sözleşmeye eklenmeli — yönetici):
+  `stand_to_stalk` (2,4 sn: fark etme — kafa kalkar, kulaklar öne, donar — sonra alçalır, patiler sırayla),
+  `stalk` (döngü, 16 kare 10 fps, dx 1 → 16 px/1,6 sn; gövde 7 px alçak, kafa sırt hizasında sabit, kuyruk alçak, patiler
+  1,4–2 px kalkar; `STALK`), `stalk_to_stand` (tersi, vazgeçme), `stalk_to_crouch` (1 sn), `crouch` (döngü 4 sn: hızlı nefes,
+  kuyruk ucu seğirir; `CROUCH` 13 px alçak, arka patiler toplanmış), `crouch_wiggle` (mikro 2,4 sn 15 fps: sağrı kalkar
+  ve sallanır, arka patiler sırayla basar, kuyruk ucu), `pounce` (1,4 sn 15 fps: yüklenme → itme (arka patiler yerde) →
+  uçuş (pencere 36 px ilerler, kare başına ≤ 8) → konma (ön patiler yerde) → `LAND`), `pounce_caught` (3,8 sn: patilerle
+  iki kez bastırır, çene yukarıda kalkıp oturur → `sit_idle`; uygulama ardından `sit_tail_swish`), `pounce_missed` (4,2 sn:
+  ön patileri kaldırıp altına bakar, şaşkın kafa + kulak, oturur → `sit_idle`; ardından `sit_look_around`/`sit_lick`).
+  Sonuçlarda pencere 20 px ilerler (oturuş kompakt; ön patiler yerinde kalır, arka patiler öne toplanır).
+- **Yöntem:** atılma ve sonuçlar "dünya" konumunda kurulur, kare pozu = dünya − pencere kayması (`worldAnim`,
+  `shiftPose`); yerdeki pati ekranda sabit (test `hunt_chain_connects_and_paws_hold`).
+- **Ölçü** (`microolc.py`): uçlar birebir; IoU en düşük: stand_to_stalk 0,82, stalk_to_crouch 0,90, crouch_wiggle 0,94,
+  stalk 0,96, sonuçlar 0,83, pounce 0,60 (atılma hızlı, beklenen). Kuyruk ucu eklemi her karede x ≥ 1,6; ön pati uçuşta
+  kare sağ kenarına (x 111) değiyor. Resim OKUNMADI (ASCII döküm + eklem konumu ile kuruldu).
+- **Önizleme** (`local/onizleme/`): `anim-{stand_to_stalk,stalk,crouch_wiggle,pounce,pounce_caught,pounce_missed}.gif`,
+  `pounce-serit.png`; zincirler `g6a-yakaladi-zincir.gif` (stand → sinsi yürüyüş → çömelme → popo sallama → atılma →
+  yakaladı → kuyruk sallama → oturma), `g6a-kacirdi-zincir.gif`, `g6a-vazgecti-zincir.gif` (stalk → stand).
+- **Ne tutmadı + neden:** konma pozunda kuyruk havada (açı 220) direk gibi dikiliyordu; uçuşta arkaya uzanan kuyruk
+  karenin solundan taşıyor ve **taşan çizgi satır sonundan sağ kenara sarıyordu** (x < 0 çizimi bir üst satırın sonuna
+  düşüyor) → kuyruk alçak tutuldu (konma 105, uçuş 120). stand_to_stalk 1,8 sn'de IoU 0,76 → 2,4 sn (0,82).
+- **Yarım kalan:** yok. **Sıradaki:** onaydan sonra G6b (koşu döngüsü + zıplamalar), sonra G6c (loaf kafa izleme).
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 

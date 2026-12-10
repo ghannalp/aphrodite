@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { anims, WALK, TURN_KEYS } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
-const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk" };
+const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch" };
 // tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
 const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep", sit_ear_twitch: "sit_idle",
   sit_yawn: "sit_idle", sit_lick: "sit_idle", loaf_lick: "loaf_idle", stand_stretch: "stand_idle", loaf_stretch: "loaf_idle",
   stand_look_around: "stand_idle", sit_look_around: "sit_idle", loaf_look_around: "loaf_idle",
   sit_tail_swish: "sit_idle", loaf_tail_swish: "loaf_idle", stand_tail_swish: "stand_idle",
-  wall_scratch: "stand_idle" };
+  wall_scratch: "stand_idle", crouch_wiggle: "crouch" };
 
 test("walk_dx_matches_stride", () => {
   const def = anims.walk();
@@ -132,4 +132,29 @@ test("merge_duplicates_sums_ms", () => {
   const frames = [{ ms: 100, dx: 0 }, { ms: 100, dx: 0 }, { ms: 100, dx: 0 }, { ms: 100, dx: 2 }, { ms: 100, dx: 2 }];
   const r = mergeDuplicateFrames(frames, [img(1), img(1), img(2), img(2), img(2)]);
   assert.deepEqual(r.frames.map((f) => f.ms), [200, 100, 100, 100]);
+});
+
+test("hunt_chain_connects_and_paws_hold", () => {
+  // avlanma zinciri: crouch → pounce → LAND → (caught | missed) → sit_idle; uçlar birebir
+  const pounce = anims.pounce().frames, crouch0 = anims.crouch().frames[0].pose, sit0 = anims.sit_idle().frames[0].pose;
+  assert.deepEqual(pounce[0].pose, crouch0);
+  for (const name of ["pounce_caught", "pounce_missed"]) {
+    const f = anims[name]().frames;
+    assert.deepEqual(f[0].pose, pounce.at(-1).pose, `${name}: LAND ile başlamalı`);
+    assert.deepEqual(f.at(-1).pose, sit0, `${name}: sit_idle ile bitmeli`);
+  }
+  // yerdeki pati ekranda sabit: iki karede de aynı yerde basıyorsa karede tam dx kadar geri gider
+  for (const name of ["stalk", "stand_to_stalk", "stalk_to_crouch", "pounce", "pounce_caught", "pounce_missed"]) {
+    const def = anims[name](), f = def.frames, n = f.length;
+    for (let i = 0; i < n - (def.loop ? 0 : 1); i++) {
+      const a = f[i], b = f[(i + 1) % n];
+      assert.ok(Number.isInteger(a.dx) && a.dx >= 0, `${name} kare ${i}: dx ${a.dx}`);
+      for (const leg of ["fn", "ff", "hn", "hf"]) {
+        const pa = a.pose.legs[leg], pb = b.pose.legs[leg];
+        if (pa.onGround === false || pb.onGround === false || pa.paw[1] !== pb.paw[1] || pa.paw[1] < 107) continue;
+        assert.ok(Math.abs(pb.paw[0] - pa.paw[0] + a.dx) < 1e-6, `${name} kare ${i} ${leg}: pati ${pb.paw[0] - pa.paw[0]} kaydı, dx ${a.dx}`);
+      }
+    }
+  }
+  assert.equal(anims.stalk().frames.reduce((s, f) => s + f.dx, 0), 16, "stalk: döngüde 16 px");
 });

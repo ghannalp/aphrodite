@@ -3,7 +3,7 @@
 // (geçişler buna bağlanır); yürümede ayak kaymaz (yerdeki pati karede tam dx kadar geri gider).
 import { sampleFrames, procFrames, GROUND_POINT } from "../anim.js";
 import { stand, sit, loaf, sleep, sleepCurl, sleepSide } from "./poses_side.js";
-import { easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
+import { easeInOut, easeInOutSoft, lerpPose, linear, sampleAnimation } from "../pose.js";
 import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5;
@@ -649,6 +649,203 @@ function wallScratchPose(t) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// G6a: avlanma. Fark etme → sinsice yürüme (stalk: alçak, yavaş) → çömelme (crouch) → popo sallama → atılma (pounce)
+// → konma (LAND) → sonuç: yakaladı (patilerle iki kez bastırır, kalkıp oturur) / kaçırdı (patileri kaldırıp altına
+// bakar, oturur). Uçlar boşta pozlara bağlanır (stand_idle başı, sit_idle sonu); stalk ve crouch kendi döngüleri, ilk
+// kareleri geçişlerin bağlandığı poz. Yerdeki pati ekranda sabit (pencere dx kadar ilerlerken karede dx kadar geri).
+const HUNT_TAIL = { tail0: 95, tail1: 10, tail2: 10, tail3: 10, tail4: 10, tail5: 10 };
+function lowPose(dy, neck, head, spine = 0) {
+  const p = standIdlePose(0);
+  p.y += dy;
+  Object.assign(p.angles, { spine, neck: p.angles.neck + neck, head, earN: 6, earF: 6, ...HUNT_TAIL });
+  return p;
+}
+/** a → b: gövde [b0, b1] aralığında, patiler kendi adım aralıklarında kalkıp taşınır (yalnız kalkıkken yer değiştirir). */
+function moveBetween(t, a, b, [b0, b1], steps = {}) {
+  const p = lerpPose(a, b, phase(t, b0, b1), linear);
+  for (const [leg, [t0, t1, lift]] of Object.entries(steps)) {
+    const u = phase(t, t0, t1);
+    p.legs[leg].paw = stepPaw(a.legs[leg].paw, b.legs[leg].paw, u, lift);
+  }
+  return p;
+}
+export const STALK = { N: 16, dx: 1, stance: 12, dy: 7,
+  legs: { hn: [0, 22.3, G, 1.6], fn: [4, 75.4, G, 2.0], hf: [8, 27.8, G - 1, 1.4], ff: [12, 72.5, G - 1, 1.6] } };
+const STALK_BASE = lowPose(STALK.dy, 45, 5);
+function stalkPose(f) {
+  const { N, dx, stance, legs } = STALK, reach = stance * dx;
+  const p = structuredClone(STALK_BASE);
+  for (const [leg, [off, x0, gy, lift]] of Object.entries(legs)) {
+    const k = (((f - off) % N) + N) % N, L = p.legs[leg], hind = leg[0] === "h";
+    const back = x0 - reach / 2, front = x0 + reach / 2;
+    if (k <= stance) {
+      L.paw = [front - dx * k, gy]; L.onGround = true; L.pawAng = 0;
+      if (hind) L.hock = 20 + 10 * (k / stance);
+    } else {
+      const u = (k - stance) / (N - stance), s = Math.sin(Math.PI * u);
+      L.paw = [back + (front - back) * easeInOut(u), gy - lift * s]; L.onGround = false;
+      if (hind) { L.hock = 30 - 10 * u + 10 * s; L.pawAng = 20 * s; } else L.pawAng = 30 * s;
+    }
+  }
+  const ph = (TAU * f) / N;
+  p.y += 0.3 * Math.sin(2 * ph);              // gövde neredeyse hiç yaylanmaz
+  p.angles.neck -= 1.5 * Math.sin(2 * ph);    // kafa sabit kalır (gözler avda)
+  p.angles.tail5 += 6 * Math.sin(ph);         // kuyruk ucu ağır kıpırtı
+  return p;
+}
+const CROUCH = (() => {
+  const p = lowPose(13, 50, 8, 4);
+  p.legs.hn = { ...p.legs.hn, paw: [30, G], hock: 50 };
+  p.legs.hf = { ...p.legs.hf, paw: [35, G - 1], hock: 50 };
+  p.legs.fn = { ...p.legs.fn, paw: [74, G] };
+  p.legs.ff = { ...p.legs.ff, paw: [69, G - 1] };
+  return p;
+})();
+const CROUCH_T = 4;
+function crouchPose(t) {
+  const p = structuredClone(CROUCH);
+  p.breath = 0.5 - 0.5 * Math.cos((TAU * t) / 2);          // heyecanlı, hızlı nefes
+  p.angles.tail5 += 10 * Math.sin((TAU * t) / 2);          // kuyruk ucu seğirir
+  p.angles.tail4 += 4 * Math.sin((TAU * t) / 2 - 0.6) + 4 * Math.sin(0.6);
+  return p;
+}
+const S2STK_T = 2.4;
+function standToStalkPose(t) {
+  const a = standIdlePose(0), b = stalkPose(0);
+  if (t <= 0) return a;
+  if (t >= S2STK_T) return b;
+  const p = moveBetween(t, a, b, [0.5, 2.3], { hn: [0.8, 1.3, 2], hf: [1.1, 1.6, 2], fn: [1.4, 1.85, 2], ff: [1.7, 2.15, 2] });
+  const n = hump(t, 0, 0.3, 0.7, 1.3);                        // fark etme: kafa kalkar, donar
+  addAngles(p, { neck: -6 * n, head: -4 * n });
+  p.angles.earN = p.angles.earF = 6 * phase(t, 0, 0.3);      // kulaklar hemen öne
+  return p;
+}
+const STK2C_T = 1;
+function stalkToCrouchPose(t) {
+  const a = stalkPose(0), b = CROUCH;
+  if (t <= 0) return a;
+  if (t >= STK2C_T) return structuredClone(b);
+  return moveBetween(t, a, b, [0, 1], { hf: [0, 0.45, 1.5], hn: [0.2, 0.55, 1], fn: [0.35, 0.7, 1.5], ff: [0.55, 0.9, 1.5] });
+}
+const WIG_T = 2.4;
+const crouchWigglePose = micro(CROUCH, WIG_T, (t, p) => {
+  const k = hump(t, 0, 0.4, 1.9, 2.4), w = Math.sin((TAU * t) / 0.4);
+  p.y += -2 * k + 0.8 * w * k;                                // sağrı kalkar ve iki yana sallanır
+  p.angles.spine += 3 * k;
+  p.legs.hn.paw[1] -= 1.2 * Math.max(0, w) * k;               // arka patiler sırayla basar
+  p.legs.hf.paw[1] -= 1.2 * Math.max(0, -w) * k;
+  addAngles(p, { tail4: 6 * w * k, tail5: 15 * w * k });
+});
+// Atılma ve sonuçlar "dünya" konumunda kurulur (x, atılmanın başındaki pencereye göre), kare pozu = dünya pozu − pencere
+// kayması. Pencere tam sayı px ilerler; yerdeki pati dünyada sabit olduğu için ekranda kaymaz.
+function shiftPose(p, s) {
+  p.x += s;
+  for (const L of Object.values(p.legs)) L.paw = [L.paw[0] + s, L.paw[1]];
+  return p;
+}
+/** Dünya pozlu animasyon: win(t) pencere kayması (tam sayı px); kare i'den sonra pencere win(t[i+1]) − win(t[i]) ilerler. */
+function worldAnim(name, T, fps, world, win, first, last) {
+  return procFrames({ name, loop: false, duration: T, fps, dx: (i) => win((i + 1) / fps) - win(i / fps),
+    fn: (t) => (t <= 0 ? structuredClone(first) : t >= T ? structuredClone(last) : shiftPose(world(t), -win(t))) });
+}
+// LAND: konma pozu — ön patiler önde yere bastırılmış, göğüs alçak, sağrı yukarıda, kuyruk arkada alçak (karede kalır).
+export const LAND = (() => {
+  const p = lowPose(8, 55, 30, 14);
+  p.x = 38;
+  Object.assign(p.angles, { tail0: 105, tail1: 12, tail2: 12, tail3: 12, tail4: 10, tail5: 8 });
+  p.legs.fn = { ...p.legs.fn, paw: [88, G] };
+  p.legs.ff = { ...p.legs.ff, paw: [84, G - 1] };
+  p.legs.hn = { ...p.legs.hn, paw: [36, G], hock: 30 };
+  p.legs.hf = { ...p.legs.hf, paw: [41, G - 1], hock: 30 };
+  return p;
+})();
+// pounce (1,4 sn, 15 fps): yüklenme 0–0,25 · itme 0,25–0,45 (arka patiler yerde) · uçuş 0,45–0,78 (pencere POUNCE.D px
+// ilerler) · konma 0,78–0,95 (ön patiler yerde) · oturma 0,95–1,4. Son kare LAND.
+export const POUNCE = { T: 1.4, fps: 15, D: 36, fly: [0.45, 0.78] };
+const pounceWin = (t) => Math.round(POUNCE.D * clamp01((t - POUNCE.fly[0]) / (POUNCE.fly[1] - POUNCE.fly[0])));
+const POUNCE_KEYS = (() => {
+  const D = POUNCE.D, c = CROUCH;
+  const load = structuredClone(c);
+  load.y += 1.5; addAngles(load, { spine: -3, tail5: 20, tail4: 8 });
+  const ext = structuredClone(c);
+  ext.x += 8; ext.y -= 6;
+  addAngles(ext, { spine: -22, neck: -12, earN: 2, earF: 2 });
+  ext.legs.hn.hock = ext.legs.hf.hock = 10;
+  ext.legs.fn = { ...ext.legs.fn, paw: [88, 96], onGround: false, pawAng: 30 };
+  ext.legs.ff = { ...ext.legs.ff, paw: [84, 98], onGround: false, pawAng: 30 };
+  const air = structuredClone(c);
+  air.x += 26; air.y -= 16;
+  Object.assign(air.angles, { spine: -4, head: 5, earN: -8, earF: -8, tail0: 120, tail1: 3, tail2: 3, tail3: 3, tail4: 2, tail5: 2 });
+  air.angles.neck = c.angles.neck - 10;
+  air.legs.fn = { ...air.legs.fn, paw: [113, 90], onGround: false, pawAng: 10 };
+  air.legs.ff = { ...air.legs.ff, paw: [109, 92], onGround: false, pawAng: 10 };
+  air.legs.hn = { ...air.legs.hn, paw: [29, 98], onGround: false, hock: 8, pawAng: 30 };
+  air.legs.hf = { ...air.legs.hf, paw: [33, 99], onGround: false, hock: 8, pawAng: 30 };
+  const touch = shiftPose(structuredClone(LAND), D);
+  touch.y -= 5; addAngles(touch, { spine: 10, tail0: -10 });
+  touch.legs.hn = { ...touch.legs.hn, paw: [24 + D, 100], onGround: false };
+  touch.legs.hf = { ...touch.legs.hf, paw: [28 + D, 101], onGround: false };
+  const land = shiftPose(structuredClone(LAND), D);
+  return [{ t: 0, pose: c }, { t: 0.25, pose: load }, { t: 0.45, pose: ext }, { t: 0.6, pose: air, ease: linear },
+    { t: 0.78, pose: touch, ease: linear }, { t: 0.95, pose: land }, { t: POUNCE.T, pose: land }];
+})();
+function pounceWorld(t) {
+  const p = sampleAnimation(POUNCE_KEYS, t);
+  p.y += 1.5 * hump(t, 0.95, 1.05, 1.1, 1.35);              // konunca hafif çöküp toparlanır
+  return p;
+}
+// Sonuçlar (10 fps): LAND'den sit_idle'a. Kedi oturmak için arka patilerini öne toplar; pencere RES_S px ilerler (ön
+// patiler neredeyse yerinde kalır). Kuyruk havadan geriye-aşağı süpürülüp öne dolanır (stand_to_sit gibi).
+const RES_S = 20;
+function landToSit(t, t0, T = 2) {
+  // kuyruk 105 → 4: aşağıdan öne dolanır (açı azalırken gövdenin altından geçer)
+  const sitW = shiftPose(sitIdlePose(0), RES_S);
+  const w = (a, b) => [t0 + a * T, t0 + b * T];
+  const body = phase(t, ...w(0.05, 0.95));
+  const p = lerpPose(LAND, sitW, body, linear);
+  const steps = { hn: [0, 0.45, 4], hf: [0.2, 0.65, 3.5], fn: [0.6, 0.8, 1.5], ff: [0.7, 0.9, 1.5] };
+  for (const [leg, [a, b, lift]] of Object.entries(steps)) {
+    const u = phase(t, ...w(a, b)), L = p.legs[leg];
+    L.paw = stepPaw(LAND.legs[leg].paw, sitW.legs[leg].paw, u, lift);
+    L.state = u < 0.5 ? LAND.legs[leg].state : sitW.legs[leg].state;
+    if (leg[0] === "f") L.wristAt = lerp2(LAND.legs[leg].wristAt, SIT_WRIST, body);
+  }
+  const tl = phase(t, ...w(0.3, 1));
+  for (const k of ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"]) p.angles[k] = lerpN(LAND.angles[k], sitW.angles[k], tl);
+  const curl = Math.sin(Math.PI * tl);
+  for (const [k, a] of [["tail1", 16], ["tail2", 34], ["tail3", 40], ["tail4", 30], ["tail5", 18]]) p.angles[k] += a * curl;
+  for (const k of ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"])
+    p.shifts[k] = [0, 1].map((i) => lerpN(LAND.shifts[k]?.[i] ?? 0, sitW.shifts[k]?.[i] ?? 0, tl));
+  p.tailFront = tl > 0.8;
+  return p;
+}
+const resWin = (t0, T = 2) => (t) => Math.round(RES_S * phase(t, t0 + 0.05 * T, t0 + 0.95 * T));
+// Yakaladı (3,8 sn): patilerle iki kez bastırır (göğüs iner, kafa aşağı bakar), sonra kalkıp gururla oturur.
+const CAUGHT = { T: 3.8, sit: 1.6 };
+function caughtWorld(t) {
+  const p = landToSit(t, CAUGHT.sit);
+  const press = hump(t, 0.2, 0.45, 0.5, 0.75) + hump(t, 0.85, 1.1, 1.15, 1.4);
+  p.y += 1.5 * press;
+  addAngles(p, { spine: 7 * press, neck: 4 * press, head: 10 * press });
+  const proud = hump(t, 1.6, 2.2, 3.2, 3.8);                  // çene yukarıda, gözler memnun kısık
+  addAngles(p, { neck: -8 * proud, head: -6 * proud });
+  p.face = { ...p.face, eyeOpen: 1 - 0.35 * proud };
+  return p;
+}
+// Kaçırdı (4,2 sn): ön patileri kaldırıp altına bakar (boş), şaşkın kafa kaldırır, kulak kıpırdar, sonra oturur.
+const MISSED = { T: 4.2, sit: 2 };
+function missedWorld(t) {
+  const p = landToSit(t, MISSED.sit);
+  const peek = hump(t, 0.2, 0.6, 1.1, 1.5);
+  p.legs.fn.paw = [p.legs.fn.paw[0] - 3 * peek, p.legs.fn.paw[1] - 5 * peek];
+  p.legs.ff.paw = [p.legs.ff.paw[0] - 2 * peek, p.legs.ff.paw[1] - 3 * peek];
+  p.legs.fn.pawAng = 25 * peek; p.legs.ff.pawAng = 20 * peek;
+  addAngles(p, { neck: 6 * peek, head: 22 * peek });
+  const huh = hump(t, 1.5, 1.8, 2.2, 2.6);
+  addAngles(p, { head: -12 * huh, earN: -10 * huh, earF: 4 * huh });
+  return p;
+}
+// ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -751,4 +948,14 @@ export const anims = {
   loaf_tail_swish: () => procFrames({ name: "loaf_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: loafSwishPose }),
   stand_tail_swish: () => procFrames({ name: "stand_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: standSwishPose }),
   wall_scratch: () => procFrames({ name: "wall_scratch", loop: false, duration: WS_T, fps: 10, fn: wallScratchPose }),
+  stand_to_stalk: () => procFrames({ name: "stand_to_stalk", loop: false, duration: S2STK_T, fps: 10, fn: standToStalkPose }),
+  stalk: () => ({ name: "stalk", view: "side", loop: true,
+    frames: Array.from({ length: STALK.N }, (_, f) => ({ pose: stalkPose(f), ms: 100, ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: STALK.dx })) }),
+  stalk_to_stand: () => procFrames({ name: "stalk_to_stand", loop: false, duration: S2STK_T, fps: 10, fn: (t) => standToStalkPose(S2STK_T - t) }),
+  stalk_to_crouch: () => procFrames({ name: "stalk_to_crouch", loop: false, duration: STK2C_T, fps: 10, fn: stalkToCrouchPose }),
+  crouch: () => procFrames({ name: "crouch", loop: true, duration: CROUCH_T, fps: 10, fn: crouchPose }),
+  crouch_wiggle: () => procFrames({ name: "crouch_wiggle", loop: false, duration: WIG_T, fps: 15, fn: crouchWigglePose }),
+  pounce: () => worldAnim("pounce", POUNCE.T, POUNCE.fps, pounceWorld, pounceWin, CROUCH, LAND),
+  pounce_caught: () => worldAnim("pounce_caught", CAUGHT.T, 10, caughtWorld, resWin(CAUGHT.sit), LAND, sitIdlePose(0)),
+  pounce_missed: () => worldAnim("pounce_missed", MISSED.T, 10, missedWorld, resWin(MISSED.sit), LAND, sitIdlePose(0)),
 };
