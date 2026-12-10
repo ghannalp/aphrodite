@@ -454,6 +454,105 @@ function turnPose(t) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// G3: esneme, pati yalama, gerinme. Hepsi tek seferlik mikro: ilgili boşta döngünün ilk karesiyle başlar ve biter
+// (uç kareler birebir). Patiler yalnız kalkıkken yer değiştirir. Ölçüler `local/olcum/geo.mjs` (kafa/ağız/omuz).
+const lerpN = (a, b, u) => a + (b - a) * u;
+const lerp2 = (a, b, u) => [lerpN(a[0], b[0], u), lerpN(a[1], b[1], u)];
+/** a..b arasında 0→1, c..d arasında 1→0 (yumuşak tepe). */
+const hump = (t, a, b, c, d) => phase(t, a, b) * (1 - phase(t, c, d));
+/** Açılara fark ekle (pozu yerinde değiştirir). */
+function addAngles(p, add) { for (const [k, v] of Object.entries(add)) p.angles[k] = (p.angles[k] ?? 0) + v; }
+/** Uç karelerde idle0'ın birebir kopyası, arada fn(t, p) ile değiştirilmiş kopya. */
+const micro = (idle0, T, fn) => (t) => {
+  if (t <= 0 || t >= T) return structuredClone(idle0);
+  const p = structuredClone(idle0);
+  fn(t, p);
+  return p;
+};
+
+// Oturarak esneme (2,8 sn): derin nefes alırken kafa kalkar, gözler kısılır, ağız kocaman açılır (kulaklar hafif
+// geriye), kapanınca dil bir an dudak yalar, kafa yerine iner.
+const YAWN_T = 2.8;
+function yawnFace(t, p, k = 1) {
+  const up = hump(t, 0.1, 0.8, 1.75, 2.5);
+  addAngles(p, { head: -18 * up * k, neck: -5 * up * k, earN: -10 * up, earF: -6 * up });
+  p.breath = Math.min(1, (p.breath ?? 0) + hump(t, 0.0, 0.7, 1.4, 2.4));
+  const eyes = 1 - 0.7 * phase(t, 0.3, 0.6) - 0.3 * phase(t, 0.6, 0.8) + phase(t, 1.8, 2.3);
+  p.face = { ...p.face, eyeOpen: clamp01(eyes), mouth: t > 0.62 && t < 1.72 ? 1 : 0, tongue: t > 1.85 && t < 2.08 ? 1 : 0 };
+}
+const sitYawnPose = (t) => micro(sitIdlePose(0), YAWN_T, yawnFace)(t);
+
+// Pati yalama (5 sn): yakın ön pati kalkar, tabanı içe döner (yastıklar görünür); kafa iner, dört kez yalar (dil +
+// kafa küçük aşağı vuruşu, gözler yarı kapalı), sonra pati yere iner. Pati hedefi ağzın hemen altında.
+const LICK_T = 5;
+function lickPose(t, p, { paw0, pawTo, state0, neck, head, lickA = 1.1, lickB = 3.7 }) {
+  const u = phase(t, 0.15, 1.0) * (1 - phase(t, 4.0, 4.85));
+  const L = p.legs.fn;
+  const win = hump(t, lickA, lickA + 0.1, lickB - 0.1, lickB);
+  const k = Math.max(0, Math.sin((TAU * Math.max(0, t - lickA)) / 0.65)) * win;   // yalama vuruşu 0..1
+  L.paw = [lerpN(paw0[0], pawTo[0], u) - 0.5 * k, lerpN(paw0[1], pawTo[1], u) - 0.6 * k];
+  L.state = u > 0.12 ? "lift" : state0;
+  L.pawAng = -70 * u;
+  if (L.wristAt && u > 0) L.wristAt = null;
+  const look = hump(t, 0.4, 1.1, 3.8, 4.6);
+  addAngles(p, { neck: neck * look + 3 * k, head: head * look + 6 * k });
+  p.face = { ...p.face, eyeOpen: 1 - 0.5 * look, tongue: k > 0.35 ? 1 : 0 };
+}
+const sitLickPose = (t) => micro(sitIdlePose(0), LICK_T, (t2, p) =>
+  lickPose(t2, p, { paw0: sit.legs.fn.paw, pawTo: [79, 75], state0: "sit", neck: 22, head: 30 }))(t);
+const loafLickPose = (t) => micro(loafIdlePose(0), LICK_T, (t2, p) => {
+  // loaf'ta pati göğsün altından çıkar; göğüs biraz kalkar ki pati ağza yetişsin
+  const rise = hump(t2, 0.1, 0.9, 4.1, 4.9);
+  p.y -= 3 * rise;
+  addAngles(p, { spine: -6 * rise, chest: -4 * rise });
+  lickPose(t2, p, { paw0: loaf.legs.fn.paw, pawTo: [89, 87], state0: "curl", neck: 14, head: 28 });
+})(t);
+
+// Ayakta gerinme (4,6 sn, "aşağı bakan köpek"): ön patiler sırayla öne adım atar, göğüs yere iner (kalça yukarıda,
+// kuyruk dik), gözler kapanır, kısa titreme; sonra göğüs kalkar ve patiler geri adımla eski yerine döner.
+const SSTR_T = 4.6;
+const standStretchPose = (t) => micro(standIdlePose(0), SSTR_T, (t, p) => {
+  const steps = { fn: [[0.15, 0.75], [3.55, 4.15], 15, 3], ff: [[0.45, 1.05], [3.85, 4.45], 14, 2.6] };
+  for (const [leg, [go, ret, dx, lift]] of Object.entries(steps)) {
+    const ug = phase(t, ...go), ur = phase(t, ...ret);
+    const u = ug * (1 - ur);
+    const air = Math.sin(Math.PI * clamp01((t - go[0]) / (go[1] - go[0]))) + Math.sin(Math.PI * clamp01((t - ret[0]) / (ret[1] - ret[0])));
+    const s = stand.legs[leg].paw;
+    const L = p.legs[leg];
+    L.paw = [s[0] + dx * u, s[1] - lift * air];
+    L.pawAng = 25 * air;
+    L.wristAt = lerp2(stand.legs[leg].wristAt, [-5.5, -2.6], u);   // uzanınca bilek düşer
+  }
+  const low = hump(t, 0.9, 2.0, 2.9, 3.7);
+  const shiver = 0.6 * Math.sin(TAU * t * 7) * hump(t, 2.0, 2.15, 2.6, 2.8);
+  p.x += 2.5 * low;
+  p.y -= 1.5 * low;
+  addAngles(p, { spine: 24 * low + shiver, chest: -6 * low, neck: -14 * low, head: -10 * low, tail0: -18 * low, tail1: -6 * low, tail2: -8 * low });
+  p.legX = { ...p.legX, f1: lerpN(stand.legX.f1, 5, low), f2: lerpN(stand.legX.f2, 5, low) };
+  p.face = { ...p.face, eyeOpen: 1 - 0.85 * hump(t, 1.4, 1.9, 2.8, 3.3) };
+})(t);
+
+// Yatarken gerinme (4,6 sn, uyanma zincirinde): kıvrık ön patiler çözülür ve yerde öne uzanır, göğüs öne kayar,
+// kafa kalkıp esner (gözler kapalı), sonra patiler geri çekilip yeniden kıvrılır.
+const LSTR_T = 4.6;
+const loafStretchPose = (t) => micro(loafIdlePose(0), LSTR_T, (t, p) => {
+  const reach = hump(t, 0.3, 1.5, 3.4, 4.4);
+  const ex = { fn: [0.3, 1.2, 3.5, 4.3, 22], ff: [0.55, 1.5, 3.3, 4.1, 20] };
+  for (const [leg, [a, b, c, d, dx]] of Object.entries(ex)) {
+    const u = hump(t, a, b, c, d);
+    const air = Math.sin(Math.PI * clamp01((t - a) / (b - a))) + Math.sin(Math.PI * clamp01((t - c) / (d - c)));
+    const L = p.legs[leg];
+    L.paw = [loaf.legs[leg].paw[0] + dx * u, loaf.legs[leg].paw[1] - 2.4 * air];
+    L.state = u > 0.35 ? "stand" : "curl";
+    L.pawAng = u > 0.35 ? 8 * u : 0;
+  }
+  p.x += 3 * reach;
+  p.legX = { f1: 4 * reach, f2: 4.2 * reach };
+  addAngles(p, { spine: 3 * reach, neck: -10 * reach });
+  yawnFace(clamp01((t - 1.2) / 2.0) * YAWN_T, p, 0.8);   // esneme gerinmenin tepesinde (kafa kalkık)
+})(t);
+
+// ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -544,4 +643,9 @@ export const anims = {
   loaf_to_sit: () => procFrames({ name: "loaf_to_sit", loop: false, duration: LOAF_T, fps: 10, fn: loafToSitPose }),
   loaf_to_sleep: () => procFrames({ name: "loaf_to_sleep", loop: false, duration: DOZE_T, fps: 10, fn: loafToSleepPose }),
   sleep_to_loaf: () => procFrames({ name: "sleep_to_loaf", loop: false, duration: WAKE_T, fps: 10, fn: sleepToLoafPose }),
+  sit_yawn: () => procFrames({ name: "sit_yawn", loop: false, duration: YAWN_T, fps: 10, fn: sitYawnPose }),
+  sit_lick: () => procFrames({ name: "sit_lick", loop: false, duration: LICK_T, fps: 10, fn: sitLickPose }),
+  loaf_lick: () => procFrames({ name: "loaf_lick", loop: false, duration: LICK_T, fps: 10, fn: loafLickPose }),
+  stand_stretch: () => procFrames({ name: "stand_stretch", loop: false, duration: SSTR_T, fps: 10, fn: standStretchPose }),
+  loaf_stretch: () => procFrames({ name: "loaf_stretch", loop: false, duration: LSTR_T, fps: 10, fn: loafStretchPose }),
 };

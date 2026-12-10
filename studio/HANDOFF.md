@@ -19,20 +19,28 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G2 (loaf + uyanma zinciri) `809a5dd` — ONAYLANDI (2026-12-10). Sıradaki iş G3. (`turn` `4d634ee` ve
-  `stand_to_walk` `c6e2709` de ONAYLANDI.)
-- **Son commit:** bu dosyayla birlikte, "feat(anim): G2 loaf + uyanma zinciri" (35/35 test yeşil). Önizleme
-  (`local/onizleme/`): `anim-loaf_idle/loaf_blink/sit_to_loaf/loaf_to_sit/loaf_to_sleep/sleep_to_loaf.gif`,
-  `g2-uyanma-zincir.gif` (sleep → sleep_to_loaf → loaf_idle → loaf_to_sit → sit_idle → sit_to_stand → stand_idle),
-  `g2-dalma-zincir.gif` (sit_idle → sit_to_loaf → loaf_idle → loaf_to_sleep → sleep), `*-serit.png` (üç geçiş).
-- **G2 içeriği** (`js/cat/anims_side.js`, "Yön değiştirme" bölümünden önce): `loaf_idle` (12 sn, 8 fps, nefes 4 sn,
-  kuyruk ucu, 7,8 sn'de kulak seğirmesi), `loaf_blink`, `sit_to_loaf` / `loaf_to_sit` (2,4 sn, aynı fonksiyon ters;
-  gövde iner, ön patiler sırayla kıvrılır, kuyruk sonra dolanır), `loaf_to_sleep` (4 sn: gözler ağırlaşır, iki yavaş
-  kırpma, kafa bir kez düşüp toparlanır, sonra iner), `sleep_to_loaf` (3,6 sn: kulak seğirir, gözler yarı → tam açılır,
-  kafa kalkar, patiler toparlanır). Ayar: `LOAF_T`, `DOZE_T`, `WAKE_T`, `eyesDoze`. Kareler arası IoU ≥ 0,92.
-- **Yarım kalan:** yok. `loaf_stretch` ve `sit_yawn` G3'e (gerinme/esneme) bırakıldı. Açık nokta (uygulama):
-  geçiş son karesi = boşta döngü ilk karesi → art arda gösterilirse 1 kare duraklama.
-- **Sıradaki:** onaydan sonra G3 (gerinme, esneme, pati yalama) → G4 → G5 → `wall_scratch`.
+- **Şu anki iş:** G3 (gerinme, esneme, pati yalama) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: `turn`
+  `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
+- **Son commit:** bu dosyayla birlikte "feat(anim): G3 gerinme/esneme/yalama" (35/35 test yeşil).
+- **G3 içeriği** (`js/cat/anims_side.js`, "G3:" bölümü, "Oturarak boşta"dan önce; hepsi mikro, `micro(idle0, T, fn)`:
+  uçlar boşta döngünün ilk karesiyle birebir, test MICRO eşlemesinde):
+  `sit_yawn` (2,8 sn: kafa kalkar, gözler kısılır, ağız açık 0,62–1,72 sn, sonda dil bir an; `yawnFace`),
+  `sit_lick` (5 sn: yakın ön pati `lift` + pawAng −70 ile göğsün önünden ağza [79,75], kafa iner neck+22/head+30,
+  4 yalama vuruşu = dil + kafa vuruşu; `lickPose`), `loaf_lick` (5 sn: göğüs 3 px kalkar, pati [89,87]),
+  `stand_stretch` (4,6 sn "aşağı bakan köpek": ön patiler sırayla 15/14 px öne adım, göğüs iner spine+24, kuyruk dik,
+  gözler kapanır, kısa titreme, geri adım), `loaf_stretch` (4,6 sn: kıvrık ön patiler 22/20 px öne uzanır, `legX`
+  geçici uzar, tepede esneme 0,8 ölçekte). Kareler arası en düşük IoU: yawn 0,97, sit_lick 0,93, loaf_lick 0,92,
+  loaf_stretch 0,95, stand_stretch 0,89 (kare 30, göğüs kalkarken; gerekirse `low` hump bitişi 3,7→3,9).
+- **Önizleme** (`local/onizleme/`): `anim-sit_yawn/sit_lick/loaf_lick/stand_stretch/loaf_stretch.gif`, `*-serit.png`
+  (aynı adlar), zincirler `g3-oturma-zincir.gif` (sit_idle → sit_yawn → sit_idle → sit_lick → sit_idle),
+  `g3-ayakta-zincir.gif` (stand_idle → stand_stretch → stand_idle), `g3-yatis-zincir.gif` (sleep → sleep_to_loaf →
+  loaf_stretch → loaf_idle → loaf_lick → loaf_idle).
+- **Ne tutmadı + neden:** yalamada pati ilk denemede ağzın altında, göğüs içinde kaldı (beyaz üstünde beyaz, görünmez) →
+  pati hedefi göğüs önüne/burun altına alındı, kafa daha çok eğildi. Ölçü aracı: `local/olcum/geo.mjs` (kafa, ağız,
+  omuz dünya konumu), kontak ızgarası `local/olcum/kontak.py`.
+- **Yarım kalan:** yok. Bilinen küçük nokta: esnemede ağız damgası küçük (profil `yawn` 6 satır); kullanıcı daha belirgin
+  isterse `face.js` `MUZZLE_PROFILE.yawn` büyütülür.
+- **Sıradaki:** onaydan sonra G4 (etrafa bakınma, kuyruk sallama) → G5 (`loaf_to_front`/`front_to_loaf`) → `wall_scratch`.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 
