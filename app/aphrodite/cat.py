@@ -147,6 +147,9 @@ class Cat(QObject):
     # --- sürükleme (basit hâli; sevme Adım 10'da) ---
     def begin_drag(self, cx: int, cy: int) -> None:
         self.dragging = True
+        if hasattr(self.policy, "on_grabbed"):
+            self.policy.on_grabbed()
+        self._start_drag_pose()
         self._fall_t = 0.0
         self._grab_dx = cx - self.x
         self._grab_dy = (self.world.floor_y - 1 - round(self.lift)) - cy   # imleç zemin noktasının bu kadar üstünde
@@ -162,10 +165,26 @@ class Cat(QObject):
         """Sürükleme duruşu kancası. `vx`: yumuşatılmış yatay sürükleme hızı (px/sn). `drag_scruff` çizimi gelince
         buradan eğim seviyesi seçilir (vx'e ters yönde sallanma; dururken merkeze dönüş). Şimdilik boş."""
 
+    def _start_drag_pose(self) -> None:
+        """Tutulunca (hangi durumda olursa olsun, yerken de) `drag_scruff` varsa o oynar; yoksa mevcut kare donar."""
+        name = choose_variant("drag_scruff", self._variants, self._rng)
+        if name in self.library:
+            anim = self.library[name]
+            self.animator.play(mirrored(anim) if self.facing_left and anim.view != "front" else anim, on_loop=None)
+
     def end_drag(self) -> None:
         self.dragging = False
         self._fall_from, self._fall_t = self.lift, 0.0
+        if self.lift <= 0:
+            self._landed()
         self._schedule()
+
+    def _landed(self) -> None:
+        """Bırakma bitti: beyin yeni konumu bilir, eski zincir iptal; şimdiki eylem hemen biter, taze eylem seçilir."""
+        if hasattr(self.policy, "on_dropped"):
+            self.policy.on_dropped(self.x)
+        self._action_done = True
+        self._x_rem = 0.0
 
     def step_lift(self, dt: float) -> None:
         """Bırakıldıktan sonra zemine iniş (hızlanarak, FALL_S saniyede)."""
@@ -177,6 +196,7 @@ class Cat(QObject):
         if u >= 1.0:
             self.lift = 0.0
             self._render()   # iniş günlüğü/geri çağrısı son konumu görsün (eski kareyi değil)
+            self._landed()
             if self.on_landed is not None:
                 self.on_landed()
 
@@ -197,7 +217,7 @@ class Cat(QObject):
             self._x_rem = want - step
             self.x = self.world.clamp_anchor(self.x + step, 112)
         guard = 0
-        while self._action_finished() and guard < 4:
+        while not self.dragging and self.lift <= 0 and self._action_finished() and guard < 4:
             self._begin(self._next())
             guard += 1
         self._render()

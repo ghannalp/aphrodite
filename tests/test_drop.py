@@ -1,0 +1,121 @@
+import random
+
+from aphrodite.brain import Brain
+from aphrodite.needs import Needs
+from aphrodite.props import Bowls
+from aphrodite.sprites import load_library
+
+
+def _b(state, **needs):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(5), Needs(energy=0.8, **needs), bounds=(110, 1800), x=1100, state=state, available=set(lib))
+    b.floor_y = 1000
+    b.bowls = Bowls(x=1200, food=1.0, water=1.0)
+    return b
+
+
+def _until(b, name, limit=60, now=0.0):
+    for _ in range(limit):
+        a = b.next_action(now)
+        if a.move_to_x is not None:
+            b.x = a.move_to_x
+        if a.anim == name:
+            return a
+    raise AssertionError(name)
+
+
+def test_drop_during_eat_cancels_meal_and_walks_back():
+    b = _b("stand", hunger=0.8)
+    _until(b, "eat")
+    assert b._meal is not None
+    b.on_grabbed()
+    assert b._meal is None and not b._queue
+    b.on_dropped(300)                                   # sol yarıya bırakıldı
+    assert b.x == 300 and b.interrupt_pending
+    walk = _until(b, "walk")
+    assert walk.move_to_x > 300 and not walk.facing_left   # hâlâ aç: kaba doğru yürür (mama kabı sağda)
+    _until(b, "eat")                                    # eski konuma sapmadan yeniden yemeye başlar
+    assert abs(b.x - b.bowls.stand_spot("food")[0]) <= 3
+
+
+def test_drop_during_walk_forgets_old_target():
+    b = _b("sit", hunger=0.8)
+    a = _until(b, "walk")
+    old_target = a.move_to_x
+    b.needs = Needs(energy=0.8, hunger=0.1, thirst=0.1)  # artık aç değil
+    b.on_dropped(200)
+    assert not b._queue
+    for _ in range(30):
+        a = b.next_action(0.0)
+        assert a.move_to_x != old_target or abs(old_target - 200) < 1
+        if a.move_to_x is not None:
+            assert abs(a.move_to_x - 200) < 1700
+            b.x = a.move_to_x
+
+
+def test_drop_clears_queued_wall_scratch():
+    b = _b("stand", claws=0.9)
+    b.needs.hunger = 0.1
+    b.next_action(0.0)                                    # tırnak planı kuyruğa girer
+    assert b._queue or b.state == "walk"
+    b.on_grabbed()
+    b.on_dropped(400)
+    names = []
+    for _ in range(3):
+        a = b.next_action(1.0)
+        names.append((a.anim, a.move_to_x))
+        if a.move_to_x is not None:
+            b.x = a.move_to_x
+    # eski zincirdeki mutlak x'lere değil, bırakılan konumdan yeni karara göre hareket
+    assert b.x >= 110 and b.stats["hunts"] == 0
+
+
+def test_drop_aborts_hunt_and_clamps_x():
+    b = _b("stand")
+    b.state = "crouch"
+    b.on_dropped(99999)
+    assert b.x == 1800 and b.state == "stand" and b._hunt is None
+
+
+def test_cat_drag_overrides_action_and_lands(monkeypatch):
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from aphrodite.cat import Cat
+    from aphrodite.window import CatWindow
+    from aphrodite.world import World
+    app = QApplication.instance() or QApplication([])
+    lib = load_library("app/assets")
+    b = _b("stand", hunger=0.8)
+    w = World(left=52, right=1900, floor_y=1000)
+    cat = Cat(lib, w, CatWindow(), b, 1100)
+    for _ in range(6):
+        cat._begin(cat._next())
+        if cat.action.anim == "eat":
+            break
+    cat.begin_drag(1100, 950)
+    assert b._meal is None and cat.dragging
+    cat.drag_to(300, 990)
+    cat.end_drag()                                         # zemine bırakıldı (lift = 0): hemen iner
+    assert b.x == cat.x == 300 and cat._action_done
+
+
+def test_drag_scruff_overrides_any_state_when_present():
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from aphrodite.cat import Cat
+    from aphrodite.window import CatWindow
+    from aphrodite.world import World
+    QApplication.instance() or QApplication([])
+    lib = load_library("app/assets")
+    lib["drag_scruff"] = lib["sit_idle"]                  # çizim gelince adı bu
+    b = _b("stand", hunger=0.8)
+    cat = Cat(lib, World(left=52, right=1900, floor_y=1000), CatWindow(), b, 1100)
+    for _ in range(6):
+        cat._begin(cat._next())
+        if cat.action.anim == "eat":
+            break
+    assert cat.animator.animation is not lib["sit_idle"]
+    cat.begin_drag(1100, 950)
+    assert cat.animator.animation is lib["sit_idle"]

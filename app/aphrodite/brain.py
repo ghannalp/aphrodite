@@ -193,6 +193,24 @@ class Brain:
             self.x = act.move_to_x
         return act
 
+    def on_grabbed(self) -> None:
+        """Kullanıcı kediyi tuttu: sürüyen eylem zinciri, av, yemek planı ve bekleyen kesinti hepsi geçersiz.
+        (Eski hedef x'ler artık yanlış yeri gösterir; kedi bırakılınca yeniden karar verir.)"""
+        self._queue.clear()
+        self._pending_dwell = self._dwell_state = None
+        self._hunt = self._meal = None
+        self._hunt_request = None
+        self.interrupt_pending = False
+        self.tracker.consume()
+        if self.state in ("crouch", "stalk", "pounced", "hunt"):
+            self.state = "stand"
+
+    def on_dropped(self, x: int) -> None:
+        """Bırakıldı: konum bırakılan yer (sınırlar içinde), taze karar. Hâlâ acıkmışsa yeniden kaba yürür."""
+        self.on_grabbed()
+        self.x = max(self.bounds[0], min(self.bounds[1], int(x)))
+        self.interrupt_pending = True
+
     def _on_interrupt(self) -> None:
         self._queue.clear()
         self._pending_dwell = None
