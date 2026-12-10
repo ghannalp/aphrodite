@@ -19,9 +19,27 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G6a (avlanma) YAPILDI — ONAY BEKLİYOR (2026-12-10). `wall_scratch` (`ce2c0ac`) de hâlâ onay bekliyor
-  (yönetici geri bildirim göndermedikçe dokunma). Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): G6a avlanma" (37/37 test yeşil).
+- **Şu anki iş:** G6b (koşu) YAPILDI — yönetici raporu bekliyor; sıradaki G6c (loaf kafa izleme). G6a yönetici
+  tarafından doğrulandı (`505414e`), kullanıcı bilgisayarda bakacak. `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor
+  (geri bildirim gelmedikçe dokunma). Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **Son commit:** bu dosyayla birlikte "feat(anim): G6b koşu" (38/38 test yeşil).
+- **G6b** (`anims_side.js`, "G6b: koşu" bölümü). Yeni adlar (sözleşmeye eklenecek — yönetici, manifest v2):
+  `run` (döngü 10 kare 15 fps, dx 4 → 40 px/0,67 sn ≈ yürümenin 2,5 katı; dörtnal: uzak arka → yakın arka → uzak ön →
+  yakın ön, son karede dört pati havada; kuyruk dik yukarı, ucu öne kıvrık; kulaklar biraz geride; `RUN`),
+  `run_hop` (run çeşidi, 14 kare: uçuş 5 kareye uzar, gövde 5 px kalkar; ilk kare = run'ın ilk karesi),
+  `walk_to_run` (1 sn 15 fps, pencere 2 → 4 px/kare), `run_to_walk` (1,2 sn, 4 → 2).
+- **Yöntem:** geçişler `steppedTransition`: pencere DX tablosuyla ilerler, her pati yalnız kendi adım aralığında kalkar;
+  ara basış yeri = o andaki gövdeye göre dinlenme yeri + (sonraki kalkışa kadar pencere kayması)/2 → bacak gerilmez.
+  Bacak gerilmesi ve kuyruk ucu ölçüsü: `node local/olcum/reach.mjs <ad>...` (omuz/kalça–pati uzaklığı; ayakta 34–38).
+- **Ölçü:** uçlar birebir; IoU en düşük run 0,84, run_hop 0,82, walk_to_run 0,85, run_to_walk 0,86; x 3–100 (kenara
+  değmiyor). Resim OKUNMADI.
+- **Önizleme:** `anim-{run,run_hop,walk_to_run,run_to_walk}.gif`, `run-serit.png`, zincir `g6b-kosu-zincir.gif`
+  (walk → walk_to_run → run ×3 → run_hop → run ×2 → run_to_walk → walk).
+- **Ne tutmadı + neden:** arkaya yatay kuyruk (açı −150/−132/−122) karenin soluna taşıyordu (kalça x≈30, kuyruk
+  kaydırmalarla ~40 px) → kuyruk dik (−110, kıvrım 4/8/12/16/20; x min 5). İlk geçişte eşit aralıklı basışlarla
+  run_to_walk'ta arka bacak 47 px'e geriliyordu → basış yeri gövdeye göre hesaplanır, yakın arkaya 3. adım.
+- **Yarım kalan:** yok. **Sıradaki:** G6c (loaf'ta yalnız kafa imlece döner, izleme).
+- (G6a ayrıntısı, doğrulandı:)
 - **G6a** (`js/cat/anims_side.js`, "G6a: avlanma" bölümü). Yeni adlar (sözleşmeye eklenmeli — yönetici):
   `stand_to_stalk` (2,4 sn: fark etme — kafa kalkar, kulaklar öne, donar — sonra alçalır, patiler sırayla),
   `stalk` (döngü, 16 kare 10 fps, dx 1 → 16 px/1,6 sn; gövde 7 px alçak, kafa sırt hizasında sabit, kuyruk alçak, patiler
@@ -43,7 +61,6 @@ commit mesajları projenin mevcut biçimini korur.
 - **Ne tutmadı + neden:** konma pozunda kuyruk havada (açı 220) direk gibi dikiliyordu; uçuşta arkaya uzanan kuyruk
   karenin solundan taşıyor ve **taşan çizgi satır sonundan sağ kenara sarıyordu** (x < 0 çizimi bir üst satırın sonuna
   düşüyor) → kuyruk alçak tutuldu (konma 105, uçuş 120). stand_to_stalk 1,8 sn'de IoU 0,76 → 2,4 sn (0,82).
-- **Yarım kalan:** yok. **Sıradaki:** onaydan sonra G6b (koşu döngüsü + zıplamalar), sonra G6c (loaf kafa izleme).
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 

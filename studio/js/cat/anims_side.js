@@ -846,6 +846,103 @@ function missedWorld(t) {
   return p;
 }
 // ---------------------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------------
+// G6b: koşu (dörtnal). Ayak sırası: uzak arka → yakın arka → uzak ön → yakın ön; son karede dört pati havada
+// (toplanmış uçuş: arka patiler gövdenin altına gelir). Yerdeki pati karede tam dx kadar geri gider (ekranda sabit).
+export const RUN = { N: 10, fps: 15, dx: 4, stance: 3, dy: -1,
+  // bacak: [faz (kare), basma alanının ortası x, zemin y, salınım yüksekliği]
+  legs: { hf: [0, 30, G - 1, 6], hn: [1, 26, G, 6.5], ff: [4, 76, G - 1, 7], fn: [5, 80, G, 7.5] } };
+const RUN_Y = [0.5, 1, 1, 0.5, 0, 1, 1, 0.5, -0.5, -1.5];      // gövde yaylanması (basışta iner, uçuşta kalkar)
+const RUN_SP = [-3, -3, -2, 0, 2, 3, 3, 2, 0, -2];             // gövde eğimi: arka basınca göğüs kalkar, ön basınca iner
+const RUN_BASE = (() => {
+  const p = standIdlePose(0);
+  p.y += RUN.dy;
+  addAngles(p, { neck: 12, head: 10 });
+  Object.assign(p.angles, { earN: -6, earF: -6, tail0: -110, tail1: 4, tail2: 8, tail3: 12, tail4: 16, tail5: 20 });
+  return p;
+})();
+/** φ: döngü içindeki konum (kare cinsinden, 0..N); lift: zıplamada gövde ek yüksekliği (px). */
+function runPose(phi, lift = 0) {
+  const { N, dx, stance, legs } = RUN, reach = stance * dx;
+  const p = structuredClone(RUN_BASE);
+  for (const [leg, [off, x0, gy, up]] of Object.entries(legs)) {
+    const k = (((phi - off) % N) + N) % N, L = p.legs[leg], hind = leg[0] === "h";
+    const back = x0 - reach / 2, front = x0 + reach / 2;
+    if (k <= stance) {
+      L.paw = [front - dx * k, gy]; L.onGround = true; L.pawAng = 0;
+      if (hind) L.hock = 10 + 20 * (k / stance);
+    } else {
+      const u = (k - stance) / (N - stance), s = Math.sin(Math.PI * u);
+      const ux = hind ? easeInOut(u) : 1 - (1 - u) ** 2;      // ön pati öne erken uzanır
+      L.paw = [back + (front - back) * ux, gy - up * s - lift]; L.onGround = false;
+      if (hind) { L.hock = 30 - 20 * u + 25 * s; L.pawAng = 35 * s; } else L.pawAng = 70 * s;
+    }
+  }
+  const i = Math.floor(phi) % N, j = (i + 1) % N, w = phi - Math.floor(phi);
+  p.y += RUN_Y[i] + (RUN_Y[j] - RUN_Y[i]) * w - lift;
+  p.angles.spine += RUN_SP[i] + (RUN_SP[j] - RUN_SP[i]) * w;
+  const ph = (TAU * phi) / N;
+  p.angles.neck -= 2 * Math.sin(ph + 1);                       // kafa sabit kalmaya çalışır
+  p.angles.tail3 += 3 * Math.sin(ph - 0.6);
+  p.angles.tail5 += 6 * Math.sin(ph - 1.2);
+  return p;
+}
+const runFrames = (name, n, phiOf, liftOf = () => 0) => ({ name, view: "side", loop: true,
+  frames: Array.from({ length: n }, (_, f) => ({ pose: runPose(phiOf(f), liftOf(f)), ms: Math.round(1000 / RUN.fps),
+    ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: RUN.dx })) });
+// Zıplamalı koşu (run çeşidi): bir döngü, uçuş (son kare) 5 kareye uzar, gövde 5 px kalkar. İlk kare run'ın ilk karesi.
+export const HOP = { N: 14, at: 9, len: 5, h: 5 };
+const hopPhi = (f) => (f <= HOP.at ? f : HOP.at + (f - HOP.at) / HOP.len);
+const hopLift = (f) => (f <= HOP.at ? 0 : HOP.h * Math.sin((Math.PI * (f - HOP.at)) / HOP.len));
+
+/**
+ * Dünyada adım planlı geçiş (a → b, n kare): pencere DX[i] kadar ilerler; her pati yalnız kendi adım aralıklarında
+ * ([kare0, kare1, yay]) kalkar, adımlar arasında dünyada sabit (ekranda kaymaz). Gövde body(u) ile a'dan b'ye.
+ */
+function steppedTransition(a, b, n, DX, steps, body = easeInOut) {
+  const W = DX.reduce((acc, d, i) => (acc.push(acc[i] + d), acc), [0]);
+  return (i) => {
+    if (i <= 0) return structuredClone(a);
+    if (i >= n) return structuredClone(b);
+    const p = lerpPose(a, b, body(i / n), linear);
+    for (const [leg, ss] of Object.entries(steps)) {
+      const A = a.legs[leg].paw, B = [b.legs[leg].paw[0] + W[n], b.legs[leg].paw[1]], gy = leg.endsWith("n") ? G : G - 1;
+      // adım uçları: son adım b'de biter; aradakiler, patinin yerde kalacağı yolun (sonraki kalkışa kadarki pencere
+      // kayması d) ortası gövdenin altına gelecek yere basar: rest + d/2 (rest = o andaki gövdeye göre pati yeri)
+      const pts = ss.map(([, i1], k) => {
+        if (k === ss.length - 1) return B;
+        const rest = A[0] + (b.legs[leg].paw[0] - A[0]) * body(i1 / n), d = W[ss[k + 1][0]] - W[i1];
+        return [rest + d / 2 + W[i1], gy];
+      });
+      let pos = A, air = 0, ground = a.legs[leg].onGround !== false;
+      for (const [k, [i0, i1, lift]] of ss.entries()) {
+        const from = k ? pts[k - 1] : A;
+        if (i < i0) { pos = from; ground = k ? true : a.legs[leg].onGround !== false; break; }
+        const u = clamp01((i - i0) / (i1 - i0));
+        pos = stepPaw(from, pts[k], easeInOut(u), lift);
+        air = Math.sin(Math.PI * u); ground = u >= 1 && pts[k][1] >= gy;
+        if (u < 1) break;
+      }
+      const L = p.legs[leg];
+      L.paw = [pos[0] - W[i], pos[1]];
+      L.onGround = ground;
+      if (leg[0] === "h") { L.hock += 18 * air; L.pawAng = Math.max(L.pawAng ?? 0, 30 * air); }
+      else L.pawAng = Math.max(L.pawAng ?? 0, 55 * air);
+    }
+    return p;
+  };
+}
+// yürümeden koşuya: 1 sn (15 kare), pencere 2 → 4 px/kare hızlanır; son adımlar dörtnalın sırasına girer
+const W2R_N = 15, W2R_DX = [2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4];
+const W2R_STEPS = { fn: [[0, 3, 2], [6, 10, 4], [13, 15, 5]], ff: [[2, 6, 3], [12, 15, 5]],
+  hn: [[1, 5, 3], [9, 15, 5]], hf: [[3, 7, 3], [8, 15, 5]] };
+const w2r = steppedTransition(walkPose(0), runPose(0), W2R_N, W2R_DX, W2R_STEPS);
+// koşudan yürümeye: 1,2 sn (18 kare), 4 → 2 px/kare yavaşlar
+const R2W_N = 18, R2W_DX = [4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2];
+const R2W_STEPS = { hn: [[0, 1, 2], [4, 8, 4], [13, 17, 3]], ff: [[0, 4, 4], [9, 13, 3]], fn: [[0, 5, 4], [14, 18, 3]],
+  hf: [[2, 7, 4], [11, 15, 3]] };
+const r2w = steppedTransition(runPose(0), walkPose(0), R2W_N, R2W_DX, R2W_STEPS);
+
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -958,4 +1055,10 @@ export const anims = {
   pounce: () => worldAnim("pounce", POUNCE.T, POUNCE.fps, pounceWorld, pounceWin, CROUCH, LAND),
   pounce_caught: () => worldAnim("pounce_caught", CAUGHT.T, 10, caughtWorld, resWin(CAUGHT.sit), LAND, sitIdlePose(0)),
   pounce_missed: () => worldAnim("pounce_missed", MISSED.T, 10, missedWorld, resWin(MISSED.sit), LAND, sitIdlePose(0)),
+  run: () => runFrames("run", RUN.N, (f) => f),
+  run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),
+  walk_to_run: () => procFrames({ name: "walk_to_run", loop: false, duration: W2R_N / RUN.fps, fps: RUN.fps,
+    fn: (t) => w2r(Math.round(t * RUN.fps)), dx: (i) => W2R_DX[i] ?? 0 }),
+  run_to_walk: () => procFrames({ name: "run_to_walk", loop: false, duration: R2W_N / RUN.fps, fps: RUN.fps,
+    fn: (t) => r2w(Math.round(t * RUN.fps)), dx: (i) => R2W_DX[i] ?? 0 }),
 };

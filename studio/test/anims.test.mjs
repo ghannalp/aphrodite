@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { anims, WALK, TURN_KEYS } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
-const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch" };
+const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch", run: "run" };
 // tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
 const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep", sit_ear_twitch: "sit_idle",
   sit_yawn: "sit_idle", sit_lick: "sit_idle", loaf_lick: "loaf_idle", stand_stretch: "stand_idle", loaf_stretch: "loaf_idle",
@@ -144,7 +144,7 @@ test("hunt_chain_connects_and_paws_hold", () => {
     assert.deepEqual(f.at(-1).pose, sit0, `${name}: sit_idle ile bitmeli`);
   }
   // yerdeki pati ekranda sabit: iki karede de aynı yerde basıyorsa karede tam dx kadar geri gider
-  for (const name of ["stalk", "stand_to_stalk", "stalk_to_crouch", "pounce", "pounce_caught", "pounce_missed"]) {
+  for (const name of ["run", "run_hop", "walk_to_run", "run_to_walk", "stalk", "stand_to_stalk", "stalk_to_crouch", "pounce", "pounce_caught", "pounce_missed"]) {
     const def = anims[name](), f = def.frames, n = f.length;
     for (let i = 0; i < n - (def.loop ? 0 : 1); i++) {
       const a = f[i], b = f[(i + 1) % n];
@@ -157,4 +157,13 @@ test("hunt_chain_connects_and_paws_hold", () => {
     }
   }
   assert.equal(anims.stalk().frames.reduce((s, f) => s + f.dx, 0), 16, "stalk: döngüde 16 px");
+});
+
+test("run_gallop_has_flight_and_hop_variant_matches", () => {
+  // dörtnal: döngüde 40 px, en az bir karede dört pati havada; run_hop çeşidi run'ın ilk karesiyle başlar
+  const run = anims.run().frames, hop = anims.run_hop().frames;
+  assert.equal(run.reduce((s, f) => s + f.dx, 0), 40);
+  assert.ok(run.some((f) => ["fn", "ff", "hn", "hf"].every((l) => f.pose.legs[l].onGround === false)), "uçuş karesi yok");
+  assert.deepEqual(hop[0].pose, run[0].pose);
+  assert.ok(Math.min(...hop.map((f) => f.pose.y)) < Math.min(...run.map((f) => f.pose.y)) - 3, "zıplama yüksek değil");
 });
