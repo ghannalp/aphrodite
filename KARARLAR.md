@@ -35,3 +35,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · G5 önden yatış zinciri: TUTMADI — yatarken yerinde dönmek kötü göründü. Yeni yol: ayağa kalkar, döner, önden yatar (front_to_loaf tersi). Stüdyo'ya düzelttirildi.
 - 2026-12-10 · Koşma / hayali fare sıklığı: uyanıkken saatte 1–2 kez, her biri 5–15 sn. ONAYLANDI.
 - 2026-12-10 · Ayakta/otururken av ve enerji: enerji %40'ın altındaysa avlanmaz, yalnız izler. ONAYLANDI.
+- 2026-12-10 · G5 2. tur (kalk → dön → önden yat): ONAYLANDI (`55ef0ee`). Sıradaki wall_scratch, sonra G6.
