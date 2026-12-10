@@ -41,6 +41,7 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
 - **İki hesap (2026-12-10):** Proje zaman zaman öbür Claude hesabından sürdürülür; oturumlar hesaba bağlıdır, öbür
   hesapta görünmez. Oturum başında önce `handoff.md` oku (yönetici bunu her önemli olaydan sonra günceller); eski
   oturum bulunamazsa aynı çalışma kopyasında yeni oturum aç. Kural: `~/.claude/CLAUDE.md` "İki hesapla çalışma".
+- **Görsel tasarrufu (2026-12-10):** Claude resmi sana gönderir ama kendisi okumaz; okuması gerekirse küçük/birleşik/kırpılmış okur, ölçüyü betikle yapar; Stüdyo her animasyon onayından sonra `/handoff` + yeni oturum. Ayrıntı: `KARARLAR.md`.
 - Takip paneli (`/takip`) ilerlemeyi aşağıdaki Yol Haritası'ndaki `[ ]` / `[~]` / `[x]` işaretlerinden okur —
   bu biçimi bozma.
 
