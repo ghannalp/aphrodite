@@ -74,7 +74,9 @@
   "stand_to_drink",
   "drink",
   "drink_to_stand",
-  "sit_wait_bowl"
+  "sit_wait_bowl",
+  "drag_scruff",
+  "scruff_land"
  ],
  "variants": {
   "walk": [

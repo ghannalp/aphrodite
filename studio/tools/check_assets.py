@@ -35,6 +35,8 @@ EDGES = [
     # Adım 9 B — kapta yeme/içme (eki-4)
     ("stand_to_eat", STAND, "eat"), ("eat_to_stand", "eat", STAND),
     ("stand_to_drink", STAND, "drink"), ("drink_to_stand", "drink", STAND),
+    # Adım 9 — ense tutma: konma, asılı pozdan (drag_scruff kare 0) başlar, ayakta biter
+    ("scruff_land", "drag_scruff", STAND),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],

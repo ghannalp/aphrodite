@@ -261,7 +261,7 @@ Kum kabında kedi kabın ortasında çömelir; kumdayken patiler zeminden 13 px 
 
 Yeme/içme süresince kabın durumu uygulamanın işidir (ör. `eat` her N döngüde `full` → `half` → `empty`).
 
-## Sürükleme: ense tutma (önerilen, onay bekliyor)
+## Sürükleme: ense tutma (onaylı, app/assets'te)
 Kullanıcı kediyi sürüklerken kedi **ensesinden tutulmuş** gibi sarkar: bacaklar ve kuyruk aşağı salınır, gövde
 sürükleme yönünün tersine yatar.
 
