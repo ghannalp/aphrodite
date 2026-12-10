@@ -20,7 +20,7 @@ from .journal import Journal
 from .panel import StatusPanel
 from .props import Bowls, palettes
 from .propwin import BowlViews
-from .needs import Needs, catch_up, tick as needs_tick
+from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
 from .window import CatWindow
@@ -31,7 +31,10 @@ RUN_SH = Path(__file__).resolve().parents[2] / "run.sh"
 SAVE_EVERY_MS = 60_000
 
 
-def run(seconds: int = 0, state_path: Path | None = None) -> int:
+DEMO_RATE = 40.0   # --demo: açlık/susuzluk bu kat hızlı artar (≈1 dk içinde kaba gider)
+
+
+def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) -> int:
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)   # gizliyken kapanmasın
     state_path = state_path or persist.default_path()
@@ -48,7 +51,9 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     x = state["x"] if state["x"] is not None else (world.left + world.right) // 2
     window = CatWindow()
     needs = Needs(**state["needs"])
-    if state.get("saved_at") is not None:   # uygulama kapalıyken geçen süre
+    if demo:
+        needs = Needs(energy=0.8, hunger=0.65, thirst=0.7, claws=0.5)
+    elif state.get("saved_at") is not None:   # uygulama kapalıyken geçen süre
         needs = catch_up(needs, time.time() - state["saved_at"])
     brain = Brain(random.Random(), needs, bounds=(world.left + 56, world.right - 56), x=x,
                   available=set(library))
@@ -57,11 +62,18 @@ def run(seconds: int = 0, state_path: Path | None = None) -> int:
     bowls = Bowls.from_dict(state.get("bowls"), world.right - 170, default_pal, [p["id"] for p in pals])
     bowls.clamp(world.left + 56, world.right - 56)   # iki kasenin de durak noktası kedinin sınırları içinde kalsın
     brain.bowls = bowls
+    if demo:
+        brain.dwell_scale = 0.1
+        bowls.food, bowls.water = 0.0, 1.0   # mama kabı boş: sit_wait_bowl görünsün, sonra tepsiden "Mama koy"
     views = BowlViews(ASSETS, bowls, world.floor_y)
     journal = Journal(state.get("first_run"), state.get("daily"))
 
     def on_tick(dt: float, st: str) -> None:
-        brain.needs = needs_tick(brain.needs, dt, st)
+        brain.needs = needs_tick(brain.needs, dt, st, 120.0 if demo else 1.0)
+        if demo:
+            n = brain.needs
+            n.hunger = min(0.95, n.hunger + (DEMO_RATE - 1) * HUNGER_RISE * dt)
+            n.thirst = min(0.95, n.thirst + (DEMO_RATE - 1) * THIRST_RISE * dt)
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
 

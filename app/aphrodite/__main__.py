@@ -54,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--verbose", action="store_true", help="günlüğü terminale de yaz (varsayılan: yalnız uyarılar; demo kaydı dosyaya)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     args = ap.parse_args(argv)
+    if args.demo:   # beyin + kaplar + tepsi: normal uygulama, hızlandırılmış ihtiyaçlarla (kayıt dosyası XDG_CONFIG_HOME'a göre)
+        logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
+        from .app import run
+        return run(args.seconds, demo=True)
     if not (args.demo or args.pace):
         logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run

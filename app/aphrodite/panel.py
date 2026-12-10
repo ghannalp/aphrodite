@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .needs import Needs
+from .states import ANIM_STATES
 
 # Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
 BARS = (("Açlık", "hunger", True), ("Susuzluk", "thirst", True), ("Enerji", "energy", False),
@@ -136,7 +137,9 @@ class StatusPanel(QWidget):
         n = self.brain.needs
         for field, bar in self.bars.items():
             bar.set_value(getattr(n, field))
-        self.activity.setText("Şu an " + activity_text(self._last_anim, self.brain.state))
+        st = self.brain.state
+        anim = self._last_anim if ANIM_STATES.get(self._last_anim, ("", ""))[1] == st else ""   # eski eylem adı yeni durumu ezmesin
+        self.activity.setText("Şu an " + activity_text(anim, st))
         c, m = self.journal.today_counts()
         self.hunts.setText(f"Bugünkü avlar: {c} yakalandı, {m} kaçtı")
         d = self.journal.days_together()
