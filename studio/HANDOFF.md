@@ -4,6 +4,16 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
 `local_2b6203b9-4ef5-4157-a6b0-0c97bc3fddc7`); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
+## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
+- **Şu anki iş:** `turn` 3. tur animasyonu (onaylı anahtar şerit `82e9e22`'den) — BİTTİ, kullanıcı onayı bekliyor.
+- **Son commit:** `4d634ee` feat(anim): turn 3. tur (34/34 test yeşil). Önizleme: `local/onizleme/anim-turn.gif`,
+  `turn-zincir.gif`, `turn-serit.png`.
+- **Yarım kalan:** yok. Onay gelmezse düzeltme yeri `js/cat/anims_side.js` → `TURN_K` (köprü satırları kare 12–13),
+  `TURN_STEPS_A/B`. Ayrıntı: §4 "3. tur animasyon".
+- **Sıradaki:** onaydan sonra `stand_to_walk` (walk ilk karesi stand'den farklı) → G2 → G3 → G4 → G5 → `wall_scratch`.
+- Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
+  yöneticinin paneli 8766 (durdurma).
+
 ## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAYLANDI `fee3058`, 2026-12-09)
 
 `corner.js` (yeni), `model_front.js` (`sitCorner`, `sitFrontTuck`, `delegate`), `anims_front.js`, `render.js`:
