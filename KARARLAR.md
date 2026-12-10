@@ -52,3 +52,8 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Sürükleme: düz durmasın — ensesinden tutulmuş kedi gibi sarksın (bacaklar, kollar, kuyruk yerçekimiyle aşağı), sürükleme yönünün tersine hafif salınsın (sağa çekince sola kayar, sola çekince sağa). Stüdyo çizer (salınım seviyeli tablo), Uygulama hızla sürer.
 - 2026-12-11 · Yeni ihtiyaç: TIRNAK (6. gösterge). Tırnaklar zamanla uzar; belli aralıklarla ekranın kenarına gidip wall_scratch yapar, ihtiyaç sıfırlanır. Panelde gösterilir.
 - 2026-12-11 · Adım 9 A+B ONAYLANDI: kaplar/kum kabı (7 renk takımı, varsayılan mercan; Stüdyo `90df97d`), yeme/içme/boş kap başında bekleme (`9766e44`, `ba3ad0c`; kap kedinin 44 px önünde).
+- 2026-12-11 · Demo denemesi hataları (Uygulama'ya iletildi): kedi kapların İÇİNDEN geçmesin — yalnız yerken/içerken kapların arasında, diğer zamanlar önde; bırakınca o anki iş iptal, konum güncellenir (ortada wall_scratch olmasın); ense tutuşu her durumu ezer.
+- 2026-12-11 · Doldurma animasyonu: mama/su/kum koyunca ~1–2 sn — torba/sürahi belirir, eğilir, 1–2 kez sallanarak döker, kaybolur. Stüdyo C'den (kum) sonra, D'den (balon) önce çizer.
+- 2026-12-11 · Kap seviye çubuğu: yerken/içerken ve fare kabın üstündeyken küçük piksel çubuk kalan miktarı gösterir.
+- 2026-12-11 · Hızlar: demoda ihtiyaçlar hızlandırılmış; normal hız tablosu Uygulama'dan gelecek. İçme ~6–8 sn, yeme ~8–10 sn'ye kısalır.
+- 2026-12-11 · Durum paneli ve tepsi açılır pencereleri çok sade bulundu → farklı tarzda önizlemelerle kullanıcıyla tartışılacak, seçilen tarz uygulanacak.
