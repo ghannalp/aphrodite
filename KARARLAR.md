@@ -51,3 +51,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Kap renkleri: iki seçenek yerine KİŞİSELLEŞTİRME — birkaç hazır renk takımı (a, b + yenileri), kullanıcı panelden/tepsiden seçer. Şimdilik yalnız renk; ileride başka şeyler eklenebilir.
 - 2026-12-11 · Sürükleme: düz durmasın — ensesinden tutulmuş kedi gibi sarksın (bacaklar, kollar, kuyruk yerçekimiyle aşağı), sürükleme yönünün tersine hafif salınsın (sağa çekince sola kayar, sola çekince sağa). Stüdyo çizer (salınım seviyeli tablo), Uygulama hızla sürer.
 - 2026-12-11 · Yeni ihtiyaç: TIRNAK (6. gösterge). Tırnaklar zamanla uzar; belli aralıklarla ekranın kenarına gidip wall_scratch yapar, ihtiyaç sıfırlanır. Panelde gösterilir.
+- 2026-12-11 · Adım 9 A+B ONAYLANDI: kaplar/kum kabı (7 renk takımı, varsayılan mercan; Stüdyo `90df97d`), yeme/içme/boş kap başında bekleme (`9766e44`, `ba3ad0c`; kap kedinin 44 px önünde).
