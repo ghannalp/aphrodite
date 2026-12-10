@@ -200,6 +200,32 @@ function sitToCornerPose(t) {
 // corner_to_sit: tersi (aynı yavaşlıkta)
 const cornerToSitPose = (t) => sitToCornerPose(CORNER_T - t);
 
+
+// ---------------------------------------------------------------------------------------------
+// G5: yandan loaf ↔ önden loaf (eki-2: loaf_to_front, front_to_loaf). Ara açı (3/4) modeli yok → sit_to_corner gibi
+// TEK KESME, ama kesmeye yumuşak varılır: yandan loaf'ta kafa izleyiciye döner (0,15–0,95), sonra gövde yatayda
+// sıkışır (0,8–2,2; turn'deki `squash`, sx 1 → 0,43; önden loaf'un genişliği) ve kafa gövdenin ortasına, önden loaf'taki kafa
+// yerine kayar (76,1 → 55,45; 1 px aşağı). Kesme anında kafa iki modelde aynı yerde ve aynı çizim → yalnız gövde
+// değişir. Önden yatışa geçince kafa bir kez 1 px yerleşir (çökme), bekler. İlk kare loaf_idle, son kare loaf_front.
+const LFRONT_T = 3.7, LFRONT_CUT = 2.25;
+const LF_SQ = { cx: 50.8, sx: 0.43, headTo: 55.45, headDy: 0.95 };
+let LOAF0 = null;
+const loaf0 = () => (LOAF0 ??= sideAnims.loaf_idle().frames[0].pose);
+function loafToFrontPose(t) {
+  if (t >= LFRONT_CUT) {
+    const settle = clamp01((t - LFRONT_CUT) / 0.35) * (1 - clamp01((t - 2.8) / 0.6));
+    return settle > 0 ? frontPose(loafFront, { nod: Math.sin((Math.PI / 2) * settle) }) : loafFrontPose(0);
+  }
+  if (t <= 0) return structuredClone(loaf0());
+  const p = structuredClone(loaf0());
+  const v = easeInOut(clamp01((t - 0.15) / 0.8));
+  if (v > 0) p.face = { ...p.face, view: v };
+  const u = easeInOutSoft(clamp01((t - 0.8) / 1.4));
+  if (u > 0) p.squash = { cx: LF_SQ.cx, sx: 1 - (1 - LF_SQ.sx) * u, headTo: LF_SQ.headTo, headW: u, headDy: LF_SQ.headDy * u };
+  return p;
+}
+const frontToLoafPose = (t) => loafToFrontPose(LFRONT_T - t);
+
 export const anims = {
   loaf_front: () => procFrames({ name: "loaf_front", view: "front", loop: true, duration: 12, fps: 8, fn: loafFrontPose }),
   front_blink: () => procFrames({ name: "front_blink", view: "front", loop: false, duration: 0.6, fps: 12, fn: frontBlinkPose }),
@@ -214,4 +240,6 @@ export const anims = {
   sit_corner: () => procFrames({ name: "sit_corner", view: "front", loop: true, duration: 12, fps: 8, fn: sitCornerPose }),
   sit_to_corner: () => procFrames({ name: "sit_to_corner", view: "front", loop: false, duration: CORNER_T, fps: 10, fn: sitToCornerPose }),
   corner_to_sit: () => procFrames({ name: "corner_to_sit", view: "front", loop: false, duration: CORNER_T, fps: 10, fn: cornerToSitPose }),
+  loaf_to_front: () => procFrames({ name: "loaf_to_front", view: "front", loop: false, duration: LFRONT_T, fps: 10, fn: loafToFrontPose }),
+  front_to_loaf: () => procFrames({ name: "front_to_loaf", view: "front", loop: false, duration: LFRONT_T, fps: 10, fn: frontToLoafPose }),
 };

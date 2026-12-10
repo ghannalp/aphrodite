@@ -121,3 +121,16 @@ test("sit_corner_loop_and_transitions_connect_to_side_sit", () => {
     assert.equal(def.frames[0].ax, loop.frames[0].ax, "zemin noktası ortak");
   }
 });
+
+test("loaf_front_transitions_connect_to_side_loaf", () => {
+  const loaf0 = sideAnims.loaf_idle().frames[0].pose, front0 = anims.loaf_front().frames[0].pose;
+  for (const [name, a, b] of [["loaf_to_front", loaf0, front0], ["front_to_loaf", front0, loaf0]]) {
+    const def = anims[name]();
+    assert.equal(def.loop, false, name);
+    assert.deepEqual(def.frames[0].pose, a, `${name}: ilk kare`);
+    assert.deepEqual(def.frames[def.frames.length - 1].pose, b, `${name}: son kare`);
+    assert.ok(def.frames.reduce((s, f) => s + f.ms, 0) >= 3000, `${name}: yavaş (≥ 3 sn)`);
+    const kinds = def.frames.map((f) => (f.pose.front ? "F" : "S")).join("");
+    assert.match(kinds, name === "loaf_to_front" ? /^S+F+$/ : /^F+S+$/, `${name}: tek kesme`);
+  }
+});
