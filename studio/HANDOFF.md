@@ -14,8 +14,8 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
    açabilir (biriken resimler sıfırlanır).
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G2 (loaf + uyanma zinciri) — BİTTİ, kullanıcı onayı bekliyor. (`turn` `4d634ee` ve `stand_to_walk`
-  `c6e2709` ONAYLANDI.)
+- **Şu anki iş:** G2 (loaf + uyanma zinciri) `809a5dd` — ONAYLANDI (2026-12-10). Sıradaki iş G3. (`turn` `4d634ee` ve
+  `stand_to_walk` `c6e2709` de ONAYLANDI.)
 - **Son commit:** bu dosyayla birlikte, "feat(anim): G2 loaf + uyanma zinciri" (35/35 test yeşil). Önizleme
   (`local/onizleme/`): `anim-loaf_idle/loaf_blink/sit_to_loaf/loaf_to_sit/loaf_to_sleep/sleep_to_loaf.gif`,
   `g2-uyanma-zincir.gif` (sleep → sleep_to_loaf → loaf_idle → loaf_to_sit → sit_idle → sit_to_stand → stand_idle),
