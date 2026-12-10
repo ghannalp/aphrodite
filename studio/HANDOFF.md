@@ -19,7 +19,24 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
+- **Şu anki iş (2026-12-11): ADIM 9 çizimleri**, gruplar A eşyalar → B kaplarla kedi → C kum → D balonlar. Her grup
+  sonunda commit + bu dosya + `local/onizleme` + yöneticiye kısa İngilizce rapor, **onay gelmeden sonraki gruba geçme**.
+  Kullanıcı kararları (KARARLAR.md 2026-12-11): ihtiyaçlar açlık/susuzluk/enerji/keyif/tuvalet; mama/su/kumu kullanıcı
+  karşılar; kedi boş kap / dolu kum başında bekler + balon; tuvalet animasyonu BASİT (kaba gir, çömel, patilerle ört, çık);
+  balonlar küçük, nadir, kısa.
+- **A (eşyalar) — `cf421ac`, ONAY BEKLİYOR.** `studio/tools/props.py` (Python, analitik şekil + 4×4 alt örnek, kedideki
+  dış çizgi `lineWarm`): `prop_food_bowl`, `prop_water_bowl` (32×16; empty/half/full; su 2 kare parıltı),
+  `prop_litter_box` (88×26; clean/used; ön duvar 14 px, kum yüzeyi satır 10, ön dudak satır 12). Her durum iki katman:
+  `back` (kedinin arkası) + `front` (ön duvar, kedinin önü). İki palet önerisi: **a** mercan mama kabı / deniz yeşili su
+  kabı / adaçayı kum kabı, **b** hardal / kobalt / bej. Önizleme: `local/onizleme/props-a.png`, `props-b.png` (4× durumlar
+  + masaüstünde 2× sahne: oturan kedi, kaplar, ayakta kedi, kum kabı). Resimlere bakılmadı; şekil kontrolü
+  `python3 studio/tools/props.py ascii a` (renk rolü harfleri) ile.
+- Sözleşme: `docs/sprite-format.md` **eki-4 önerisi** (props biçimi: manifest `props` anahtarı, `states`→`back`/`front`
+  kare listeleri, `mouth`, `floor_y`/`rim_y`; B–D için ayrılan adlar). Onaylanınca `python3 studio/tools/props.py export <palet>`
+  → `app/assets/prop_*` + manifest `props` (henüz YAPILMADI).
+- **Sıradaki:** onay/palet seçimi → B (`stand_to_eat`/`eat`/`eat_to_stand`, `drink` üçlüsü, `sit_wait_bowl`).
+- (Aşağısı Adım 4 dönemi.)
+- **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
   ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
   (`app/assets/tray_icon.png` 64 px, `tray_icon_22.png`) güncel kafadan yeniden üretildi (`snapIcon` + `tools/tray_icon.py`).
   Sözleşmeye **eki-3** yazıldı (yeni adlar + isteğe bağlı `track` alanı). `metaOf`/`buildSheet` artık `track`'i JSON'a taşır.
