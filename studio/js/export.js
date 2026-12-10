@@ -52,6 +52,7 @@ export async function buildSheet(frames, meta) {
     frame_h: fh,
     loop: meta.loop,
     frames: meta.frames.map(({ ms, ax, ay, dx }) => ({ ms, ax, ay, dx })),
+    ...(meta.track ? { track: meta.track } : {}),
   };
   const png = await encodePNG(sheet);
   return { png, json, sheet };

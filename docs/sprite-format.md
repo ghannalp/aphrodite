@@ -145,3 +145,46 @@ Uygulama durmadan önce rastgele (%50) `turn` oynatıp yönü değiştirebilir. 
 
 `sit_ear_twitch` ve diğer kulak mikroları 1:1'de fark edilir olmalı: kulak hareketi abartılı (2–3 px), yanında küçük
 kafa eğmesi ya da kulak "çift seğirme" (iki hızlı kıpırtı) ile.
+
+---
+
+# Sürüm 2 eki-3 — Adım 4 sonunda eklenen adlar (stüdyo dışa aktarımı, 2026-12-11)
+
+Adım 4'te (G1–G6, önden gruplar, `wall_scratch`) çizilip onaylanan, yukarıdaki tablolarda olmayan adlar. Tür:
+**durum** = boşta döngü (bir durumun `IDLE_ANIM`'i), **geçiş** = iki durumu bağlar (ilk kare kaynak durumun, son kare
+hedef durumun döngüsünün ilk karesi), **mikro** = aynı durumda başlayıp biten tek seferlik.
+
+## İsteğe bağlı JSON alanı: `track`
+Yalnız yön çizelgesi animasyonlarında (`loaf_head_track`). Kareler zamana göre değil hedef yönüne göre seçilir:
+`{"levels": 5, "step": 7, "back": 5}` → kare `taraf × levels + yükseklik`; taraf 0 = hedef önde, 1 = hedef arkada
+(`back` = arka tarafın ilk kare indeksi); yükseklik basamağı `step` derece. Kare 0 = ilgili boşta döngünün ilk karesi.
+`track` olmayan dosyalarda alan yoktur; eski okuyucular yok sayar.
+
+## Yeni adlar
+| Ad | Görünüm | Döngü | Tür | Ne |
+|---|---|---|---|---|
+| `stand_to_walk` | side | ✘ | geçiş | ayaktan yürümeye yavaş hızlanan kalkış (dx 0 → 2); son kare `walk` ilk karesi |
+| `loaf_tail_swish`, `stand_tail_swish` | side | ✘ | mikro | loaf / ayakta kuyruk sallama |
+| `wall_scratch` | side | ✘ | mikro (`stand`) | ekran kenarına dönük tırnak törpüleme (9,6 sn): arka ayaklar üstüne kalkar, ön patiler duvarda sırayla aşağı çeker. Duvar çizgisi kare x ≈ 98 (sağa bakarken); uygulama pencereyi kenara buna göre dayar |
+| `stand_to_stalk`, `stalk_to_stand` | side | ✘ | geçiş | fark edip sinme / vazgeçme |
+| `stalk` | side | ✔ | durum | sinsi yürüyüş (alçak gövde, dx 1) |
+| `stalk_to_crouch` | side | ✘ | geçiş | sinsi yürüyüşten çömelmeye |
+| `crouch` | side | ✔ | durum | atılmaya hazır çömelme (hızlı nefes, kuyruk ucu seğirir) |
+| `crouch_wiggle` | side | ✘ | mikro (`crouch`) | popo sallama (yılan gibi) |
+| `pounce` | side | ✘ | geçiş | atılma (dx toplam 36); son kare konma pozu = `pounce_caught` / `pounce_missed` ilk karesi |
+| `pounce_caught`, `pounce_missed` | side | ✘ | geçiş | konmadan oturuşa (dx 20); son kare `sit_idle` ilk karesi. Ardından önerilen mikro: `sit_tail_swish` / `sit_look_around`, `sit_lick` |
+| `run` | side | ✔ | durum | koşu (dörtnal, dx 4/kare) |
+| `run_hop` | side | ✔ | `run` çeşidi | koşarken sıçrama (uzun uçuş) |
+| `walk_to_run`, `run_to_walk` | side | ✘ | geçiş | yürümeden koşuya / koşudan yürümeye (dx değişken) |
+| `loaf_head_track` | side | ✘ | mikro (`loaf`), `track` | loaf'ta yalnız kafa hedefe (imlece) döner; 10 kare yön çizelgesi |
+| `knead_loop` | front | ✔ | durum | sürekli yoğurma (gözler yarı) |
+| `front_to_knead`, `knead_to_front` | front | ✘ | geçiş | `loaf_front` ↔ `knead_loop` |
+
+`loaf_to_front` / `front_to_loaf` eki-2'de tanımlı; çizimde kedi kalkıp dönerek önden yatar (6,5 sn).
+
+## Manifest v2 çeşitleri (bu dışa aktarımda)
+`"variants": {"walk": ["walk", "walk_sniff"], "run": ["run", "run_hop"]}`.
+
+## Henüz çizilmeyen adlar (manifestte YOK)
+`sit_idle_b`, `loaf_idle_b`, `stand_watch`, `sit_watch`, `loaf_watch`. Uygulama bunları bulamazsa atlar
+(`load_library` eksikleri düşürür); `MICRO` tablosundaki ağırlıkları yok sayılır.
