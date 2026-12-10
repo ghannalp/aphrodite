@@ -30,4 +30,4 @@ kullanıcı küçük bir yakın plan sahnede kendisi yapsın. Kedi bu sırada sa
 
 ## Açık sorular (kullanıcıya)
 - Yakın plan nerede açılsın: ekranın ortasında mı, kabın hemen üstünde mi?
-- Acele ettiğin günler için tepside "hızlı doldur" (oyunsuz) seçeneği de kalsın mı?
+- KARAR (2026-12-11): iki seçenek de olacak — "hızlı doldur" (1–2 sn otomatik animasyon) ve mini oyun.

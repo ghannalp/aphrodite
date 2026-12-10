@@ -60,3 +60,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Doldurma = MİNİ OYUN (1–2 sn'lik otomatik animasyon iptal): kullanıcı yakın planda paketi açar, döker, kabı yerine koyar; kum kabında kürekle topakları eleyip çöpe atar, yeni kum döker. Açık paket varsa o kullanılır; 1 mama paketi = 5 kap; mama kabı yalnız tamamen boşken doldurulur. Taslak: `docs/fikirler/mini-oyunlar.md`.
 - 2026-12-11 · Durum paneli kişiselleştirilebilir: 5 hazır tarz, kullanıcı seçer (kap renkleri gibi).
 - 2026-12-11 · drag_scruff + scruff_land (ense tutuşu sürükleme ve iniş) ONAYLANDI.
+- 2026-12-11 · Doldurmada İKİ seçenek: hızlı (1–2 sn otomatik torba/sürahi animasyonu, iptal edilmedi) ve mini oyun. Yakın plan yeri için masaüstü önizlemesi (kabın üstünde / ortada) kullanıcıya gösterildi.
