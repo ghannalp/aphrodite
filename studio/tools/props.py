@@ -8,10 +8,10 @@ Her eşya iki katman çizer (docs/sprite-format.md eki-4):
   front = kedinin ÖNÜNDE kalan kısım (kabın ön duvarı) → kedinin ağzı/patisi kabın içine girmiş görünür.
 
 Kullanım:
-  python3 studio/tools/props.py ascii [palet]          # metin dökümü (resim açmadan bakmak için)
-  python3 studio/tools/props.py preview                # studio/local/onizleme/props-*.png (Git'e girmez)
-  python3 studio/tools/props.py export [palet]         # app/assets/prop_*.png/.json + manifest "props"
-Palet: a (varsayılan) ya da b.
+  python3 studio/tools/props.py ascii [palet]   # metin dökümü (resim açmadan bakmak için)
+  python3 studio/tools/props.py preview         # studio/local/onizleme/props-*.png (Git'e girmez)
+  python3 studio/tools/props.py export          # app/assets/prop_<ad>_<palet>.png + prop_<ad>.json + manifest "props"
+Paletler: PALETTES (ilk = varsayılan).
 """
 import json
 import sys
@@ -27,20 +27,39 @@ LOCAL = ROOT / "studio" / "local"
 hexc = lambda h: (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16))
 LINE = hexc("#3B3236")  # kediyle aynı sıcak dış çizgi (palette.js lineWarm)
 
+# Eşya paletleri (kullanıcı özelleştirmesi, 2026-12-11): her palet üç eşyanın 5 tonunu verir (0 en açık → 4 en koyu).
+# Kimlik a-z0-9 (dosya adına girer), ad Türkçe (uygulamanın menüsünde görünür). Sıra = menü sırası; ilki varsayılan.
 PALETTES = {
-    # a: mercan seramik mama kabı, deniz yeşili su kabı, adaçayı yeşili kum kabı
-    "a": {
-        "food": ["#F0B5A2", "#DE8C74", "#C46A54", "#9C4E3E", "#6E3830"],
-        "water": ["#A8DCD3", "#79C0B5", "#55A096", "#3D7E76", "#2C5B56"],
-        "box": ["#DCE5D4", "#C1CFB8", "#A3B39A", "#84957C", "#5F6E5A"],
-    },
-    # b: hardal sarısı mama kabı, kobalt su kabı, açık bej kum kabı
-    "b": {
-        "food": ["#F5DB8E", "#E6BE58", "#C99A35", "#9C7426", "#6B4F1C"],
-        "water": ["#A9C3F0", "#7898DE", "#5272C2", "#3B549A", "#2A3B6B"],
-        "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"],
-    },
+    "mercan": {"name": "Mercan",  # (eski a) mercan seramik mama kabı, deniz yeşili su kabı, adaçayı kum kabı
+               "food": ["#F0B5A2", "#DE8C74", "#C46A54", "#9C4E3E", "#6E3830"],
+               "water": ["#A8DCD3", "#79C0B5", "#55A096", "#3D7E76", "#2C5B56"],
+               "box": ["#DCE5D4", "#C1CFB8", "#A3B39A", "#84957C", "#5F6E5A"]},
+    "hardal": {"name": "Hardal ve kobalt",  # (eski b)
+               "food": ["#F5DB8E", "#E6BE58", "#C99A35", "#9C7426", "#6B4F1C"],
+               "water": ["#A9C3F0", "#7898DE", "#5272C2", "#3B549A", "#2A3B6B"],
+               "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"]},
+    "pastel": {"name": "Pastel",
+               "food": ["#FBE0E4", "#F4C3CB", "#E3A2AE", "#C3808E", "#93606B"],
+               "water": ["#DDEBFA", "#BFD7F2", "#9BBCE2", "#7898C2", "#58718F"],
+               "box": ["#E4F4EA", "#C9E8D4", "#A8D4B8", "#86B396", "#63866F"]},
+    "klasik": {"name": "Klasik beyaz-gri",
+               "food": ["#FFFFFF", "#ECEBEA", "#D2D0CE", "#AAA7A5", "#7C7977"],
+               "water": ["#FFFFFF", "#ECEBEA", "#D2D0CE", "#AAA7A5", "#7C7977"],
+               "box": ["#E6E7E9", "#CDCFD3", "#B0B3B9", "#8D9097", "#666970"]},
+    "koyu": {"name": "Koyu",
+             "food": ["#6E7078", "#55575F", "#43454C", "#33343A", "#24252A"],
+             "water": ["#5F6E7C", "#4A5866", "#3A4652", "#2C3640", "#20272F"],
+             "box": ["#6A6D72", "#55585D", "#44474B", "#35373B", "#26282B"]},
+    "lila": {"name": "Pembe-lila",
+             "food": ["#F9C9DA", "#EFA3BF", "#DB7EA0", "#B45E7E", "#83445C"],
+             "water": ["#DCCBF2", "#C1A8E6", "#A285D0", "#8066AD", "#5C4980"],
+             "box": ["#ECE0F3", "#D9C6E6", "#C0A7D3", "#9C85B1", "#715F82"]},
+    "ahsap": {"name": "Doğal ahşap",
+              "food": ["#E8C9A0", "#D4A877", "#B98856", "#94683F", "#6A4A2D"],
+              "water": ["#DDC6A6", "#C6A57E", "#A9865E", "#866746", "#5F4932"],
+              "box": ["#E9DCC4", "#D6C3A2", "#BCA47F", "#998260", "#6E5D45"]},
 }
+DEFAULT_PALETTE = "mercan"
 KIBBLE = ["#D39A62", "#B27542", "#8A552E", "#64391D"]
 WATER = ["#EEF9FC", "#BFE6F2", "#8DCDE4", "#63AFCD", "#4A8FAE"]
 SAND = ["#F1E6CC", "#E2D2AE", "#CBB88F", "#AF9A72", "#8B7656"]
@@ -345,7 +364,7 @@ def color_litter(state, pal):
 
 
 # --------------------------------------------------------------------------- tanımlar
-def build(palette="a"):
+def build(palette=DEFAULT_PALETTE):
     pal = PALETTES[palette]
     props = {}
     for kind in ("food", "water"):
@@ -407,7 +426,7 @@ def composite(p, state, f=0):
 CH = {}
 
 
-def ascii_dump(palette="a"):
+def ascii_dump(palette=DEFAULT_PALETTE):
     """Renk adına göre karakter: eşya tonları 0–4 (0 en açık), k mama, w su, s kum, c topak, p kaka, # çizgi."""
     pal = PALETTES[palette]
     names = {LINE: "#"}
@@ -426,37 +445,43 @@ def ascii_dump(palette="a"):
                 print("".join("." if im[y, x, 3] == 0 else nm.get(tuple(im[y, x, :3]), "?") for x in range(p["w"])))
 
 
+def scene_of(props, cat, sit, desk, scene_w=420, scene_h=120):
+    """Masaüstü üzerinde 1× sahne: oturan kedi, dolu kaplar, ayakta kedi, kum kabı."""
+    scene = desk.crop((900, desk.height - scene_h, 900 + scene_w, desk.height)).convert("RGBA")
+    gy = scene_h - 8
+    def put(img, ax, ay, x):
+        scene.alpha_composite(img, (int(x - ax), int(gy - ay)))
+    fb, wb, lb = props["prop_food_bowl"], props["prop_water_bowl"], props["prop_litter_box"]
+    put(sit, 48, 109, 40)
+    put(Image.fromarray(composite(fb, "full"), "RGBA"), fb["ax"], fb["ay"], 120)
+    put(Image.fromarray(composite(wb, "half"), "RGBA"), wb["ax"], wb["ay"], 160)
+    put(cat, 48, 109, 230)
+    put(Image.fromarray(composite(lb, "clean"), "RGBA"), lb["ax"], lb["ay"], 350)
+    return scene
+
+
 def preview():
-    """Her palet için: eşyalar 1× ve 4× + ayakta kedi yanında 1× (ölçek)."""
+    """props-<palet>.png: durumlar 4× + 2× sahne; props-paletler.png: bütün paletlerin 2× sahneleri alt alta."""
+    from PIL import ImageDraw
     out = LOCAL / "onizleme"
     out.mkdir(parents=True, exist_ok=True)
     cat = Image.open(ASSETS / "stand_idle.png").convert("RGBA").crop((0, 0, 112, 112))
     sit = Image.open(ASSETS / "sit_idle.png").convert("RGBA").crop((0, 0, 112, 112))
     desk = Image.open(LOCAL / "desktop.jpg").convert("RGB")
+    scenes = []
     for pk in PALETTES:
         props = build(pk)
+        sc = scene_of(props, cat, sit, desk)
+        sc = sc.resize((sc.width * 2, sc.height * 2), Image.NEAREST)
+        scenes.append((pk, sc))
+        if pk != DEFAULT_PALETTE:
+            continue
         items = [(n, s) for n, p in props.items() for s in p["states"]]
         Z = 4
-        # üst: 4× büyük
         cells = [Image.fromarray(composite(props[n], s), "RGBA") for n, s in items]
         Wb = sum(c.width * Z + 12 for c in cells) + 12
         top_h = max(c.height for c in cells) * Z + 24
-        # alt: masaüstü üzerinde 1× sahne (2× büyütülmüş): kedi + kaplar + kum kabı
-        scene_w, scene_h = 420, 120
-        scene = desk.crop((900, desk.height - scene_h, 900 + scene_w, desk.height)).convert("RGBA")
-        gy = scene_h - 8  # zemin satırı
-        def put(img_rgba, ax, ay, x):
-            scene.alpha_composite(img_rgba, (int(x - ax), int(gy - ay)))
-        put(sit, 48, 109, 40)
-        fb = props["prop_food_bowl"]; wb = props["prop_water_bowl"]; lb = props["prop_litter_box"]
-        put(Image.fromarray(composite(fb, "full"), "RGBA"), fb["ax"], fb["ay"], 120)
-        put(Image.fromarray(composite(wb, "full"), "RGBA"), wb["ax"], wb["ay"], 160)
-        put(cat, 48, 109, 230)
-        put(Image.fromarray(composite(lb, "clean"), "RGBA"), lb["ax"], lb["ay"], 350)
-        S2 = 2
-        sc = scene.resize((scene_w * S2, scene_h * S2), Image.NEAREST)
-        W = max(Wb, sc.width + 24)
-        im = Image.new("RGB", (W, top_h + sc.height + 36), (236, 234, 228))
+        im = Image.new("RGB", (max(Wb, sc.width + 24), top_h + sc.height + 36), (236, 234, 228))
         x = 12
         for c in cells:
             big = c.resize((c.width * Z, c.height * Z), Image.NEAREST)
@@ -464,22 +489,44 @@ def preview():
             x += big.width + 12
         im.paste(sc.convert("RGB"), (12, top_h + 24))
         im.save(out / f"props-{pk}.png")
-        print("yazıldı", out / f"props-{pk}.png")
+    # genel bakış: 2 sütun
+    cols, pad, lab = 2, 12, 18
+    cw, ch = scenes[0][1].width, scenes[0][1].height
+    rows = (len(scenes) + cols - 1) // cols
+    im = Image.new("RGB", (cols * (cw + pad) + pad, rows * (ch + lab + pad) + pad), (236, 234, 228))
+    d = ImageDraw.Draw(im)
+    from PIL import ImageFont
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
+    except OSError:
+        font = ImageFont.load_default()
+    for i, (pk, sc) in enumerate(scenes):
+        x = pad + (i % cols) * (cw + pad); y = pad + (i // cols) * (ch + lab + pad)
+        d.text((x, y), f"{PALETTES[pk]['name']}  ({pk})", fill=(30, 30, 30), font=font)
+        im.paste(sc.convert("RGB"), (x, y + lab))
+    im.save(out / "props-paletler.png")
+    print("yazıldı", out / "props-paletler.png", im.size)
 
 
-def export(palette="a"):
-    props = build(palette)
-    for name, p in props.items():
-        strip_of(p).save(ASSETS / f"{name}.png", optimize=True)
-        (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
+def export():
+    """Her palet için ayrı şerit: prop_<ad>_<palet>.png; geometri/durumlar ortak: prop_<ad>.json (eki-4)."""
+    names = None
+    for pk in PALETTES:
+        props = build(pk)
+        names = list(props)
+        for name, p in props.items():
+            strip_of(p).save(ASSETS / f"{name}_{pk}.png", optimize=True)
+            if pk == DEFAULT_PALETTE:
+                (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
     man_p = ASSETS / "manifest.json"
     man = json.loads(man_p.read_text())
-    man["props"] = list(props)
+    man["props"] = {"names": names, "default": DEFAULT_PALETTE,
+                    "palettes": [{"id": k, "name": v["name"]} for k, v in PALETTES.items()]}
     man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n")
-    print("dışa aktarıldı:", ", ".join(props))
+    print("dışa aktarıldı:", ", ".join(names), "×", len(PALETTES), "palet")
 
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "ascii"
-    arg = sys.argv[2] if len(sys.argv) > 2 else "a"
-    {"ascii": lambda: ascii_dump(arg), "preview": preview, "export": lambda: export(arg)}[cmd]()
+    arg = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_PALETTE
+    {"ascii": lambda: ascii_dump(arg), "preview": preview, "export": export}[cmd]()

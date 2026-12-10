@@ -196,12 +196,25 @@ Yalnız yön çizelgesi animasyonlarında (`loaf_head_track`). Kareler zamana g�
 Kullanıcı kararı (2026-12-11): mamayı/suyu kullanıcı doldurur, kumu kullanıcı değiştirir; kedi boş kabın / dolu kum
 kabının başında bekler. Eşyalar kediden ayrı çizilir; uygulama onları zemine koyar, kedi onların arasına çizilir.
 
-## Dosyalar
-Her eşya `app/assets/prop_<ad>.png` (kareler soldan sağa tek sıra, alfa 0/255, kedi paletiyle aynı dış çizgi) +
-`prop_<ad>.json`. Manifeste isteğe bağlı yeni anahtar (eski okuyucular yok sayar, `version` 2 kalır):
+## Dosyalar ve paletler (renk değiştirme)
+Kullanıcı kararı (2026-12-11): eşya renkleri **özelleştirilebilir**; kullanıcı tepsi menüsünden palet seçer.
+Biçim: **palet başına ayrı PNG**, geometri ortak tek JSON. Uygulama palet değişince yalnızca o eşyanın PNG'sini yeniden
+yükler (renk tablosu/yeniden boyama yok; kare indeksleri, durumlar, ofsetler bütün paletlerde aynı).
+
+- Görüntü: `app/assets/prop_<ad>_<palet>.png` (kareler soldan sağa tek sıra, alfa 0/255, kedi paletiyle aynı dış çizgi).
+- Bilgi: `app/assets/prop_<ad>.json` (palete bağlı değil).
+- Manifeste isteğe bağlı yeni anahtar (eski okuyucular yok sayar, `version` 2 kalır):
 ```json
-{"version": 2, "animations": ["..."], "variants": {}, "props": ["prop_food_bowl", "prop_water_bowl", "prop_litter_box"]}
+{"version": 2, "animations": ["..."], "variants": {},
+ "props": {"names": ["prop_food_bowl", "prop_water_bowl", "prop_litter_box"],
+           "default": "mercan",
+           "palettes": [{"id": "mercan", "name": "Mercan"}, {"id": "hardal", "name": "Hardal ve kobalt"},
+                        {"id": "pastel", "name": "Pastel"}, {"id": "klasik", "name": "Klasik beyaz-gri"},
+                        {"id": "koyu", "name": "Koyu"}, {"id": "lila", "name": "Pembe-lila"},
+                        {"id": "ahsap", "name": "Doğal ahşap"}]}}
 ```
+`id` dosya adına girer (a–z), `name` menüde görünür, liste sırası = menü sırası. Her eşya için her palette PNG vardır;
+uygulama paleti eşya başına da seçebilir (ör. mama kabı `koyu`, kum kabı `klasik`). Bilinmeyen/eksik palet → `default`.
 
 ## JSON
 ```json

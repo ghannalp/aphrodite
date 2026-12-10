@@ -78,5 +78,43 @@
    "run",
    "run_hop"
   ]
+ },
+ "props": {
+  "names": [
+   "prop_food_bowl",
+   "prop_water_bowl",
+   "prop_litter_box"
+  ],
+  "default": "mercan",
+  "palettes": [
+   {
+    "id": "mercan",
+    "name": "Mercan"
+   },
+   {
+    "id": "hardal",
+    "name": "Hardal ve kobalt"
+   },
+   {
+    "id": "pastel",
+    "name": "Pastel"
+   },
+   {
+    "id": "klasik",
+    "name": "Klasik beyaz-gri"
+   },
+   {
+    "id": "koyu",
+    "name": "Koyu"
+   },
+   {
+    "id": "lila",
+    "name": "Pembe-lila"
+   },
+   {
+    "id": "ahsap",
+    "name": "Doğal ahşap"
+   }
+  ]
  }
 }
