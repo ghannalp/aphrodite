@@ -29,3 +29,7 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · G4 (etrafa bakınma, kuyruk sallama): ONAYLANDI (`7324c9d`) — sıradaki G5 (loaf_to_front/front_to_loaf).
 - 2026-12-10 · Avlanma, yatarken: imleç yakında ve hareketsizse başını çevirip izler. Kalkıp avlanma olasılığı enerjiye eşit: enerji %40 ve üstündeyse olasılık enerji yüzdesi kadar (%100 → kesin, %80 → %80), %40'ın altında %0. Ayakta ya da otururken doğrudan avlanır — kedinin kendi iradesi ve canlılık hissi için.
 - 2026-12-10 · Durum paneli (fikir, ileride): masaüstünde açılan küçük, şık bir panel; açlık, enerji vb. gerçeğe yakın değerler. Ayrıntı: `docs/fikirler/durum-paneli.md`.
+- 2026-12-10 · Avlar arası bekleme: SABİT BEKLEME YOK (10–15 dk fazla bulundu; kullanıcı bazen 3–4 dk aralıksız oynamak istiyor). Sınırı enerji koyar: her av/oyun hareketi gerçekçi ölçüde biraz enerji harcar (değerleri yönetici/Uygulama ayarlar). İmleç uzaklaşırsa (ör. ekranın ortası) kendi hâline döner; yeniden avlanması için imlecin yine ~300 px içine gelip durması gerekir.
+- 2026-12-10 · %70 dinlenme tanımı: uyku, loaf, oturma, yalanma, gerinme = dinlenme; yürüme, koşma, av, oyun = hareketli. ONAYLANDI.
+- 2026-12-10 · G6 av + oyun ortak çizim grubu: ONAYLANDI — koşma, hayali fare kovalama ve avlanma aynı pozları paylaşır (sinme, popo sallama, atılma, konma, koşu döngüsü, zıplama). Sıra: G5 düzeltmesi → wall_scratch → G6.
+- 2026-12-10 · G5 önden yatış zinciri: TUTMADI — yatarken yerinde dönmek kötü göründü. Yeni yol: ayağa kalkar, döner, önden yatar (front_to_loaf tersi). Stüdyo'ya düzelttirildi.
