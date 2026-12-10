@@ -731,15 +731,52 @@ function stalkToCrouchPose(t) {
   if (t >= STK2C_T) return structuredClone(b);
   return moveBetween(t, a, b, [0, 1], { hf: [0, 0.45, 1.5], hn: [0.2, 0.55, 1], fn: [0.35, 0.7, 1.5], ff: [0.55, 0.9, 1.5] });
 }
-const WIG_T = 2.4;
-const crouchWigglePose = micro(CROUCH, WIG_T, (t, p) => {
-  const k = hump(t, 0, 0.4, 1.9, 2.4), w = Math.sin((TAU * t) / 0.4);
-  p.y += -2 * k + 0.8 * w * k;                                // sağrı kalkar ve iki yana sallanır
-  p.angles.spine += 3 * k;
-  p.legs.hn.paw[1] -= 1.2 * Math.max(0, w) * k;               // arka patiler sırayla basar
-  p.legs.hf.paw[1] -= 1.2 * Math.max(0, -w) * k;
-  addAngles(p, { tail4: 6 * w * k, tail5: 15 * w * k });
-});
+// Popo sallama (2,6 sn, 15 fps): kafa ve göğüs yerde sabit, gözler ileride; sağrı crouch'tan WIG.rise px kalkar.
+// 0,15–1,4 sn giderek artan sallanma (WIG.hz): arka patiler sırayla kalkıp basar (en belirgin işaret), kalça ileri-geri
+// sallanır, yakın/uzak uyluk yer değiştirir ve uyluk genişliği değişir (yana salınım yanılsaması), omurgada omuzdan
+// kuyruk köküne giden S dalgası, kuyruk alçakta S kıvrımlı, ucu ters fazda seğirir. 1,9–2,15 sağrı crouch'a çöker,
+// 2,15–2,6 tam donma (crouch karesi) → pounce.
+export const WIG = { T: 2.6, hz: 2.5, rise: 4, build: [0.15, 1.4], settle: [1.9, 2.15] };
+const WIG_T = WIG.T;
+const CHEST_L = 26 + (CROUCH.shifts.chest?.[0] ?? 0);   // kalçadan göğüs eklemine uzaklık
+/** Kalça (p.x/y) oynarken göğüs eklemini base'deki yerinde ve yönünde tutar (omurga açısı + uzunluk düzeltilir). */
+function pinChest(p, base) {
+  const s0 = ((base.angles.spine + (base.rot || 0)) * Math.PI) / 180;
+  const C = [base.x + CHEST_L * Math.cos(s0), base.y + CHEST_L * Math.sin(s0)];
+  const s1 = Math.atan2(C[1] - p.y, C[0] - p.x), len = Math.hypot(C[0] - p.x, C[1] - p.y);
+  const dA = ((s1 - s0) * 180) / Math.PI;
+  p.angles.spine += dA; p.angles.chest -= dA;
+  p.shifts.chest = [(p.shifts.chest?.[0] ?? 0) + len - CHEST_L, p.shifts.chest?.[1] ?? 0];
+}
+function crouchWigglePose(t) {
+  const p = structuredClone(CROUCH);
+  if (t <= 0 || t >= WIG.settle[1]) return p;                      // başta ve donmada birebir crouch
+  const rise = hump(t, 0.05, 0.45, WIG.settle[0], WIG.settle[1]);
+  const k = easeInOut(phase(t, ...WIG.build)) * (1 - phase(t, WIG.settle[0], WIG.settle[1]));
+  const w = TAU * WIG.hz * (t - WIG.build[0]), sw = Math.sin(w), cw = Math.cos(w);
+  // sağrı: kalkar, ileri-geri ve hafif yukarı-aşağı sallanır
+  p.y -= WIG.rise * rise + 1.2 * k * Math.sin(2 * w);
+  p.x += 3.2 * k * sw;
+  pinChest(p, CROUCH);
+  // omurgada S dalgası: göğüs kalçadan sonra gelir; boyun telafi eder → kafa yerinde
+  const chestWave = 3.5 * k * Math.sin(w - 1.2);
+  addAngles(p, { chest: chestWave, neck: -chestWave });
+  // arka patiler sırayla: kalkan pati biraz öne basar
+  const lift = (u) => Math.max(0, u);
+  p.legs.hn.paw = [p.legs.hn.paw[0] + 0.8 * k * lift(sw), p.legs.hn.paw[1] - 3 * k * lift(sw)];
+  p.legs.hf.paw = [p.legs.hf.paw[0] + 0.8 * k * lift(-sw), p.legs.hf.paw[1] - 3 * k * lift(-sw)];
+  p.legs.hn.onGround = lift(sw) * k < 0.2; p.legs.hf.onGround = lift(-sw) * k < 0.2;
+  // yana salınım yanılsaması: uyluklar ters fazda kayar (örtüşme yer değiştirir), uyluk genişliği değişir
+  const hn = p.shifts.hip_n ?? [0, 0], hf = p.shifts.hip_f ?? [0, 0];
+  p.shifts.hip_n = [hn[0] + 2 * k * sw, hn[1]];
+  p.shifts.hip_f = [hf[0] - 2 * k * sw, hf[1]];
+  p.thigh = (p.thigh ?? 1) * (1 + 0.1 * k * cw);
+  // kuyruk: alçakta S kıvrımı, dalga uca doğru gecikerek ilerler, uç ters fazda
+  const sc = rise;
+  addAngles(p, { tail1: -8 * sc, tail2: -6 * sc, tail3: 6 * sc, tail4: -10 * sc, tail5: -18 * sc }); // öne kıvrık S, uç kare içinde
+  ["tail2", "tail3", "tail4", "tail5"].forEach((b, i) => { p.angles[b] += (3 + 3 * i) * k * Math.sin(w - Math.PI - 0.7 * i); });
+  return p;
+}
 // Atılma ve sonuçlar "dünya" konumunda kurulur (x, atılmanın başındaki pencereye göre), kare pozu = dünya pozu − pencere
 // kayması. Pencere tam sayı px ilerler; yerdeki pati dünyada sabit olduğu için ekranda kaymaz.
 function shiftPose(p, s) {

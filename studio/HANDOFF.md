@@ -22,6 +22,13 @@ commit mesajları projenin mevcut biçimini korur.
 - **Şu anki iş:** G6b (koşu, `6936f66`) ve G6c (loaf kafa izleme) YAPILDI — yönetici raporu bekliyor. G6 bitti.
   G6a doğrulandı (`505414e`). `wall_scratch` (`ce2c0ac`) hâlâ onay bekliyor (geri bildirim gelmedikçe dokunma).
   Önceki onaylılar: G5 2. tur `55ef0ee`, G4 `7324c9d`, G3 `8e8cc3f`.
+- **crouch_wiggle yeniden (kullanıcı: "sadece aşağı-yukarı titriyor"):** `WIG` sabitleri (`T` 2,6 sn, 15 fps,
+  2,5 Hz). Kafa+göğüs sabit (`pinChest`: göğüs kökü crouch'taki yerde tutulur, omurga/göğüs açısı telafi eder), sağrı
+  4 px kalkar, ileri-geri ±3,2 px + yukarı-aşağı sallanır; omuzdan kuyruk köküne S dalgası (göğüs/boyun ters faz);
+  arka patiler sırayla 3 px kalkıp basar; uyluklar ters fazda kayar + uyluk genişliği ±%10 (yana salınım
+  yanılsaması); kuyruk alçakta öne kıvrık S, uç ters fazda seğirir. 0,15–1,4 sn güçlenir, 1,9–2,15 sn söner,
+  2,15–2,6 sn donuk bekleme (birebir crouch). Ölçü: arka bölge ağırlık merkezi x aralığı 3,2 px, kafa 0,46 px;
+  uçlar = crouch, min IoU 0,88, kuyruk ucu min x −2,1 (crouch −3,2). GIF + yakaladı/kaçırdı zincirleri yenilendi.
 - **G6a düzeltme (kullanıcı geri bildirimi, vazgeçti/kaçırdı zincirleri):** sağrıdaki çıkıntı arka bacak değil
   **kuyruk kökü** idi: ayakta dik kuyruk için kök 5,5 px yukarıda (`stand.shifts.tail0 = [0, −5,5]`); avlanma
   pozlarında kuyruk aşağı sarkınca (açı 95–120) bu kök sağrı çizgisinin ~6 px üstünde ayrı yumru + arkasında çentik
@@ -37,7 +44,7 @@ commit mesajları projenin mevcut biçimini korur.
   kulak/yüz değişir (test: `loaf_head_track_only_moves_head`). Ölçü: min IoU 0,96, x 21–100. Önizleme:
   `local/onizleme/g6c-kafa-izleme.gif`, `anim-loaf_head_track.gif`.
 - **G6b ayrıntısı (`6936f66`):**
-- **Son commit:** bu dosyayla birlikte "fix(anim): G6a sağrı yumrusu — kuyruk kökü" (40/40 test yeşil).
+- **Son commit:** bu dosyayla birlikte "feat(anim): crouch_wiggle yılan gibi popo sallama" (40/40 test yeşil).
 - **G6b** (`anims_side.js`, "G6b: koşu" bölümü). Yeni adlar (sözleşmeye eklenecek — yönetici, manifest v2):
   `run` (döngü 10 kare 15 fps, dx 4 → 40 px/0,67 sn ≈ yürümenin 2,5 katı; dörtnal: uzak arka → yakın arka → uzak ön →
   yakın ön, son karede dört pati havada; kuyruk dik yukarı, ucu öne kıvrık; kulaklar biraz geride; `RUN`),
