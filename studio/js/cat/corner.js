@@ -15,6 +15,7 @@ import * as head from "./parts/head.js";
 import * as ears from "./parts/ears.js";
 
 const lerp = (a, b, u) => a + (b - a) * u;
+export const SINK_VS = 0.55, SINK_W = -0.12, SINK_HIND = 0.3;
 export const TUCK_VS = 0.74; // toplu önden oturuşun boy çarpanı (yandan oturuşta kafa merkezi zeminden 51 px; Buda 66)
 export const LIMB_R = () => ({ HIND_HI: HIND_HI.r, HIND_LO: HIND_LO.r, FORE_L: FORE_L.r, FORE_R: FORE_R.r });
 export const limbAt = (name, u) => limb({ HIND_HI, HIND_LO, FORE_L, FORE_R }[name], u);
@@ -164,13 +165,19 @@ export function drawCorner(ctx, S, X0, Y0) {
   const pose = S.pose, F = pose.front, u = F.corner.out ?? 1;
   // fotoğraf yönünden aynala; toplu oturuşta (u 0) boy yandan oturuşla eşit olsun diye yükseklik TUCK_VS ile basılır
   const vs = lerp(TUCK_VS, 1, u);
-  const X = (x) => X0(-x), Y = (h) => Y0(h * vs), Ys = (hs) => Y0(hs);
+  // sink (0..1, loaf_to_front): toplu önden oturuştan önden yatışa çöker — boy SINK_VS'e iner, gövde hafif genişler
+  // (ön patiler izleyiciye doğru uzanır, göğüs alçalır; önden bakışta kısalma). Yoksa (0) çizim aynen.
+  const sk = F.corner.sink ?? 0, kv = 1 - (1 - SINK_VS) * sk, kw = 1 + SINK_W * sk;
+  const X = (x) => X0(-x * kw), Y = (h) => Y0(h * vs * kv), Ys = (hs) => Y0(hs * kv);
   const b = (pose.breath || 0) * (pose.breathAmp ?? 1);
   const L = S.layers;
   // nefes: göğüs-göbek yanları ~1 px genişler (Buda oturuşunda göbek açık, nefes orada görünür)
   const torso = mix(TORSO[0], TORSO[1], u).map(([x, h]) => [x * (1 + (h > 12 && h < 50 ? 0.045 * b : 0)), h + (h > 50 ? 0.5 * b : 0)]);
   const P = (pts) => pts.map(([x, h]) => [X(x), Y(h)]);
   const limbs = { hi: limb(HIND_HI, u), lo: limb(HIND_LO, u), fl: limb(FORE_L, u), fr: limb(FORE_R, u) };
+  // çökerken arka kütle (kalça, arka bacaklar, kuyruk) gövdenin altına toplanır: önden yatışta görünmez
+  const kb = 1 - SINK_HIND * sk, nb = (pts) => pts.map(([x, h]) => [x * kb, h]);
+  if (sk) for (const k of ["hi", "lo"]) { limbs[k].c = nb(limbs[k].c); limbs[k].paw.x *= kb; limbs[k].paw.w *= lerp(1, 0.8, sk); }
   const outline = (part, lg) => tubeOutline(lg.c.map(([x, hs]) => [X(x), Ys(hs)]), part.r);
 
   // 1) gövde: üstten alta açık → orta ton (göğüs en açık, alt göbek kalçaya doğru koyulaşır), yanlar koyu
@@ -195,7 +202,7 @@ export function drawCorner(ctx, S, X0, Y0) {
   addFill(L, tp);
 
   // 2) kalça/uyluklar: gölgede (foto 2–4); üst hattı uyluk çizgisi
-  const hn = P(mix(HAUNCH[0], HAUNCH[1], u));
+  const hn = P(nb(mix(HAUNCH[0], HAUNCH[1], u)));
   ctx.beginPath(); pathSmooth(ctx, hn, true, 0.85);
   ctx.fillStyle = linGrad(ctx, 0, Y(22), 0, Y(0), [[0, C.cream2], [0.55, C.cream2], [1, C.cream3]]);
   ctx.fill();
@@ -213,7 +220,7 @@ export function drawCorner(ctx, S, X0, Y0) {
   paw(ctx, L, X, Ys, limbs.lo.paw, u > 0.5);
 
   // 4) kuyruk: arka bacakların önünde, zeminde (foto: sağ kalçadan sola, alt arka patiye kadar), kökü açık-mavi, ucu koyu (renk noktası)
-  const tc = P(mix(TAIL[0], TAIL[1], u));
+  const tc = P(nb(mix(TAIL[0], TAIL[1], u)));
   const to = tubeOutline(tc, TAIL_R);
   ctx.beginPath(); pathSmooth(ctx, to, true, 0.8);
   ctx.fillStyle = linGrad(ctx, tc[0][0], 0, tc[tc.length - 1][0], 0, [[0, C.mist2], [0.5, C.blue1], [1, C.blue3]]);

@@ -246,8 +246,8 @@ function loafIdlePose(t) {
 
 // Oturma → loaf (2,4 sn). Göğüs alçalır, ön patiler sırayla birer adımla öne gelir ve havadayken göğüs altına kıvrılır
 // (curl), arka taraf yerinde iner; kuyruk en son yeni yerine dolanır.
-const LOAF_T = 2.4;
-function sitToLoafPose(t) {
+export const LOAF_T = 2.4;
+export function sitToLoafPose(t) {
   if (t <= 0) return structuredClone(sit);
   if (t >= LOAF_T) return structuredClone(loaf);
   const T = LOAF_T;
@@ -266,7 +266,7 @@ function sitToLoafPose(t) {
   }
   return p;
 }
-const loafToSitPose = (t) => sitToLoafPose(LOAF_T - t);
+export const loafToSitPose = (t) => sitToLoafPose(LOAF_T - t);
 
 // Loaf → uyku (4 sn). Göz kapakları ağırlaşır (iki yavaş kırpma, sonra kapanır), sonra kafa yavaşça öne-aşağı iner,
 // ön patiler kıvrık hâlde öne uzanır, nefes derinleşir.

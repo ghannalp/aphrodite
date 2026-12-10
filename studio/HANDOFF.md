@@ -19,25 +19,26 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G5 (`loaf_to_front` / `front_to_loaf`) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G4
+- **Şu anki iş:** G5 2. tur (`loaf_to_front` / `front_to_loaf`) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G4
   `7324c9d`, G3 `8e8cc3f`, `turn` `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): G5 yandan loaf ↔ önden loaf" (36/36 test yeşil).
-- **G5 içeriği** (`js/cat/anims_front.js`, "G5:" bölümü; önden model `afrodit_front`, snap için stüdyo adresi
-  `#model=afrodit_front&mode=anim`): 3/4 açı modeli yok → `sit_to_corner` gibi TEK KESME, kesmeye yumuşak varılır.
-  `loaf_to_front` (3,7 sn): yandan loaf'ta kafa izleyiciye döner (`face.view` 0,15–0,95 sn), gövde yatayda sıkışır
-  (`squash` cx 50,8, sx 1 → 0,43 = önden loaf genişliği, 0,8–2,2 sn) ve kafa önden loaf'taki yerine kayar (76,1 → 55,45,
-  1 px aşağı; `headTo`/`headDy`); 2,25 sn'de önden loaf'a kesme (kafa iki modelde aynı yer, aynı çizim → kesmede kafa
-  bölgesi alfa IoU 0,96; yalnız gövde/patiler değişir 0,70), sonra kafa 1 px yerleşir, bekler. `front_to_loaf` tersi.
-  Uçlar birebir (ilk kare `loaf_idle`, son kare `loaf_front` ilk karesi); yeni test
-  `loaf_front_transitions_connect_to_side_loaf` (uçlar, ≥ 3 sn, tek kesme). Kareler arası en düşük IoU: kesmede 0,80,
-  sıkışmada ≥ 0,88. Kafa kopması yok.
-- **Önizleme** (`local/onizleme/`): `anim-loaf_to_front.gif`, `anim-front_to_loaf.gif`, `*-serit.png`, zincirler
-  `g5-onden-yatis-zincir.gif` (loaf_idle → loaf_to_front → loaf_front → front_to_loaf → loaf_idle), `g5-uzun-zincir.gif`
-  (sleep → sleep_to_loaf → loaf_idle → loaf_to_front → loaf_front → front_blink → front_to_loaf → loaf_look_around).
-- **Ne tutmadı + neden:** ilk sürümde sıkışma 1,1 sn idi → kareler arası IoU 0,85 (hızlı daralma) → 1,4 sn'ye uzatıldı
-  (≥ 0,88). Bu tur yönetici kuralı: resim OKUNMADI, yalnız betikle ölçüldü (`local/olcum/headpos.mjs` iki modelde kafa yeri).
-- **Yarım kalan:** yok. Yöneticiden ileriye not (şimdi iş yok): yatarken imleci yalnız kafayı çevirerek izleyecek →
-  ileride "loaf kafa izleme" mikrosu (yalnız kafa yönü) gerekecek.
+- **Son commit:** bu dosyayla birlikte "feat(anim): G5 2. tur — kalkıp önüne dönerek yatma" (36/36 test yeşil).
+- **1. tur REDDEDİLDİ** (`aaa80aa`): yatarken yerinde dönme (gövde `squash` ile daralıp kafa kayıyordu) kötü göründü.
+  Kullanıcı: "kalksın, sonra önüne dönüp yatsın" (tersi de: kalk, dön, yanına yat).
+- **2. tur** (`js/cat/anims_front.js` "G5" bölümü, 6,5 sn): önden AYAKTA poz yok ve gerekmedi → "kalkış" OTURARAK yapılır,
+  onaylı parçalar yeniden kullanılır: `loaf_to_sit` (2,4 sn; `anims_side.js` artık `LOAF_T`, `sitToLoafPose`,
+  `loafToSitPose` dışa verir) → `sit_to_corner`'ın ilk 1,3 sn'si (kafa izleyiciye döner, 1,0 sn'de önden toplu oturuşa
+  kesme — onaylı kesme, IoU 0,63) → YENİ "çökme" 2,0 sn (`corner.js` `pose.front.corner.sink` 0..1: boy `SINK_VS` 0,55'e
+  basılır, genişlik `SINK_W` −0,12, arka kütle (kalça, arka bacaklar, kuyruk) `SINK_HIND` 0,3 ile ortaya toplanır; x ve kafa
+  kayması `sitFrontTuck` → `loafFront`) → önden loaf'a kesme (IoU ≥ 0,9) → kafa hafif yerleşir (nod). `front_to_loaf`
+  tersi (kalk → dön → yanına yat). Uçlar birebir (`loaf_idle` / `loaf_front` ilk kareleri); test
+  `loaf_front_transitions_connect_to_side_loaf` aynı kaldı ve geçiyor. Ölçü: `local/olcum/g5olc.py` (uçlar, IoU < 0,9
+  kare çiftleri, gövde dışı piksel) — tek düşük çift onaylı kesme 0,63; kafa kopması yok.
+- **Önizleme** (`local/onizleme/`): `anim-loaf_to_front.gif`, `anim-front_to_loaf.gif`, `*-serit.png`, zincir
+  `g5-onden-yatis-zincir.gif` (loaf_idle → loaf_to_front → loaf_front → front_to_loaf → loaf_idle). Eski `g5-uzun-zincir` silindi.
+- **Ne tutmadı + neden:** 1. tur (yukarıda). 2. turda çökme→loaf kesmesi önce IoU 0,82 (kalça/arka bacaklar geniş) →
+  `SINK_HIND` 0,4 ile 0,89 → `SINK_W` −0,12 + `SINK_HIND` 0,3 ile ≥ 0,9. Resim OKUNMADI, yalnız betikle ölçüldü.
+- **Yarım kalan:** yok. Yöneticiden ileriye not: yatarken imleci yalnız kafayı çevirerek izleyecek → ileride
+  "loaf kafa izleme" mikrosu (yalnız kafa yönü) gerekecek.
 - **Sıradaki:** onaydan sonra `wall_scratch`.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.

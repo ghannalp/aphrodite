@@ -6,7 +6,7 @@
 import { procFrames } from "../anim.js";
 import { easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
 import { loafFront, sleepFront, sitCorner, sitFrontTuck } from "./model_front.js";
-import { anims as sideAnims } from "./anims_side.js";
+import { anims as sideAnims, LOAF_T, loafToSitPose, sitToLoafPose } from "./anims_side.js";
 import { lerp } from "../geom.js";
 
 
@@ -202,29 +202,37 @@ const cornerToSitPose = (t) => sitToCornerPose(CORNER_T - t);
 
 
 // ---------------------------------------------------------------------------------------------
-// G5: yandan loaf ↔ önden loaf (eki-2: loaf_to_front, front_to_loaf). Ara açı (3/4) modeli yok → sit_to_corner gibi
-// TEK KESME, ama kesmeye yumuşak varılır: yandan loaf'ta kafa izleyiciye döner (0,15–0,95), sonra gövde yatayda
-// sıkışır (0,8–2,2; turn'deki `squash`, sx 1 → 0,43; önden loaf'un genişliği) ve kafa gövdenin ortasına, önden loaf'taki kafa
-// yerine kayar (76,1 → 55,45; 1 px aşağı). Kesme anında kafa iki modelde aynı yerde ve aynı çizim → yalnız gövde
-// değişir. Önden yatışa geçince kafa bir kez 1 px yerleşir (çökme), bekler. İlk kare loaf_idle, son kare loaf_front.
-const LFRONT_T = 3.7, LFRONT_CUT = 2.25;
-const LF_SQ = { cx: 50.8, sx: 0.43, headTo: 55.45, headDy: 0.95 };
-let LOAF0 = null;
-const loaf0 = () => (LOAF0 ??= sideAnims.loaf_idle().frames[0].pose);
-function loafToFrontPose(t) {
-  if (t >= LFRONT_CUT) {
-    const settle = clamp01((t - LFRONT_CUT) / 0.35) * (1 - clamp01((t - 2.8) / 0.6));
-    return settle > 0 ? frontPose(loafFront, { nod: Math.sin((Math.PI / 2) * settle) }) : loafFrontPose(0);
-  }
-  if (t <= 0) return structuredClone(loaf0());
-  const p = structuredClone(loaf0());
-  const v = easeInOut(clamp01((t - 0.15) / 0.8));
-  if (v > 0) p.face = { ...p.face, view: v };
-  const u = easeInOutSoft(clamp01((t - 0.8) / 1.4));
-  if (u > 0) p.squash = { cx: LF_SQ.cx, sx: 1 - (1 - LF_SQ.sx) * u, headTo: LF_SQ.headTo, headW: u, headDy: LF_SQ.headDy * u };
+// G5 (2. tur): yandan loaf ↔ önden loaf. 1. tur (yatarken gövde sıkışıp dönüyordu) REDDEDİLDİ; kullanıcı: "kalksın,
+// sonra önüne dönüp yatsın". Önden ayakta poz yok → kalkış OTURARAK: onaylı parçalar art arda:
+//   loaf_to_sit (yandan, 2,4 sn) → sit_to_corner'ın ilk 1,3 sn'si (kafa izleyiciye döner, önden toplu oturuşa kesme)
+//   → YENİ çökme (2,0 sn): önden toplu oturuştan önden yatışa (corner.sink 0 → 1: boy kısalır, kafa 22 px iner, gövde
+//   eksenine kayar) → önden loaf'a kesme, kafa 1 px yerleşir.
+// front_to_loaf tam tersi sırayla (kalkış → yana dönüş → sit_to_loaf). Uçlar loaf_idle / loaf_front ilk kareleri.
+const LF_SIT = LOAF_T, LF_TURN = LF_SIT + 1.3, LF_SINK = 2.0, LF_CUT = LF_TURN + LF_SINK;
+const LFRONT_T = LF_CUT + 0.7;
+function sinkPose(u) { // u 0 = sitFrontTuck (önden toplu oturuş), u 1 = loafFront'a kesmeden önceki son çökme
+  const p = structuredClone(sitFrontTuck), a = sitFrontTuck, b = loafFront;
+  if (u <= 0) return p;
+  p.x = lerp(a.x, b.x, u);
+  p.shifts.head = [lerp(a.shifts.head[0], b.shifts.head[0], u), lerp(a.shifts.head[1], b.shifts.head[1], u)];
+  p.front.corner.sink = u;
   return p;
 }
-const frontToLoafPose = (t) => loafToFrontPose(LFRONT_T - t);
+const settlePose = (s) => (s > 0 ? frontPose(loafFront, { nod: Math.sin((Math.PI / 2) * s) }) : loafFrontPose(0));
+function loafToFrontPose(t) {
+  if (t < LF_SIT) return loafToSitPose(t);
+  if (t < LF_TURN) return sitToCornerPose(t - LF_SIT);
+  if (t < LF_CUT) return sinkPose(easeInOutSoft(clamp01((t - LF_TURN) / LF_SINK)));
+  return settlePose(clamp01((t - LF_CUT) / 0.25) * (1 - clamp01((t - LF_CUT - 0.3) / 0.35)));
+}
+// tersi: yerleşme (kafa 1 px kalkar) → doğrulma (sink 1 → 0) → yana dönüş (önden toplu oturuştan yandan oturuşa kesme,
+// kafa yana döner) → sit_to_loaf
+function frontToLoafPose(t) {
+  const r = LFRONT_T - t; // loaf_to_front zamanında karşılığı
+  if (r >= LF_TURN) return loafToFrontPose(r);
+  if (t < LFRONT_T - LF_SIT) return sitToCornerPose(r - LF_SIT);
+  return sitToLoafPose(t - (LFRONT_T - LF_SIT));
+}
 
 export const anims = {
   loaf_front: () => procFrames({ name: "loaf_front", view: "front", loop: true, duration: 12, fps: 8, fn: loafFrontPose }),
