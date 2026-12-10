@@ -33,3 +33,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · %70 dinlenme tanımı: uyku, loaf, oturma, yalanma, gerinme = dinlenme; yürüme, koşma, av, oyun = hareketli. ONAYLANDI.
 - 2026-12-10 · G6 av + oyun ortak çizim grubu: ONAYLANDI — koşma, hayali fare kovalama ve avlanma aynı pozları paylaşır (sinme, popo sallama, atılma, konma, koşu döngüsü, zıplama). Sıra: G5 düzeltmesi → wall_scratch → G6.
 - 2026-12-10 · G5 önden yatış zinciri: TUTMADI — yatarken yerinde dönmek kötü göründü. Yeni yol: ayağa kalkar, döner, önden yatar (front_to_loaf tersi). Stüdyo'ya düzelttirildi.
+- 2026-12-10 · Koşma / hayali fare sıklığı: uyanıkken saatte 1–2 kez, her biri 5–15 sn. ONAYLANDI.
+- 2026-12-10 · Ayakta/otururken av ve enerji: enerji %40'ın altındaysa avlanmaz, yalnız izler. ONAYLANDI.
