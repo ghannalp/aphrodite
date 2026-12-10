@@ -261,6 +261,29 @@ Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'si
 
 Yeme/içme süresince kabın durumu uygulamanın işidir (ör. `eat` her N döngüde `full` → `half` → `empty`).
 
+## Sürükleme: ense tutma (önerilen, onay bekliyor)
+Kullanıcı kediyi sürüklerken kedi **ensesinden tutulmuş** gibi sarkar: bacaklar ve kuyruk aşağı salınır, gövde
+sürükleme yönünün tersine yatar.
+
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `drag_scruff` | evet (blok içinde) | — | 60 kare = 5 yatma düzeyi × 12 karelik salınma döngüsü (10 fps), `nape` + `lean` alanları |
+| `scruff_land` | hayır | `drag_scruff` kare 0 → `stand_idle` | 1,5 sn: arka ayaklar yere değer, gövde öne devrilip ön patilere iner, silkinip durur; dx toplam 24 |
+
+İsteğe bağlı JSON alanları (yalnız `drag_scruff`'ta):
+- `nape: [45, 21]` — ensenin kare içindeki noktası (imlecin tuttuğu yer). Uygulama pencereyi, imleç bu noktada
+  kalacak şekilde taşır. Kedi sola bakarken `x` aynalanır: `frame_w - 1 - x`.
+- `lean: {"loop": 12, "step": 9, "order": [0, 1, 2, -1, -2]}` — kareler blok blok: blok `b` = kare `b·loop …
+  b·loop + loop − 1`, yatma düzeyi `order[b]`, her düzey `step` derece. **Pozitif düzey = kedi baktığı yöne doğru
+  sürükleniyor** (gövde arkada kalır); negatif = ters yöne. Düzey 0 = durgun asılı. Uygulama sürükleme hızını
+  (bakış yönüne göre işaretli) −2…2'ye yuvarlar, o bloğun döngüsünü oynatır; düzey değişince aynı karenin
+  (`i mod loop`) yeni bloktaki karşılığına geçer. Her bloğun kare 0'ları aynı salınma anıdır.
+- `ax, ay = [48, 109]` her karede: zemin çizgisi (diğer animasyonlarla aynı). Kare içinde kedi asılı olduğu için
+  pati uçları zeminin üstündedir.
+
+Akış: tutunca doğrudan `drag_scruff` kare 0 (geçiş yok; kedi o an hangi pozdaysa ense noktası imlece gelir).
+Bırakınca uygulama pencereyi `ay` zemine değene kadar düşürür (kare 0'da kalır), sonra `scruff_land` → `stand_idle`.
+
 ## Ayrılan adlar (C–D grupları, çizilince kesinleşir)
 - Kum: `litter_in` (kaba girip çömelme), `litter_squat` (döngü), `litter_cover` (patilerle örtme), `litter_out` (çıkış).
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).

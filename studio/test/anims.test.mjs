@@ -187,3 +187,19 @@ test("hunt_tail_root_sits_inside_croup", () => {
   for (const [n, i] of [["stalk", 0], ["crouch", 0], ["pounce", 0], ["pounce_missed", 0], ["pounce_caught", 0]])
     assert.ok(anims[n]().frames[i].pose.shifts.tail0[1] >= 0, `${n}[${i}]`);
 });
+
+test("drag_scruff_lean_blocks_and_land_seams", () => {
+  // ense tutma: 5 düzey × 12 kare, yerinde (dx 0); her bloğun kare 0'ı aynı salınma anı; iniş asılı pozdan stand_idle'a
+  const d = anims.drag_scruff(), L = d.lean;
+  assert.equal(d.frames.length, L.order.length * L.loop);
+  assert.deepEqual(d.nape, [45, 21]);
+  assert.ok(d.frames.every((f) => f.dx === 0 && f.ax === 48 && f.ay === 109));
+  for (let b = 0; b < L.order.length; b++) {
+    const r = d.frames[b * L.loop].pose.rot - d.frames[0].pose.rot;
+    assert.ok(Math.abs(r - L.order[b] * L.step) < 1e-9, `blok ${b}`);
+  }
+  const land = anims.scruff_land().frames;
+  assert.deepEqual(land[0].pose, d.frames[0].pose);
+  assert.deepEqual(land.at(-1).pose, anims.stand_idle().frames[0].pose);
+  assert.equal(land.reduce((s, f) => s + f.dx, 0), 24);
+});

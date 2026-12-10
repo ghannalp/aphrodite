@@ -44,6 +44,8 @@ export function metaOf(def) {
     loop: def.loop,
     frames: def.frames.map((f) => ({ ms: Math.max(20, Math.min(2000, Math.round(f.ms))), ax: f.ax, ay: f.ay, dx: f.dx })),
     ...(def.track ? { track: { ...def.track } } : {}),
+    ...(def.nape ? { nape: [...def.nape] } : {}),
+    ...(def.lean ? { lean: structuredClone(def.lean) } : {}),
   };
 }
 

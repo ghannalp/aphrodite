@@ -3,8 +3,10 @@
 // (geçişler buna bağlanır); yürümede ayak kaymaz (yerdeki pati karede tam dx kadar geri gider).
 import { sampleFrames, procFrames, GROUND_POINT } from "../anim.js";
 import { stand, sit, loaf, sleep, sleepCurl, sleepSide } from "./poses_side.js";
-import { easeInOut, easeInOutSoft, lerpPose, linear, sampleAnimation } from "../pose.js";
-import { GROUND } from "./rig_side.js";
+import { easeIn, easeInOut, easeInOutSoft, lerpPose, linear, sampleAnimation } from "../pose.js";
+import { GROUND, rig } from "./rig_side.js";
+import { worldTransforms } from "../rig.js";
+import { apply } from "../geom.js";
 
 const G = GROUND - 0.5;
 const TAU = Math.PI * 2;
@@ -1149,6 +1151,96 @@ const sitWaitPose = (t) => micro(sitIdlePose(0), WAIT_T, (t, p) => {
   p.face = { ...p.face, view, mouth: t > 3.3 && t < 3.95 ? 1 : 0 };
 })(t);
 
+// ---------------------------------------------------------------------------------------------
+// Adım 9 — ense tutma (drag_scruff): kullanıcı kediyi sürüklerken kedi ENSESİNDEN asılı. Ense noktası (SCRUFF.nape)
+// her karede aynı piksel; gövde onun çevresinde sarkar. Gövde dikey (sırt solda, karın sağda), kafa öne bakar, ön
+// patiler bilekten bükük aşağı sarkar, arka bacaklar gevşek, kuyruk aşağı sarkıp ucu öne kıvrılır.
+// Eğim basamakları (lean): sürükleme yönünün tersine sallanır. lean > 0 = kedinin baktığı yöne çekiliyor → gövde,
+// bacaklar ve kuyruk geride (solda) kalır. Her basamakta küçük bir sarkma döngüsü (sarkaç: gövde ±, bacaklar ve
+// kuyruk gecikmeli).
+export const SCRUFF = { nape: [45, 21], loop: 12, fps: 10, step: 9, order: [0, 1, 2, -1, -2] };
+const NAPE_LOCAL = [-1.5, -5.4];                                // boyun kemiği çerçevesinde ense (sırt tarafı)
+const SCRUFF_ROT = -82;
+function scruffPose(lean, t) {
+  const T = SCRUFF.loop / SCRUFF.fps, ph = (TAU * t) / T;
+  const sw = Math.sin(ph), lag = Math.sin(ph - 0.9), lag2 = Math.sin(ph - 1.7);
+  const p = structuredClone(stand);
+  p.rot = SCRUFF_ROT + SCRUFF.step * lean + 1.6 * sw;
+  Object.assign(p.angles, { spine: 3, chest: -2, neck: 112 - 0.5 * SCRUFF.step * lean, head: 6 + 0.35 * SCRUFF.step * lean + 1.2 * sw,
+    earN: -6, earF: -6 });
+  // kuyruk: kök aşağı (hafif geride), uca doğru öne kıvrık; sürüklemede geride kalır, sarkaçta gecikmeli
+  const tl = 12 * lean + 5 * lag2;
+  Object.assign(p.angles, { tail0: 96 + tl, tail1: -14 - 0.3 * tl, tail2: -22, tail3: -36 - 3 * lag2, tail4: -42, tail5: -42 });
+  p.body = { ...p.body, sy: 0.74, tuck: 4.5, fat: -2 };
+  p.face = { eyeOpen: 1, mouth: 0, tongue: 0 };
+  p.breath = 0.5 - 0.5 * Math.cos(ph);
+  // ense sabit: x/y'yi ensenin SCRUFF.nape'ye oturacağı yere koy
+  p.x = 0; p.y = 0;
+  const j0 = worldTransforms(rig, p, { joints: true }).joint;
+  const n0 = apply(j0.get("neck"), NAPE_LOCAL);
+  p.x = SCRUFF.nape[0] - n0[0]; p.y = SCRUFF.nape[1] - n0[1];
+  const j = worldTransforms(rig, p, { joints: true }).joint;
+  const at = (b) => apply(j.get(b), [0, 0]);
+  const back = -3.2 * lean;                                     // sürüklemede patiler geride kalır
+  for (const [k, sh, dx, dy, ph2] of [["fn", "shoulder_n", 3, 21, 0], ["ff", "shoulder_f", 0, 21.5, 0.5]]) {
+    const s = at(sh), q = Math.sin(ph - 1.1 - ph2);
+    const pa = 78 + 4 * q, r = (pa * Math.PI) / 180;            // bilek = patinin üstü (wristAt, konmada ayakta poza akar)
+    p.legs[k] = { paw: [s[0] + dx + back + 1.2 * q, s[1] + dy], state: "lift", pawAng: pa, onGround: false,
+      wristAt: [-1.6 * Math.cos(r) + 2.6 * Math.sin(r), -3.2] };
+  }
+  for (const [k, hp, dx, dy, ph2] of [["hn", "hip_n", 4, 24, 0], ["hf", "hip_f", 6, 23, 0.6]]) {
+    const h = at(hp), q = Math.sin(ph - 1.4 - ph2);
+    p.legs[k] = { paw: [h[0] + dx + 1.3 * back + 1.6 * q, h[1] + dy], hock: 14 + 3 * q, state: "lift", pawAng: 62 + 4 * q, onGround: false };
+  }
+  return p;
+}
+const scruffFrames = () => SCRUFF.order.flatMap((lean) =>
+  Array.from({ length: SCRUFF.loop }, (_, i) => ({ pose: scruffPose(lean, i / SCRUFF.fps), ms: Math.round(1000 / SCRUFF.fps),
+    ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: 0 })));
+
+// Bırakınca konma (scruff_land, 1,5 sn, 12 fps): asılı pozdan (drag_scruff kare 0) birkaç px düşer, önce arka patiler
+// yere değer, gövde öne devrilir, ön patiler iner, ayakta durur (son kare stand_idle ilk karesi). Arka patiler
+// yerinde kalsın diye pencere LAND_D px ileri kayar. Uygulama: bırakınca pencereyi zemine dek düşürür (drag_scruff
+// karesi zemin noktasıyla zemine değince) sonra bunu oynatır.
+export const SCRUFF_LAND = { T: 1.5, fps: 12, D: 24 };
+const scruffLandWin = (t) => Math.round(SCRUFF_LAND.D * easeInOut(clamp01((t - 0.2) / 0.95)));
+const SCRUFF_LAND_KEYS = (() => {
+  const D = SCRUFF_LAND.D, h = scruffPose(0, 0);
+  const drop = structuredClone(h);
+  drop.y += 4; drop.legs = structuredClone(h.legs);
+  for (const L of Object.values(drop.legs)) L.paw = [L.paw[0], L.paw[1] + 4];
+  drop.legs.hn = { ...drop.legs.hn, paw: [44, G], hock: 20, state: "stand", pawAng: 0, onGround: true };
+  drop.legs.hf = { ...drop.legs.hf, paw: [50, G - 1], hock: 20, state: "stand", pawAng: 0, onGround: true };
+  drop.angles.earN = drop.angles.earF = -8;
+  const tip = structuredClone(drop);
+  Object.assign(tip, { x: 50, y: 75, rot: -42 });
+  Object.assign(tip.angles, { neck: 50, head: 8 });
+  tip.legs.hn = { ...tip.legs.hn, paw: [44, G], hock: 26 };
+  tip.legs.hf = { ...tip.legs.hf, paw: [50, G - 1], hock: 26 };
+  tip.legs.fn = { ...tip.legs.fn, paw: [86, 84], pawAng: 40 };
+  tip.legs.ff = { ...tip.legs.ff, paw: [81, 86], pawAng: 40 };
+  const end = shiftPose(standIdlePose(0), D);
+  const touch = structuredClone(end);
+  touch.y += 4; touch.rot = 4;
+  addAngles(touch, { neck: 6, head: 10, earN: -6, earF: -6 });
+  const settle = structuredClone(end);
+  settle.y += 1;
+  return [{ t: 0, pose: h }, { t: 0.2, pose: drop, ease: easeIn }, { t: 0.55, pose: tip }, { t: 0.85, pose: touch },
+    { t: 1.15, pose: settle }, { t: SCRUFF_LAND.T, pose: end }];
+})();
+// Kuyruk ayrı: kök aşağıdan (96°) geriye-yukarı (−116 ≡ 244°) döner; yolun ortasında sıkıca yukarı kıvrılır ki
+// arkaya (karenin soluna) uzanmasın ve yere değmesin.
+// Kuyruk: önce öne kıvrık (pre), gövde dikleşirken kökü gövdeyle döner (rk), sonra yukarı süpürülür (curl).
+export const LAND_TAIL = { A: scruffPose(0, 0).angles, B: stand.angles, root: [0.6, 1], segs: [0.6, 1], arc: [0.6, 1.1], curl: 80, pre: -30, preEnd: 0.9 };
+function scruffLandWorld(t) {
+  const p = sampleAnimation(SCRUFF_LAND_KEYS, t), L = LAND_TAIL;
+  const u0 = phase(t, ...L.root), u1 = phase(t, ...L.segs);
+  const c = Math.sin(Math.PI * phase(t, ...L.arc)) * L.curl + Math.sin(Math.PI * phase(t, 0, L.preEnd)) * L.pre;
+  p.angles.tail0 = lerpN(L.A.tail0, L.B.tail0 + 360, u0) + (p.rot - SCRUFF_ROT) * (1 - u0);
+  for (const k of TAIL_KEYS.slice(1)) p.angles[k] = lerpN(L.A[k], L.B[k], u1) + c;
+  return p;
+}
+
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -1207,6 +1299,9 @@ export const anims = {
   drink: () => procFrames({ name: "drink", loop: true, duration: DRINK_T, fps: 12, fn: drinkPose }),
   drink_to_stand: () => procFrames({ name: "drink_to_stand", loop: false, duration: TO_BOWL_T, fps: 10, fn: (t) => toBowlPose(DRINK_BASE)(TO_BOWL_T - t) }),
   sit_wait_bowl: () => procFrames({ name: "sit_wait_bowl", loop: false, duration: WAIT_T, fps: 10, fn: sitWaitPose }),
+  drag_scruff: () => ({ name: "drag_scruff", view: "side", loop: true, nape: SCRUFF.nape,
+    lean: { loop: SCRUFF.loop, step: SCRUFF.step, order: SCRUFF.order }, frames: scruffFrames() }),
+  scruff_land: () => worldAnim("scruff_land", SCRUFF_LAND.T, SCRUFF_LAND.fps, scruffLandWorld, scruffLandWin, scruffPose(0, 0), standIdlePose(0)),
   run: () => runFrames("run", RUN.N, (f) => f),
   run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),
   walk_to_run: () => procFrames({ name: "walk_to_run", loop: false, duration: W2R_N / RUN.fps, fps: RUN.fps,
