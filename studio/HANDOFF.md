@@ -19,28 +19,25 @@ Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarru
 commit mesajları projenin mevcut biçimini korur.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** G3 (gerinme, esneme, pati yalama) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: `turn`
-  `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
-- **Son commit:** bu dosyayla birlikte "feat(anim): G3 gerinme/esneme/yalama" (35/35 test yeşil).
-- **G3 içeriği** (`js/cat/anims_side.js`, "G3:" bölümü, "Oturarak boşta"dan önce; hepsi mikro, `micro(idle0, T, fn)`:
-  uçlar boşta döngünün ilk karesiyle birebir, test MICRO eşlemesinde):
-  `sit_yawn` (2,8 sn: kafa kalkar, gözler kısılır, ağız açık 0,62–1,72 sn, sonda dil bir an; `yawnFace`),
-  `sit_lick` (5 sn: yakın ön pati `lift` + pawAng −70 ile göğsün önünden ağza [79,75], kafa iner neck+22/head+30,
-  4 yalama vuruşu = dil + kafa vuruşu; `lickPose`), `loaf_lick` (5 sn: göğüs 3 px kalkar, pati [89,87]),
-  `stand_stretch` (4,6 sn "aşağı bakan köpek": ön patiler sırayla 15/14 px öne adım, göğüs iner spine+24, kuyruk dik,
-  gözler kapanır, kısa titreme, geri adım), `loaf_stretch` (4,6 sn: kıvrık ön patiler 22/20 px öne uzanır, `legX`
-  geçici uzar, tepede esneme 0,8 ölçekte). Kareler arası en düşük IoU: yawn 0,97, sit_lick 0,93, loaf_lick 0,92,
-  loaf_stretch 0,95, stand_stretch 0,89 (kare 30, göğüs kalkarken; gerekirse `low` hump bitişi 3,7→3,9).
-- **Önizleme** (`local/onizleme/`): `anim-sit_yawn/sit_lick/loaf_lick/stand_stretch/loaf_stretch.gif`, `*-serit.png`
-  (aynı adlar), zincirler `g3-oturma-zincir.gif` (sit_idle → sit_yawn → sit_idle → sit_lick → sit_idle),
-  `g3-ayakta-zincir.gif` (stand_idle → stand_stretch → stand_idle), `g3-yatis-zincir.gif` (sleep → sleep_to_loaf →
-  loaf_stretch → loaf_idle → loaf_lick → loaf_idle).
-- **Ne tutmadı + neden:** yalamada pati ilk denemede ağzın altında, göğüs içinde kaldı (beyaz üstünde beyaz, görünmez) →
-  pati hedefi göğüs önüne/burun altına alındı, kafa daha çok eğildi. Ölçü aracı: `local/olcum/geo.mjs` (kafa, ağız,
-  omuz dünya konumu), kontak ızgarası `local/olcum/kontak.py`.
-- **Yarım kalan:** yok. Bilinen küçük nokta: esnemede ağız damgası küçük (profil `yawn` 6 satır); kullanıcı daha belirgin
-  isterse `face.js` `MUZZLE_PROFILE.yawn` büyütülür.
-- **Sıradaki:** onaydan sonra G4 (etrafa bakınma, kuyruk sallama) → G5 (`loaf_to_front`/`front_to_loaf`) → `wall_scratch`.
+- **Şu anki iş:** G4 (etrafa bakınma, kuyruk sallama) YAPILDI — ONAY BEKLİYOR (2026-12-10). Önceki onaylılar: G3
+  `8e8cc3f` (kullanıcı: "gayet güzel, ilerleyebiliriz"), `turn` `4d634ee`, `stand_to_walk` `c6e2709`, G2 `809a5dd`.
+- **Son commit:** bu dosyayla birlikte "feat(anim): G4 etrafa bakınma + kuyruk sallama" (35/35 test yeşil).
+- **G4 içeriği** (`js/cat/anims_side.js`, "G4:" bölümü, "Oturarak boşta"dan önce; hepsi mikro, uçlar boşta döngünün ilk
+  karesiyle birebir, test MICRO eşlemesinde):
+  `stand/sit/loaf_look_around` (5,4 sn, `lookAround`: kafa yukarı head−16/neck−4 + kulaklar öne 0,3–2,0 sn, aşağı-öne
+  head+14/neck+7 1,6–3,1 sn, bir göz kırpma 2,35 sn, omuz üstünden geri bakış `face.flip` 3,4–4,3 sn — tek karede
+  profil→profil, önden kare yok; ayakta geri bakışta kafa turn K1 gibi x 64'e çekilir `standBack`; loaf 0,8 ölçek),
+  `sit/loaf/stand_tail_swish` (3,6 sn, `tailSwish`: kuyruğun uç yarısı 0,75 sn periyotla ~3 kez sallanır, genlik uca doğru
+  artar tail2..5, sonra yatışır; loaf 0,8, ayakta ters yön). `loaf_tail_swish` ve `stand_tail_swish` sözleşmede yoktu →
+  yöneticiye bildirildi. Kareler arası en düşük IoU: stand_look 0,87 (geri bakış karesi), sit_look 0,95, loaf_look 0,96,
+  swish 0,95–1,0. Kafa kopması yok (ana gövde dışı piksel sayısı taban karedekiyle aynı ±4).
+- **Önizleme** (`local/onizleme/`): `anim-<ad>.gif` + `<ad>-serit.png` (6 ad), zincirler `g4-oturma-zincir.gif`,
+  `g4-ayakta-zincir.gif`, `g4-yatis-zincir.gif` (idle → look_around → idle → tail_swish → idle).
+- **Ne tutmadı + neden:** yok (G3 dersleri uygulandı: kafa yalnız boyun açısıyla, büyük `headTo` yok — ayakta geri bakış
+  hariç, o turn K1'in onaylı değerleri).
+- **Yarım kalan:** yok. `sit_watch`/`stand_watch`/`loaf_watch` (sözleşmede) yapılmadı: imleci izleme uygulama tarafında
+  yön bilgisi ister; yönetici isterse ayrı küçük iş.
+- **Sıradaki:** onaydan sonra G5 (`loaf_to_front`/`front_to_loaf`) → `wall_scratch`.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
   yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 

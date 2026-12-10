@@ -553,6 +553,45 @@ const loafStretchPose = (t) => micro(loafIdlePose(0), LSTR_T, (t, p) => {
 })(t);
 
 // ---------------------------------------------------------------------------------------------
+// G4: mikrolar. Etrafa bakınma (5,4 sn): kafa yukarı bakar (kulaklar öne), aşağı-öne bakar, ortaya döner, sonra omzun
+// üstünden kısa bir geri bakış (yüz yönü tek karede profil→profil, `face.flip`; izleyiciye dönük kare YOK — turn K1
+// gibi), sonra öne döner. Kafa yalnız boyun açısıyla yer değiştirir (ayakta geri bakışta turn K1'deki gibi kafa omza
+// çekilir, boyun gömülür). Bir göz kırpma.
+const LOOK_T = 5.4;
+const LOOK_BACK = [3.4, 4.3];                          // geri bakış (flip) aralığı
+function lookAround(t, p, { back = null, k = 1 } = {}) {
+  const up = hump(t, 0.3, 0.9, 1.5, 2.0), down = hump(t, 1.6, 2.2, 2.7, 3.1);
+  const bk = hump(t, 3.1, LOOK_BACK[0], LOOK_BACK[1], 4.7);
+  addAngles(p, { head: (-16 * up + 14 * down) * k, neck: (-4 * up + 7 * down - 6 * bk) * k, earN: 8 * up, earF: 5 * up });
+  const flip = t >= LOOK_BACK[0] && t < LOOK_BACK[1];
+  p.face = { ...p.face, flip, eyeOpen: 1 - blinkCurve(t, 2.35, 0.36) };
+  if (back) back(p, bk);
+}
+// ayakta geri bakış: kafa omzun üstüne çekilir (turn K1: x 64, boyun gömülü), gövde hafif kısalır
+function standBack(p, bk) {
+  if (bk <= 0) return;
+  p.squash = { cx: 24, sx: 1 - 0.1 * bk, headDy: -1 * bk - 3 * bk, headTo: 64, headW: bk };
+  const [nx, ny] = p.shifts.neck || [0, 0];
+  p.shifts.neck = [nx - 4 * bk, ny + 3 * bk];
+}
+const standLookPose = (t) => micro(standIdlePose(0), LOOK_T, (t, p) => lookAround(t, p, { back: standBack }))(t);
+const sitLookPose = (t) => micro(sitIdlePose(0), LOOK_T, (t, p) => lookAround(t, p))(t);
+const loafLookPose = (t) => micro(loafIdlePose(0), LOOK_T, (t, p) => lookAround(t, p, { k: 0.8 }))(t);
+
+// Kuyruk sallama (3,6 sn): kuyruğun uç yarısı kalkıp üç kez sağa-sola vurur (biraz huzursuz / dikkat), sonra yerine
+// yavaşça yatışır. Kök sabit; genlik uca doğru artar.
+const SWISH_T = 3.6;
+function tailSwish(t, p, amp = 1) {
+  const env = hump(t, 0.1, 0.5, 2.6, 3.5);
+  const w = Math.sin((TAU * Math.max(0, t - 0.25)) / 0.75);
+  const lift = hump(t, 0.05, 0.45, 2.8, 3.5);
+  addAngles(p, { tail2: (6 * w - 6 * lift) * env * amp, tail3: (12 * w - 8 * lift) * env * amp, tail4: 18 * w * env * amp, tail5: 22 * w * env * amp });
+}
+const sitSwishPose = (t) => micro(sitIdlePose(0), SWISH_T, (t, p) => tailSwish(t, p))(t);
+const loafSwishPose = (t) => micro(loafIdlePose(0), SWISH_T, (t, p) => tailSwish(t, p, 0.8))(t);
+const standSwishPose = (t) => micro(standIdlePose(0), SWISH_T, (t, p) => tailSwish(t, p, -1))(t);
+
+// ---------------------------------------------------------------------------------------------
 // Oturarak boşta: 12 sn döngü. Nefes 4 sn'de bir (1 px), kuyruk ucu tek yavaş salınım, bir kez kısa kulak kıpırtısı.
 function sitIdlePose(t) {
   const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
@@ -648,4 +687,10 @@ export const anims = {
   loaf_lick: () => procFrames({ name: "loaf_lick", loop: false, duration: LICK_T, fps: 10, fn: loafLickPose }),
   stand_stretch: () => procFrames({ name: "stand_stretch", loop: false, duration: SSTR_T, fps: 10, fn: standStretchPose }),
   loaf_stretch: () => procFrames({ name: "loaf_stretch", loop: false, duration: LSTR_T, fps: 10, fn: loafStretchPose }),
+  stand_look_around: () => procFrames({ name: "stand_look_around", loop: false, duration: LOOK_T, fps: 10, fn: standLookPose }),
+  sit_look_around: () => procFrames({ name: "sit_look_around", loop: false, duration: LOOK_T, fps: 10, fn: sitLookPose }),
+  loaf_look_around: () => procFrames({ name: "loaf_look_around", loop: false, duration: LOOK_T, fps: 10, fn: loafLookPose }),
+  sit_tail_swish: () => procFrames({ name: "sit_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: sitSwishPose }),
+  loaf_tail_swish: () => procFrames({ name: "loaf_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: loafSwishPose }),
+  stand_tail_swish: () => procFrames({ name: "stand_tail_swish", loop: false, duration: SWISH_T, fps: 10, fn: standSwishPose }),
 };
