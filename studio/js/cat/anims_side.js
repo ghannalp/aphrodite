@@ -1064,6 +1064,89 @@ function sighPose(t) {
   return withAngles(sleep, { head: -5 * up, neck: -3 * up }, { breath: 1.7 * up });
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Adım 9 B — mama/su kabında (sözleşme eki-4). Kap kedinin önünde (sağında): kabın ax'ı kedinin zemin noktasından
+// BOWL_DX px sağda; mama ve su kabı aynı biçim, aynı yer. Duruş: arka bacaklar çömelir (patiler gövdenin altına,
+// topuk yere yakın), kalça 6 px öne ve 12 px aşağı, ön bacaklar dik; boyun ve kafa kabın içine iner (ağız ≈ kabın
+// ağız merkezi (16,5)). Kuyruk aşağı iner ve arka patilerin önüne dolanıp yerde öne uzanır (karenin soluna taşmasın;
+// geçişte kuyruk kökten uca dalga gibi iner, uçlar hafif kıvrılır: karenin sol kenarına değmez).
+export const BOWL_DX = 44;
+const BOWL_TAIL = { tail0: -268, tail1: -8, tail2: -28, tail3: -32, tail4: -22, tail5: -8 };
+const cumTail = (an) => TAIL_KEYS.reduce((acc, k, i) => (acc.push((i ? acc[i - 1] : 0) + an[k]), acc), []);
+const TAIL_KEYS = ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"];
+function bowlPose(deep = 0) {
+  const p = standIdlePose(0);
+  p.x += 6; p.y += 12;
+  addAngles(p, { spine: 4, neck: 80 + deep, head: 75 + deep, earN: 2, earF: 2 });
+  Object.assign(p.angles, BOWL_TAIL);
+  p.shifts.tail0 = [...HUNT_TAIL_ROOT];
+  p.tailFront = true;
+  p.legs.hn = { ...p.legs.hn, paw: [36, G], hock: 50 };
+  p.legs.hf = { ...p.legs.hf, paw: [41, G - 1], hock: 50 };
+  return p;
+}
+const EAT_BASE = bowlPose(0), DRINK_BASE = bowlPose(3);
+DRINK_BASE.face = { ...DRINK_BASE.face, eyeOpen: 0.5 };              // içerken gözler yarı kapalı (geçişte yavaşça kısılır)
+// Ayakta → kaba eğilme (1,8 sn): önce kafa kaba bakar, sonra kalça iner/öne kayar, arka patiler sırayla öne basar.
+const TO_BOWL_T = 1.8;
+const CURL_K = 14;                                              // inişte uçları hafif kıvır: sol kenardan uzak
+const toBowlPose = (base) => (t) => {
+  const a = standIdlePose(0);
+  if (t <= 0) return a;
+  if (t >= TO_BOWL_T) return structuredClone(base);
+  const p = moveBetween(t, a, base, [0.25, 1.7], { hn: [0.45, 0.95, 3], hf: [0.8, 1.3, 3] });
+  const look = hump(t, 0, 0.35, 0.6, 1.2);                     // önce yalnız kafa kaba eğilir
+  addAngles(p, { neck: 10 * look, head: 18 * look });
+  // kuyruk kökten uca dalga gibi iner: her parçanın MUTLAK açısı kendi zamanında döner (kök önce). Uçlar sola dönerken
+  // kök zaten aşağıda olduğundan kuyruk karenin soluna taşmaz.
+  const absA = cumTail(a.angles), absB = cumTail(base.angles);
+  const abs = absA.map((v, i) => v + (absB[i] - v) * phase(t, 0.25 + 0.18 * i, 0.9 + 0.18 * i));
+  const curl = CURL_K * hump(t, 0.1, 0.5, 1.1, 1.6);
+  abs.forEach((v, i) => { abs[i] = v + curl * (i + 0.5); });
+  TAIL_KEYS.forEach((k, i) => { p.angles[k] = i ? abs[i] - abs[i - 1] : abs[0]; });
+  const tail = phase(t, 0.3, 1.6);
+  p.tailFront = tail > 0.8;
+  return p;
+};
+// Yeme döngüsü (3,2 sn = 2 × 1,6): kafa mamaya dalar (lokma), biraz kalkar, 3 kez çiğner (ağız açılıp kapanır,
+// kulaklar her çiğneyişte geriye kıpırdar, kafa küçük iner-kalkar), ikinci turda bir kez uzak kulak fiskesi.
+const EAT_T = 3.2;
+function eatPose(t) {
+  const p = structuredClone(EAT_BASE);
+  const c = t % 1.6, second = t >= 1.6;
+  const dip = hump(c, 0.05, 0.3, 0.42, 0.62);                  // lokma: daha derine
+  const up = hump(c, 0.5, 0.7, 1.35, 1.58);                    // çiğnerken kafa hafif kalkık
+  const chew = c > 0.7 && c < 1.45 ? Math.max(0, Math.sin((TAU * (c - 0.7)) / 0.25)) : 0;
+  addAngles(p, { neck: 6 * dip - 9 * up + 1.5 * chew, head: 5 * dip - 8 * up + 2 * chew, earN: -3 * chew, earF: -2 * chew });
+  if (second) addAngles(p, earTwitch(t, 2.0, 1));
+  p.breath = 0.5 - 0.5 * Math.cos((TAU * t) / 1.6);
+  p.face = { ...p.face, mouth: chew > 0.6 ? 1 : 0 };
+  return p;
+}
+// İçme döngüsü (2 sn, 12 fps): dil 0,25 sn'de bir suya iner-kalkar (lapping), kafa her vuruşta hafifçe iner-kalkar,
+// gözler yarı kapalı.
+const DRINK_T = 2, LAP = 0.25;
+function drinkPose(t) {
+  const p = structuredClone(DRINK_BASE);
+  const k = Math.max(0, Math.sin((TAU * t) / LAP));
+  addAngles(p, { neck: 1.5 * k, head: 2.5 * k, earN: 0.8 * Math.sin((TAU * t) / DRINK_T), earF: 0.8 * (Math.sin((TAU * t) / DRINK_T - 1) + Math.sin(1)) });
+  p.breath = 0.5 - 0.5 * Math.cos((TAU * t) / DRINK_T);
+  p.face = { ...p.face, tongue: k > 0.5 ? 1 : 0 };
+  return p;
+}
+// Boş kabın başında bekleme (6,6 sn): oturur → kafa kaba eğilir, bakar (kulak kıpırtısı) → kalkıp izleyiciye döner
+// (önden yüz) → "miyav" (ağız açılır, kafa hafif kalkar) → bir an bakar → tekrar kaba bakar → oturuşa döner.
+const WAIT_T = 6.6;
+const sitWaitPose = (t) => micro(sitIdlePose(0), WAIT_T, (t, p) => {
+  const bowl = hump(t, 0.2, 0.9, 2.2, 2.7) + hump(t, 4.9, 5.4, 5.9, 6.5);
+  const view = hump(t, 2.3, 2.9, 4.5, 5.0);
+  const meow = hump(t, 3.2, 3.4, 3.85, 4.05);
+  addAngles(p, { neck: 12 * bowl - 3 * meow, head: 28 * bowl - 8 * meow, earN: -4 * meow, earF: -3 * meow });
+  addAngles(p, earTwitch(t, 1.5, 0.8));
+  p.face = { ...p.face, view, mouth: t > 3.3 && t < 3.95 ? 1 : 0 };
+})(t);
+
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -1115,6 +1198,13 @@ export const anims = {
   pounce_missed: () => worldAnim("pounce_missed", MISSED.T, 10, missedWorld, resWin(MISSED.sit), LAND, sitIdlePose(0)),
   loaf_head_track: () => ({ name: "loaf_head_track", view: "side", loop: false, track: { ...TRACK, back: TRACK.levels },
     frames: Array.from({ length: 2 * TRACK.levels }, (_, i) => ({ pose: loafTrackPose(i), ms: 100, ax: GROUND_POINT[0], ay: GROUND_POINT[1], dx: 0 })) }),
+  stand_to_eat: () => procFrames({ name: "stand_to_eat", loop: false, duration: TO_BOWL_T, fps: 10, fn: toBowlPose(EAT_BASE) }),
+  eat: () => procFrames({ name: "eat", loop: true, duration: EAT_T, fps: 10, fn: eatPose }),
+  eat_to_stand: () => procFrames({ name: "eat_to_stand", loop: false, duration: TO_BOWL_T, fps: 10, fn: (t) => toBowlPose(EAT_BASE)(TO_BOWL_T - t) }),
+  stand_to_drink: () => procFrames({ name: "stand_to_drink", loop: false, duration: TO_BOWL_T, fps: 10, fn: toBowlPose(DRINK_BASE) }),
+  drink: () => procFrames({ name: "drink", loop: true, duration: DRINK_T, fps: 12, fn: drinkPose }),
+  drink_to_stand: () => procFrames({ name: "drink_to_stand", loop: false, duration: TO_BOWL_T, fps: 10, fn: (t) => toBowlPose(DRINK_BASE)(TO_BOWL_T - t) }),
+  sit_wait_bowl: () => procFrames({ name: "sit_wait_bowl", loop: false, duration: WAIT_T, fps: 10, fn: sitWaitPose }),
   run: () => runFrames("run", RUN.N, (f) => f),
   run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),
   walk_to_run: () => procFrames({ name: "walk_to_run", loop: false, duration: W2R_N / RUN.fps, fps: RUN.fps,

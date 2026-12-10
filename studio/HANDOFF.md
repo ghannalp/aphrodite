@@ -1,4 +1,4 @@
-# Stüdyo oturumu — devir notu (2026-12-10)
+# Stüdyo oturumu — devir notu (2026-12-11)
 
 Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kopyalari/Aphrodite/studyo-4b9dd0`).
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
@@ -24,17 +24,22 @@ commit mesajları projenin mevcut biçimini korur.
   Kullanıcı kararları (KARARLAR.md 2026-12-11): ihtiyaçlar açlık/susuzluk/enerji/keyif/tuvalet; mama/su/kumu kullanıcı
   karşılar; kedi boş kap / dolu kum başında bekler + balon; tuvalet animasyonu BASİT (kaba gir, çömel, patilerle ört, çık);
   balonlar küçük, nadir, kısa.
-- **A (eşyalar) — `cf421ac`, ONAY BEKLİYOR.** `studio/tools/props.py` (Python, analitik şekil + 4×4 alt örnek, kedideki
-  dış çizgi `lineWarm`): `prop_food_bowl`, `prop_water_bowl` (32×16; empty/half/full; su 2 kare parıltı),
-  `prop_litter_box` (88×26; clean/used; ön duvar 14 px, kum yüzeyi satır 10, ön dudak satır 12). Her durum iki katman:
-  `back` (kedinin arkası) + `front` (ön duvar, kedinin önü). İki palet önerisi: **a** mercan mama kabı / deniz yeşili su
-  kabı / adaçayı kum kabı, **b** hardal / kobalt / bej. Önizleme: `local/onizleme/props-a.png`, `props-b.png` (4× durumlar
-  + masaüstünde 2× sahne: oturan kedi, kaplar, ayakta kedi, kum kabı). Resimlere bakılmadı; şekil kontrolü
-  `python3 studio/tools/props.py ascii a` (renk rolü harfleri) ile.
-- Sözleşme: `docs/sprite-format.md` **eki-4 önerisi** (props biçimi: manifest `props` anahtarı, `states`→`back`/`front`
-  kare listeleri, `mouth`, `floor_y`/`rim_y`; B–D için ayrılan adlar). Onaylanınca `python3 studio/tools/props.py export <palet>`
-  → `app/assets/prop_*` + manifest `props` (henüz YAPILMADI).
-- **Sıradaki:** onay/palet seçimi → B (`stand_to_eat`/`eat`/`eat_to_stand`, `drink` üçlüsü, `sit_wait_bowl`).
+- **A (eşyalar) — ŞEKİLLER ONAYLI; paletler `90df97d`.** `studio/tools/props.py`: `prop_food_bowl`, `prop_water_bowl`
+  (32×16; empty/half/full; su 2 kare parıltı), `prop_litter_box` (88×26; clean/used). Her durum `back` + `front`
+  katmanı. Yönetici isteğiyle paletler kullanıcı seçimi oldu: 7 palet (mercan = varsayılan, hardal, pastel, klasik,
+  koyu, lila, ahsap); `app/assets/prop_<ad>_<palet>.png` + ortak `prop_<ad>.json`, manifest `props.palettes`/`default`.
+  Hepsi bir arada: `local/onizleme/props-paletler.png`. `check_assets.py` eşyaları da denetler (TAMAM).
+- **B (kaplarla kedi) — ÇİZİLDİ, ONAY BEKLİYOR (bu commit).** `studio/js/cat/anims_side.js` "Adım 9 B" bölümü:
+  `stand_to_eat` / `eat` (döngü 3,2 sn) / `eat_to_stand`, `stand_to_drink` / `drink` (döngü 2 sn, 8 dil vuruşu) /
+  `drink_to_stand`, `sit_wait_bowl` (6,7 sn, sit_idle'dan sit_idle'a; kaba bak → izleyiciye dön, "miyav" → kaba bak).
+  Kap yeri `BOWL_DX` = 44 (kabın ax'ı = kedi zemin x + 44; eki-4'e yazıldı). Kuyruk yemekte öne dolanır (`tailFront`),
+  geçişte kökten uca dalga gibi iner + uçlar hafif kıvrılır (sol kenara değmez — betikle ölçüldü). `parts/face.js`:
+  profil bıyıkları zemin altına çizilmez. Dikişler 0 px (betik), testler 40/40.
+  GIF'ler (kap mercan paletinde, arka→kedi→ön): `local/onizleme/b-yeme.gif`, `b-icme.gif`, `b-bos-kap.gif`
+  (`local/olcum/bowl_chain.py`). Henüz `app/assets`'e AKTARILMADI (onaydan sonra; `check_assets.py` EDGES'e
+  yeni dikişler eklenecek).
+- **Sıradaki:** B onayı → dışa aktarım → `drag_scruff` (enseden asılma, sallanma, ~5 düzeyli eğim tablosu + ense
+  noktası önerisi) → C kum → D balonlar (eki-5).
 - (Aşağısı Adım 4 dönemi.)
 - **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
   ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
