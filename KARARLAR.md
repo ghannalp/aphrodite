@@ -26,3 +26,6 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · Avlanma tetiklenmesi: uyku ve mama/su dışında her an; imleç yakında (~300 px) ve hareketsizse başlar (eski "saatte ≤ 1" sınırı avlanmaya uygulanmaz). Tartışma sürüyor (yatıştan kalkış, bekleme süresi).
 - 2026-12-10 · Avlanmada yakalama: pati imlece temas ederse yakalandı sayılır (imleç kedinin altına çekilmez).
 - 2026-12-10 · Sakin varsayılan oranı: dinlenme ≥ %85 → ~%70 (kullanıcı isteği). Yeni hareket fikirleri (yürümeden koşmaya, hayali fare kovalama, zıplama, hızlanıp yavaşlama) TARTIŞILIYOR — henüz iş yok.
+- 2026-12-10 · G4 (etrafa bakınma, kuyruk sallama): ONAYLANDI (`7324c9d`) — sıradaki G5 (loaf_to_front/front_to_loaf).
+- 2026-12-10 · Avlanma, yatarken: imleç yakında ve hareketsizse başını çevirip izler. Kalkıp avlanma olasılığı enerjiye eşit: enerji %40 ve üstündeyse olasılık enerji yüzdesi kadar (%100 → kesin, %80 → %80), %40'ın altında %0. Ayakta ya da otururken doğrudan avlanır — kedinin kendi iradesi ve canlılık hissi için.
+- 2026-12-10 · Durum paneli (fikir, ileride): masaüstünde açılan küçük, şık bir panel; açlık, enerji vb. gerçeğe yakın değerler. Ayrıntı: `docs/fikirler/durum-paneli.md`.
