@@ -98,7 +98,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
 - [~] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [ ] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
-- [ ] **Adım 9. Mama ve su:** kaplar, yeme/içme
+- [~] **Adım 9. Mama, su, kum + durum paneli:** kaplar, yeme/içme, tuvalet, balonlar, panel
 - [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
 - [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
 - [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma

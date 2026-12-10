@@ -41,3 +41,10 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Manifest v2 dışa aktarımı bitti (Stüdyo `b9b9e2f`): 67 animasyon `app/assets/`, sözleşme eki-3. v1 çizim aşaması (Adım 4) tamam.
 - 2026-12-11 · Durum paneli: göstergeler açlık, susuzluk, enerji, keyif, tuvalet; tepsideki kedi simgesinden açılan şeffaf, animasyonlu panel. Mama/su/kum yalnızca kullanıcı karşılar; ekranda kum kabı olur. Kapalıyken zaman işler (zahmetliyse durabilir). Ayrıntı: `docs/fikirler/durum-paneli.md`.
 - 2026-12-11 · Çizilmeyen 5 anim (sit_idle_b, loaf_idle_b, stand/sit/loaf_watch): yönetici atlamayı önerdi, kullanıcı cevabı bekleniyor.
+- 2026-12-11 · İhtiyaç sırası: her ihtiyaç hafif/orta/acil; birden fazla acilse tuvalet > su > mama > uyku (enerji < %10 ise olduğu yerde uyur). Kap boş / kum doluysa kabın başında bekler + balon, sonra vazgeçip uzanır; doldurulunca hemen gider. ONAYLANDI.
+- 2026-12-11 · Kapalıyken zaman işler; ihtiyaçlar "acil"de durur, daha kötüye gitmez (Afrodit hastalanmaz). ONAYLANDI.
+- 2026-12-11 · Balonlar: küçük piksel simgeler (sinir: kum dolu; kalp: 1–2 oyun/yakalama/sevme; su damlası; mama; uykuda z; ünlem: imleci fark etti; soru: av kaçtı). Nadir ve kısa. ONAYLANDI.
+- 2026-12-11 · Panel ek bilgileri: şu an ne yapıyor, bugünkü av (yakaladı/kaçırdı), birlikte geçen gün, keyfe göre küçük Afrodit yüzü. Hepsi ONAYLANDI.
+- 2026-12-11 · Tuvalet animasyonu basit: kum kabına çıkar, oturur, sonra patileriyle kumu örter, iner.
+- 2026-12-11 · Çizilmeyen 5 anim (sit_idle_b, loaf_idle_b, stand/sit/loaf_watch) ATLANDI (yönetici önerisi, kullanıcı itiraz etmedi; gerekirse sonra).
+- 2026-12-11 · Paralel çalışma: Stüdyo → Adım 9 çizimleri (kaplar, yeme, içme, tuvalet, boş kap başında bekleme, balonlar); Uygulama → Adım 7 (gerçek kareler + davranış kuralları + 5 ihtiyaçlı model). Panel ve kapların uygulamaya bağlanması sonra.
