@@ -38,6 +38,9 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
 - **İletişim yönetici üzerinden (kullanıcı kararı, 2026-12-07):** Kullanıcı diğer oturumlarla konuşmaz.
   Oturumlar raporu yöneticiye verir; kullanıcının görmesi/onaylaması gereken şeyi (çizim, deneme) yönetici
   ona getirir (resim gönderir), cevabını oturuma iletir.
+- **İki hesap (2026-12-10):** Proje zaman zaman öbür Claude hesabından sürdürülür; oturumlar hesaba bağlıdır, öbür
+  hesapta görünmez. Oturum başında önce `handoff.md` oku (yönetici bunu her önemli olaydan sonra günceller); eski
+  oturum bulunamazsa aynı çalışma kopyasında yeni oturum aç. Kural: `~/.claude/CLAUDE.md` "İki hesapla çalışma".
 - Takip paneli (`/takip`) ilerlemeyi aşağıdaki Yol Haritası'ndaki `[ ]` / `[~]` / `[x]` işaretlerinden okur —
   bu biçimi bozma.
 
@@ -115,3 +118,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-07: Adım 3 onaylandı (Stüdyo `7e708b1`). Ders: tahminle düzeltme turları yerine **referans fotoğraftan ölçerek** kurmak işe yaradı (ayakta poz: `kaynak-fotograflar/referans/`, `studio/local/referans-olcumleri.md`). Gözler buz mavisi. Uygulama Adım 7 çizimsiz kısmı bitti (`233726e`, 49 test, boşta CPU %0,55, 89 MB; tepsi menüsü kullanıcıda çalıştı). Sıradaki: Adım 4 (önce walk/sit_idle/sleep, GIF önizleme).
 - 2026-12-08: Yan profil kafa onaylandı (kulaklar %30 büyük), uyku grubu beğenildi. Canlı önizleme paneli: tarayıcı bölmesi `http://127.0.0.1:8766/local/panel.html` (`.claude/launch.json` "studio", Stüdyo çalışma kopyasından). Yeni kullanıcı istekleri → sözleşme eki-2 (`2ce3345`): önden yatış/uyku, yoğurma (video), köşe (Buda) oturuşu, yön serbestliği, belirgin kulak, bol animasyon. Önden kukla (Adım 13) Adım 4 içine alındı.
 - 2026-12-08: loaf_front onaylandı (`b6f5719`, katlanık kulak, gölgeyle çene, belirgin ω ağız); önden 1. grup (loaf döngüsü, front_blink, front_slow_blink) onaylandı (`81a8f7a`). Efor: Stüdyo high, Uygulama medium. Sıradaki: sleep_front → knead → sit_corner → kalan v1 → `app/assets/`. **Çizimler bitince kullanıcıyla fikir tartışması yapılacak (kullanıcı isteği), Adım 7'ye ondan sonra geçilir.**
+- 2026-12-10: Hesap değişimi — eski Stüdyo oturumu görünmedi (oturumlar hesaba bağlı); aynı kopyada yeni Stüdyo (Opus · high) açıldı, `turn` animasyonu üzerinde. İki hesap kuralı genel CLAUDE.md'ye eklendi. Sıradaki: turn onayı → stand_to_walk → kalan v1.
