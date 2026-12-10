@@ -13,6 +13,11 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 4. Her animasyon onaylanıp commit edilince bu dosya güncellenir ve commit edilir; yönetici oturumu kapatıp yeni Stüdyo
    açabilir (biriken resimler sıfırlanır).
 
+## Oturumlar arası dil (kullanıcı kuralı, 2026-12-10)
+Yöneticiye giden tüm rapor ve mesajlar **İngilizce** yazılır (token tasarrufu); kullanıcının görmesi gerekeni yönetici
+çevirir. Kullanıcıya dönük dosyalar (CLAUDE.md, KARARLAR.md, handoff.md, bu dosya) Türkçe kalır; kod yorumları ve
+commit mesajları projenin mevcut biçimini korur.
+
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
 - **Şu anki iş:** G2 (loaf + uyanma zinciri) `809a5dd` — ONAYLANDI (2026-12-10). Sıradaki iş G3. (`turn` `4d634ee` ve
   `stand_to_walk` `c6e2709` de ONAYLANDI.)
