@@ -1082,6 +1082,7 @@ function bowlPose(deep = 0) {
   Object.assign(p.angles, BOWL_TAIL);
   p.shifts.tail0 = [...HUNT_TAIL_ROOT];
   p.tailFront = true;
+  p.face = { ...p.face, clipGround: true };                     // bıyık zeminin altına inmesin (yalnız kap pozları)
   p.legs.hn = { ...p.legs.hn, paw: [36, G], hock: 50 };
   p.legs.hf = { ...p.legs.hf, paw: [41, G - 1], hock: 50 };
   return p;
@@ -1107,6 +1108,7 @@ const toBowlPose = (base) => (t) => {
   TAIL_KEYS.forEach((k, i) => { p.angles[k] = i ? abs[i] - abs[i - 1] : abs[0]; });
   const tail = phase(t, 0.3, 1.6);
   p.tailFront = tail > 0.8;
+  p.face = { ...p.face, clipGround: true };
   return p;
 };
 // Yeme döngüsü (3,2 sn = 2 × 1,6): kafa mamaya dalar (lokma), biraz kalkar, 3 kez çiğner (ağız açılıp kapanır,

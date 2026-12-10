@@ -34,7 +34,7 @@ commit mesajları projenin mevcut biçimini korur.
   `drink_to_stand`, `sit_wait_bowl` (6,7 sn, sit_idle'dan sit_idle'a; kaba bak → izleyiciye dön, "miyav" → kaba bak).
   Kap yeri `BOWL_DX` = 44 (kabın ax'ı = kedi zemin x + 44; eki-4'e yazıldı). Kuyruk yemekte öne dolanır (`tailFront`),
   geçişte kökten uca dalga gibi iner + uçlar hafif kıvrılır (sol kenara değmez — betikle ölçüldü). `parts/face.js`:
-  profil bıyıkları zemin altına çizilmez. Dikişler 0 px (betik), testler 40/40.
+  `face.clipGround` (yalnız kap pozlarında) bıyığı zemin altına çizmez; onaylı eski kareler birebir aynı (betikle). Dikişler 0 px (betik), testler 40/40.
   GIF'ler (kap mercan paletinde, arka→kedi→ön): `local/onizleme/b-yeme.gif`, `b-icme.gif`, `b-bos-kap.gif`
   (`local/olcum/bowl_chain.py`). Henüz `app/assets`'e AKTARILMADI (onaydan sonra; `check_assets.py` EDGES'e
   yeni dikişler eklenecek).

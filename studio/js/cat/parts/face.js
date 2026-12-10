@@ -111,7 +111,7 @@ export function overlay(img, S) {
     for (const line of WHISKERS_PROFILE) {
       const pts = line.map(([x, y]) => { const [px, py] = at(x, y); return [px + 0.5, py + 0.5]; });
       for (const [px, py] of rasterize(pts)) {
-        if (px < 0 || py < 0 || px >= img.width || py > GROUND) continue;   // zeminin altına inmez (kapta yeme)
+        if (px < 0 || py < 0 || px >= img.width || py >= img.height || (f.clipGround && py > GROUND)) continue; // kapta: zemin altına inmez
         const i = (py * img.width + px) * 4;
         // koyu üstünde beyaz, açık tüy üstünde gri çizgi (her zeminde seçilsin)
         const lum = img.data[i + 3] ? (img.data[i] * 3 + img.data[i + 1] * 4 + img.data[i + 2]) / 8 : 0;
