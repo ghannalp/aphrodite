@@ -93,7 +93,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Adım 1. Kare sözleşmesi:** `docs/sprite-format.md` + yer tutucu kareler
 - [x] **Adım 2. Stüdyo altyapısı:** kukla iskeleti, ara kare, piksele indirme, sahte masaüstü önizleme, dışa aktarım
 - [x] **Adım 3. Yandan kukla:** Afrodit'in parçaları (kafa, katlanık kulak, gövde, parmaklı pati, kuyruk, yüz durumları) — kullanıcı onayı
-- [~] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
+- [x] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
 - [x] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
 - [x] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
 - [~] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2

@@ -38,3 +38,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-10 · G5 2. tur (kalk → dön → önden yat): ONAYLANDI (`55ef0ee`). Sıradaki wall_scratch, sonra G6.
 - 2026-12-10 · crouch_wiggle (popo sallama): TUTMADI — yalnız yukarı-aşağı titriyor. Yeni: baş gömük ve sabit, kalça yüksek, arka patiler sırayla basar, omurgada S dalgası, kuyruk ucu ters fazda kıvrılır, sonra donma. Stüdyo yeniden yapıyor.
 - 2026-12-10 · wall_scratch (`ce2c0ac`), G6a av (`505414e` + kalça `60c5a97`), G6b koşu (`6936f66`), G6c loaf baş takibi (`606ec5b`): kullanıcı "gayet güzel" dedi — ONAYLANDI. crouch_wiggle yılan gibi (`23e92cf`): ONAYLANDI ("çok iyi olmuş"). v1 çizimleri bitti → sıradaki manifest v2 dışa aktarımı (`app/assets/`), yeni Stüdyo oturumunda.
+- 2026-12-11 · Manifest v2 dışa aktarımı bitti (Stüdyo `b9b9e2f`): 67 animasyon `app/assets/`, sözleşme eki-3. v1 çizim aşaması (Adım 4) tamam.
