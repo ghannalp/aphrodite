@@ -5,18 +5,22 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
 ## ŞU AN (her tur sonunda güncellenir — hesaplar arası devir)
-- **Şu anki iş:** `stand_to_walk` — BİTTİ, kullanıcı onayı bekliyor. (`turn` 3. tur ONAYLANDI, `4d634ee`.)
-- **Son commit:** bu dosyayla birlikte, "feat(anim): stand_to_walk" (35/35 test yeşil). Önizleme:
-  `local/onizleme/anim-stand_to_walk.gif`, `stand_to_walk-zincir.gif` (stand_idle → stand_to_walk → walk ×4),
-  `stand_to_walk-serit.png`.
-- **stand_to_walk:** 14 kare (12 fps, ~1,2 sn). Kafa iner; dx `S2W_DX` 0→1→2 (yavaş hızlanma, toplam 12 px; son kare
-  dx 0 = walk'un ilk karesiyle aynı poz); patiler yürüyüş sırasıyla birer adım (hf → ff → hn, fn en son kalkar),
-  yerdeki pati ekranda sabit (testli). Ayarlanacaksa: `S2W_DX`, `S2W_STEPS` (`js/cat/anims_side.js`).
-- **Yarım kalan:** yok. Açık nokta (uygulama tarafı): geçişin son karesi ile walk'un ilk karesi aynı poz → uygulama
-  ikisini art arda gösterirse 1 kare (83 ms) duraklama olur.
-- **Sıradaki:** onaydan sonra G2 (loaf + uyanma zinciri) → G3 → G4 → G5 → `wall_scratch`.
+- **Şu anki iş:** G2 (loaf + uyanma zinciri) — BİTTİ, kullanıcı onayı bekliyor. (`turn` `4d634ee` ve `stand_to_walk`
+  `c6e2709` ONAYLANDI.)
+- **Son commit:** bu dosyayla birlikte, "feat(anim): G2 loaf + uyanma zinciri" (35/35 test yeşil). Önizleme
+  (`local/onizleme/`): `anim-loaf_idle/loaf_blink/sit_to_loaf/loaf_to_sit/loaf_to_sleep/sleep_to_loaf.gif`,
+  `g2-uyanma-zincir.gif` (sleep → sleep_to_loaf → loaf_idle → loaf_to_sit → sit_idle → sit_to_stand → stand_idle),
+  `g2-dalma-zincir.gif` (sit_idle → sit_to_loaf → loaf_idle → loaf_to_sleep → sleep), `*-serit.png` (üç geçiş).
+- **G2 içeriği** (`js/cat/anims_side.js`, "Yön değiştirme" bölümünden önce): `loaf_idle` (12 sn, 8 fps, nefes 4 sn,
+  kuyruk ucu, 7,8 sn'de kulak seğirmesi), `loaf_blink`, `sit_to_loaf` / `loaf_to_sit` (2,4 sn, aynı fonksiyon ters;
+  gövde iner, ön patiler sırayla kıvrılır, kuyruk sonra dolanır), `loaf_to_sleep` (4 sn: gözler ağırlaşır, iki yavaş
+  kırpma, kafa bir kez düşüp toparlanır, sonra iner), `sleep_to_loaf` (3,6 sn: kulak seğirir, gözler yarı → tam açılır,
+  kafa kalkar, patiler toparlanır). Ayar: `LOAF_T`, `DOZE_T`, `WAKE_T`, `eyesDoze`. Kareler arası IoU ≥ 0,92.
+- **Yarım kalan:** yok. `loaf_stretch` ve `sit_yawn` G3'e (gerinme/esneme) bırakıldı. Açık nokta (uygulama):
+  geçiş son karesi = boşta döngü ilk karesi → art arda gösterilirse 1 kare duraklama.
+- **Sıradaki:** onaydan sonra G3 (gerinme, esneme, pati yalama) → G4 → G5 → `wall_scratch`.
 - Yeni hesapta: önce bu dosyayı ve `git log --oneline -5`'i oku; stüdyo sunucusu `.claude/launch.json` "studio" (8765),
-  yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) artık dx ile ilerletir.
+  yöneticinin paneli 8766 (durdurma). Zincir GIF aracı (`local/olcum/gif_chain.py`) dx ile ilerletir; `ad@N` uzun döngüyü ilk+son N/2 kareye kısaltır.
 
 ## 0. Son iş: köşe (Buda) oturuşu — sit_corner + geçişler, 2. tur (ONAYLANDI `fee3058`, 2026-12-09)
 
@@ -241,7 +245,7 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      anahtarla aynı (test `turn_follows_approved_keys_without_front_frame`; patiler adım ortasında farklı olabilir).
      Önizleme: `local/onizleme/anim-turn.gif`, `turn-zincir.gif` (stand_idle → turn → aynalı stand_idle), `turn-serit.png`.
      Küçük kusur adayları: kare 14'te karın altında küçük beyaz çentik; ayarlanacaksa `TURN_K` köprü satırları.
-     ✅ **turn ONAYLANDI** (kullanıcı "Onaylıyorum", `4d634ee`, 2026-12-10). ✅ `stand_to_walk` yapıldı (onay bekliyor).
+     ✅ **turn ONAYLANDI** (kullanıcı "Onaylıyorum", `4d634ee`, 2026-12-10). ✅ `stand_to_walk` ONAYLANDI (`c6e2709`). ✅ G2 yapıldı (onay bekliyor).
      Bilinen küçük kusur: aynalı karelerde (K3–K5) sol kenarda bıyık 1–2 sütun kesiliyor (eskiden beri).
      Kaynak-fotoğraflarda dönüş referansı yok (video yatıp tırmalama; Muybridge kedi plakaları yürüme/koşu) → dönüş
      genel kedi hareketinden kuruldu.

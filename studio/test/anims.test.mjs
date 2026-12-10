@@ -50,7 +50,7 @@ test("transitions_match_endpoints", () => {
 });
 
 test("idle_loops_start_at_base_pose_and_are_calm", () => {
-  for (const name of ["sit_idle", "sleep", "sleep_curl", "sleep_side"]) {
+  for (const name of ["sit_idle", "loaf_idle", "stand_idle", "sleep", "sleep_curl", "sleep_side"]) {
     const def = anims[name]();
     assert.ok(def.loop, name);
     const total = def.frames.reduce((s, f) => s + f.ms, 0);

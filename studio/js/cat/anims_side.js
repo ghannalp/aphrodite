@@ -3,7 +3,7 @@
 // (geçişler buna bağlanır); yürümede ayak kaymaz (yerdeki pati karede tam dx kadar geri gider).
 import { sampleFrames, procFrames, GROUND_POINT } from "../anim.js";
 import { stand, sit, loaf, sleep, sleepCurl, sleepSide } from "./poses_side.js";
-import { mergePose, easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
+import { easeInOut, easeInOutSoft, lerpPose, linear } from "../pose.js";
 import { GROUND } from "./rig_side.js";
 
 const G = GROUND - 0.5;
@@ -234,6 +234,79 @@ function standToWalkPose(t) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// G2: loaf (ekmek gibi yatış) + uyanma zinciri. Zincir: sleep → sleep_to_loaf → loaf_idle → loaf_to_sit → sit_idle
+// → sit_to_stand. Uykuya dalış tersi: loaf_to_sleep. Hepsi yavaş (sakin varsayılan).
+
+// Loaf boşta: 12 sn döngü, nefes 4 sn, kuyruk ucu (öne dolanmış) çok yavaş, bir kez kulak kıpırtısı.
+function loafIdlePose(t) {
+  const breath = 0.5 - 0.5 * Math.cos((TAU * t) / 4);
+  const w = Math.sin((TAU * t) / 12);
+  return withAngles(loaf, { tail4: 3 * w, tail5: 6 * Math.sin((TAU * t) / 12 - 0.6) + 6 * Math.sin(0.6), ...earTwitch(t, 7.8, 0.7) }, { breath });
+}
+
+// Oturma → loaf (2,4 sn). Göğüs alçalır, ön patiler sırayla birer adımla öne gelir ve havadayken göğüs altına kıvrılır
+// (curl), arka taraf yerinde iner; kuyruk en son yeni yerine dolanır.
+const LOAF_T = 2.4;
+function sitToLoafPose(t) {
+  if (t <= 0) return structuredClone(sit);
+  if (t >= LOAF_T) return structuredClone(loaf);
+  const T = LOAF_T;
+  const body = phase(t, 0.08 * T, 0.92 * T);
+  const p = lerpPose(sit, loaf, body, linear);
+  const tail = phase(t, 0.5 * T, T);
+  for (const k of ["tail0", "tail1", "tail2", "tail3", "tail4", "tail5"]) p.angles[k] = sit.angles[k] + (loaf.angles[k] - sit.angles[k]) * tail;
+  for (const k of ["tail0"]) p.shifts[k] = [0, 1].map((i) => (sit.shifts[k]?.[i] ?? 0) + ((loaf.shifts[k]?.[i] ?? 0) - (sit.shifts[k]?.[i] ?? 0)) * tail);
+  const steps = { ff: [0.22, 0.56, 2.4], fn: [0.42, 0.78, 2.8] };
+  for (const [leg, [a, b, lift]] of Object.entries(steps)) {
+    const u = phase(t, a * T, b * T);
+    const L = p.legs[leg];
+    L.paw = stepPaw(sit.legs[leg].paw, loaf.legs[leg].paw, u, lift);
+    L.state = u < 0.5 ? sit.legs[leg].state : loaf.legs[leg].state;
+    L.pawAng = 26 * Math.sin(Math.PI * u);
+  }
+  return p;
+}
+const loafToSitPose = (t) => sitToLoafPose(LOAF_T - t);
+
+// Loaf → uyku (4 sn). Göz kapakları ağırlaşır (iki yavaş kırpma, sonra kapanır), sonra kafa yavaşça öne-aşağı iner,
+// ön patiler kıvrık hâlde öne uzanır, nefes derinleşir.
+const DOZE_T = 4;
+function eyesDoze(t, T) {
+  // 1 → yarı kapalı kırpmalar → kapalı
+  const u = t / T;
+  const droop = phase(u, 0.0, 0.7) * 0.55 + phase(u, 0.55, 0.85) * 0.45;
+  const blink = 0.35 * Math.max(0, Math.sin(Math.PI * clamp01((u - 0.12) / 0.12))) + 0.3 * Math.max(0, Math.sin(Math.PI * clamp01((u - 0.34) / 0.14)));
+  return clamp01(1 - droop - blink * (1 - droop));
+}
+function loafToSleepPose(t) {
+  if (t <= 0) return structuredClone(loaf);
+  if (t >= DOZE_T) return structuredClone(sleep);
+  const T = DOZE_T;
+  const p = lerpPose(loaf, sleep, phase(t, 0.35 * T, T), linear);
+  p.face = { ...p.face, eyeOpen: eyesDoze(t, T) };
+  // kafa önce birkaç derece "düşer", toparlanır, sonra iner (uyuklama başı)
+  const nod = Math.max(0, Math.sin(Math.PI * clamp01((t - 0.3 * T) / (0.18 * T))));
+  p.angles.head += 6 * nod;
+  return p;
+}
+// Uyku → loaf (3,6 sn, uyanma). Önce kulak kıpırdar, kafa kalkar, gözler önce yarı sonra tam açılır; patiler
+// geri toplanır.
+const WAKE_T = 3.6;
+function sleepToLoafPose(t) {
+  if (t <= 0) return structuredClone(sleep);
+  if (t >= WAKE_T) return structuredClone(loaf);
+  const T = WAKE_T;
+  const p = lerpPose(sleep, loaf, phase(t, 0.15 * T, 0.85 * T), linear);
+  const ear = earTwitch(t, 0.05 * T, 0.8);
+  for (const [k, v] of Object.entries(ear)) p.angles[k] = (p.angles[k] ?? 0) + v;
+  const open = 0.5 * phase(t, 0.3 * T, 0.5 * T) + 0.5 * phase(t, 0.68 * T, 0.9 * T);
+  p.face = { ...p.face, eyeOpen: open };
+  p.legs.fn.paw = [0, 1].map((i) => sleep.legs.fn.paw[i] + (loaf.legs.fn.paw[i] - sleep.legs.fn.paw[i]) * phase(t, 0.45 * T, T));
+  p.legs.ff.paw = [0, 1].map((i) => sleep.legs.ff.paw[i] + (loaf.legs.ff.paw[i] - sleep.legs.ff.paw[i]) * phase(t, 0.55 * T, T));
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Yön değiştirme (turn, 2 sn, 12 fps) — 3. tur. Anahtar poz şeridi kullanıcı onaylı (2026-12-10, `82e9e22`).
 // Önceki iki deneme reddedildi: v1 "kendi ekseninde dönen 3B cisim", v2 (ortada tam önden kare) "sağa-sola yalpalıyor".
 // Bu sürümde tam önden kare YOK: kafa yalnız profilde (face.flip ile omzun üstünden geriye bakar), yönü tek kez değişir
@@ -444,16 +517,6 @@ function sighPose(t) {
   return withAngles(sleep, { head: -5 * up, neck: -3 * up }, { breath: 1.7 * up });
 }
 
-const breathe = (name, base, period) => () =>
-  sampleFrames({
-    name, loop: true, fps: 12,
-    keys: [
-      { t: 0, pose: base },
-      { t: period / 2, pose: mergePose(base, { breath: 1 }) },
-      { t: period, pose: base },
-    ],
-  });
-
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -475,6 +538,10 @@ export const anims = {
   sit_to_stand: () => procFrames({ name: "sit_to_stand", loop: false, duration: SIT_T, fps: 10, fn: sitToStandPose }),
   stand_to_walk: () => procFrames({ name: "stand_to_walk", loop: false, duration: S2W_N / 12, fps: 12, fn: standToWalkPose, dx: (i) => S2W_DX[i] }),
   turn: () => procFrames({ name: "turn", loop: false, duration: TURN_T, fps: 12, fn: turnPose }),
-  // aşağıdaki henüz taslak (2. grupta)
-  loaf_idle: breathe("loaf_idle", loaf, 3),
+  loaf_idle: () => procFrames({ name: "loaf_idle", loop: true, duration: 12, fps: 8, fn: loafIdlePose }),
+  loaf_blink: () => procFrames({ name: "loaf_blink", loop: false, duration: 0.6, fps: 12, fn: blinkOf(loafIdlePose(0)) }),
+  sit_to_loaf: () => procFrames({ name: "sit_to_loaf", loop: false, duration: LOAF_T, fps: 10, fn: sitToLoafPose }),
+  loaf_to_sit: () => procFrames({ name: "loaf_to_sit", loop: false, duration: LOAF_T, fps: 10, fn: loafToSitPose }),
+  loaf_to_sleep: () => procFrames({ name: "loaf_to_sleep", loop: false, duration: DOZE_T, fps: 10, fn: loafToSleepPose }),
+  sleep_to_loaf: () => procFrames({ name: "sleep_to_loaf", loop: false, duration: WAKE_T, fps: 10, fn: sleepToLoafPose }),
 };
