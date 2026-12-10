@@ -246,7 +246,7 @@ uygulama paleti eşya başına da seçebilir (ör. mama kabı `koyu`, kum kabı 
 Kediye göre yer: kedi kabın **sağa bakarken solunda** durur; kabın `ax`'ı kedinin zemin noktasından **+44 px**
 sağda, aynı zemin satırında (`BOWL_DX` = 44; kedi sola bakarken −44). Mama ve su kabı aynı yerde. Uygulama
 kediyi kabın 44 px soluna yürütür, durdurur, sonra yeme/içme zincirini oynatır.
-Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'sine göre yükseltilmiş çizilir.
+Kum kabında kedi kabın ortasında çömelir; kumdayken patiler zeminden 13 px yukarıda çizilir (aşağıdaki C grubu).
 
 ## Kap animasyonları (B grubu, onaylı, app/assets'te)
 | Ad | Döngü | Başlar / biter | Not |
@@ -284,6 +284,24 @@ sürükleme yönünün tersine yatar.
 Akış: tutunca doğrudan `drag_scruff` kare 0 (geçiş yok; kedi o an hangi pozdaysa ense noktası imlece gelir).
 Bırakınca uygulama pencereyi `ay` zemine değene kadar düşürür (kare 0'da kalır), sonra `scruff_land` → `stand_idle`.
 
-## Ayrılan adlar (C–D grupları, çizilince kesinleşir)
-- Kum: `litter_in` (kaba girip çömelme), `litter_squat` (döngü), `litter_cover` (patilerle örtme), `litter_out` (çıkış).
+## Kum kabı (C grubu, önerilen, onay bekliyor)
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `litter_in` | hayır | `stand_idle` → `litter_squat` | 3,6 sn: kaba bakar, ön patiler duvarı aşıp kuma basar, arka patiler izler, kumda durup çömelir; dx toplam **69** |
+| `litter_squat` | evet | — | 2,4 sn: iki kez ıkınma (kalça 1 px iner, kulaklar geri), kuyruk ucu titrer; dx 0 |
+| `litter_cover` | hayır | `litter_squat` kare 0 → `litter_out` kare 0 | 4,6 sn: kalkar, kuma eğilir, ön patilerle 3 kez kumu geriye çeker, koklar, doğrulur; dx 0 |
+| `litter_out` | hayır | kumda ayakta → `stand_idle` | 3,2 sn: duvarı aşıp sağa iner; dx toplam **70** |
+
+Yer (`LITTER_DX` = 69): kedi sağa bakarken zemin noktası kabın `ax`'ının **69 px solunda**, aynı zemin satırında
+durur (sola bakarken +69, kareler aynalı). `litter_in` bitince kedinin zemin noktası tam kabın `ax`'ındadır (kabın
+ortası); `litter_out` bitince kabın 70 px sağındadır. Kumdayken patiler zeminden 13 px yukarıda (kumun üstü).
+
+Katmanlar: dört animasyon boyunca **kabın `back` katmanı kedinin altında, `front` katmanı kedinin üstünde**
+çizilir (kedi duvarın arkasından geçer, kumdaki ayakları ön duvarla örtülür). Kap kedi penceresinden geniştir;
+uygulama kabı ayrı (arka + ön) pencerelerle gösterir.
+
+Akış: yürüme → `stand_idle` (kaptan 69 px solda) → `litter_in` → `litter_squat` × N → `litter_cover` → `litter_out` →
+`stand_idle`. Uygulama kabı **`litter_cover` başlarken `used`** durumuna geçirir (temizlik: kullanıcı ya da süre).
+
+## Ayrılan adlar (D grubu, çizilince kesinleşir)
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).

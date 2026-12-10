@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anims, WALK, TURN_KEYS } from "../js/cat/anims_side.js";
+import { anims, WALK, TURN_KEYS, LITTER } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
 const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch", run: "run", eat: "eat", drink: "drink" };
@@ -202,4 +202,32 @@ test("drag_scruff_lean_blocks_and_land_seams", () => {
   assert.deepEqual(land[0].pose, d.frames[0].pose);
   assert.deepEqual(land.at(-1).pose, anims.stand_idle().frames[0].pose);
   assert.equal(land.reduce((s, f) => s + f.dx, 0), 24);
+});
+
+test("litter_chain_seams_dx_and_paws_hold", () => {
+  // kum kabı zinciri: stand_idle → litter_in → litter_squat (döngü) → litter_cover → litter_out → stand_idle
+  const stand0 = anims.stand_idle().frames[0].pose;
+  const lin = anims.litter_in(), sq = anims.litter_squat(), cov = anims.litter_cover(), out = anims.litter_out();
+  assert.deepEqual(lin.frames[0].pose, stand0);
+  assert.deepEqual(lin.frames.at(-1).pose, sq.frames[0].pose, "litter_in → litter_squat");
+  assert.ok(sq.loop && sq.frames.every((f) => f.dx === 0));
+  assert.deepEqual(cov.frames[0].pose, sq.frames[0].pose, "litter_squat → litter_cover");
+  assert.deepEqual(cov.frames.at(-1).pose, out.frames[0].pose, "litter_cover → litter_out");
+  assert.deepEqual(out.frames.at(-1).pose, stand0, "litter_out → stand_idle");
+  assert.ok(cov.frames.every((f) => f.dx === 0));
+  assert.equal(lin.frames.reduce((s, f) => s + f.dx, 0), LITTER.IN);
+  assert.equal(out.frames.reduce((s, f) => s + f.dx, 0), LITTER.OUT);
+  assert.equal(LITTER.DX, LITTER.IN, "kap çapası = kedinin kumdaki zemin noktası");
+  // basan pati ekranda sabit (zeminde ya da kumda): karede tam dx kadar geri gider
+  for (const def of [lin, out]) {
+    const f = def.frames;
+    for (let i = 0; i < f.length - 1; i++) {
+      assert.ok(Number.isInteger(f[i].dx) && f[i].dx >= 0);
+      for (const leg of ["fn", "ff", "hn", "hf"]) {
+        const pa = f[i].pose.legs[leg], pb = f[i + 1].pose.legs[leg];
+        if (pa.onGround !== true || pb.onGround !== true) continue;
+        assert.ok(Math.abs(pb.paw[0] - pa.paw[0] + f[i].dx) < 1e-6 && Math.abs(pb.paw[1] - pa.paw[1]) < 1e-6, `${def.name} kare ${i} ${leg} kaydı`);
+      }
+    }
+  }
 });

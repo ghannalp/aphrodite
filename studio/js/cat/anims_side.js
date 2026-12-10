@@ -788,7 +788,8 @@ function shiftPose(p, s) {
 }
 /** Dünya pozlu animasyon: win(t) pencere kayması (tam sayı px); kare i'den sonra pencere win(t[i+1]) − win(t[i]) ilerler. */
 function worldAnim(name, T, fps, world, win, first, last) {
-  return procFrames({ name, loop: false, duration: T, fps, dx: (i) => win((i + 1) / fps) - win(i / fps),
+  const n = Math.max(1, Math.round(T * fps)), at = (i) => (i / n) * T;   // procFrames'in kare zamanları
+  return procFrames({ name, loop: false, duration: T, fps, dx: (i) => win(at(i + 1)) - win(at(i)),
     fn: (t) => (t <= 0 ? structuredClone(first) : t >= T ? structuredClone(last) : shiftPose(world(t), -win(t))) });
 }
 // LAND: konma pozu — ön patiler önde yere bastırılmış, göğüs alçak, sağrı yukarıda, kuyruk arkada alçak (karede kalır).
@@ -1241,6 +1242,164 @@ function scruffLandWorld(t) {
   return p;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Adım 9 C: kum kabı (eki-4). Kap `prop_litter_box` (88×26, ax 44): kedi sağa bakarken kabın ax'ı, litter_in'in ilk
+// karesinde kedinin zemin noktasından LITTER.DX px sağda. Kabın içinde patiler kumda: zemin satırından LITTER.up px
+// yukarıda (kap satırı 11, ön duvarın hemen üstü) ve kedinin zemin noktası kabın ax'ına denk gelir.
+// Zincir: stand_idle → litter_in → litter_squat (döngü) → litter_cover → litter_out → stand_idle.
+export const LITTER = { DX: 69, IN: 69, OUT: 70, up: 13, fps: 12 };
+const BODY_L = 52;                                              // ön-arka pati arası (gövde eğimi için)
+const lift = (p, dy) => { p.y -= dy; for (const L of Object.values(p.legs)) L.paw = [L.paw[0], L.paw[1] - dy]; return p; };
+const BOX_STAND = lift(standIdlePose(0), LITTER.up);
+const LITTER_TAIL = { tail0: -108, tail1: 2, tail2: 6, tail3: 10, tail4: 12, tail5: 12 };
+// Çömelme: kalça 11 px iner, arka patiler gövdenin altına öne gelir (topuk derin), ön bacaklar dik; kuyruk dik-geri
+// sabit; kulaklar hafif geride, gözler yarı kapalı (dalgın).
+const SQUAT = (() => {
+  const p = structuredClone(BOX_STAND);
+  p.y += 11; p.x += 3;
+  p.rot = -(Math.atan2(11, BODY_L) * 180) / Math.PI;
+  addAngles(p, { neck: 6, head: 4, earN: -5, earF: -5 });
+  Object.assign(p.angles, LITTER_TAIL);
+  p.legs.hn = { ...p.legs.hn, paw: [p.legs.hn.paw[0] + 7, p.legs.hn.paw[1]], hock: 58 };
+  p.legs.hf = { ...p.legs.hf, paw: [p.legs.hf.paw[0] + 7, p.legs.hf.paw[1]], hock: 58 };
+  p.face = { ...p.face, eyeOpen: 0.45 };
+  return p;
+})();
+/**
+ * Dünyada pati planlı yürüyüş: gövde x = bodyX(t); her pati plan[leg] = [[t0, t1, [x, y], yay], ...] adımlarıyla
+ * yer değiştirir (adım dışında yerinde). Gövde yüksekliği ve eğimi patilerin bastığı yüzeyden (yay hariç) gelir:
+ * ön uç kumdaysa göğüs kalkar.
+ */
+/** Gövde x'i patilerden: dört patinin başlangıca göre ortalama ilerlemesi (adımlarla uyumlu, kaymaz). */
+function planX(a, plan) {
+  return (t) => {
+    let sum = 0;
+    for (const [leg, steps] of Object.entries(plan)) {
+      let x = a.legs[leg].paw[0];
+      for (const [t0, t1, to] of steps) {
+        if (t >= t1) { x = to[0]; continue; }
+        if (t > t0) x += (to[0] - x) * phase(t, t0, t1);
+        break;
+      }
+      sum += x - a.legs[leg].paw[0];
+    }
+    return a.x + sum / Object.keys(plan).length;
+  };
+}
+function footWalk(a, plan, bodyX = planX(a, plan)) {
+  return (t) => {
+    const p = structuredClone(a);
+    p.x = bodyX(t);
+    const h = {};
+    for (const [leg, steps] of Object.entries(plan)) {
+      const L = p.legs[leg], y0 = a.legs[leg].paw[1];
+      let cur = a.legs[leg].paw, pos = cur, sup = cur[1], air = 0;
+      for (const [t0, t1, to, lf] of steps) {
+        if (t >= t1) { cur = pos = to; sup = to[1]; continue; }
+        if (t > t0) {
+          const u = phase(t, t0, t1);
+          pos = stepPaw(cur, to, u, lf); sup = cur[1] + (to[1] - cur[1]) * u; air = Math.sin(Math.PI * u);
+        }
+        break;
+      }
+      L.paw = [...pos];
+      L.onGround = air === 0;
+      if (leg[0] === "h") { L.hock = (L.hock ?? 0) + 18 * air; L.pawAng = 30 * air; }
+      else L.pawAng = 55 * air;
+      h[leg] = y0 - sup;
+    }
+    const hf = Math.min(h.fn, h.ff), hb = Math.min(h.hn, h.hf);   // alçaktaki pati belirler (yüksekteki bükülür)
+    p.y = a.y - hb;                                 // kalça kökü arka destek kadar kalkar; ön fark eğimle
+    p.rot = a.rot - (Math.atan2(hf - hb, BODY_L) * 180) / Math.PI;
+    p.angles.tail0 += 0.6 * Math.abs(p.rot - a.rot);  // eğimde kuyruk dikleşir (sol kenara değmez)
+    return p;
+  };
+}
+const glide = (t, t0, t1) => { const u = clamp01((t - t0) / (t1 - t0)); return u - Math.sin(TAU * u) / TAU; };
+// Kaba giriş (3,6 sn): kaba bakar, ön patiler duvarı aşıp kuma basar (göğüs kalkar), iki adım daha, arka patiler
+// duvarı aşar, kumda durur, çömelir. Duvar dünyada x 78–82 (ilk karede), üst satırı zeminden 13 px yukarıda.
+const LIN = { T: 3.6, walk: [0.45, 2.75] };
+const LIN_PLAN = (() => {
+  const S = G - LITTER.up;                                     // kumdaki yakın pati satırı (uzak: S − 1)
+  return {
+    hn: [[0.5, 0.85, [42, G], 3], [1.2, 1.55, [66, G], 3], [1.95, 2.35, [89.1, S], 10]],
+    fn: [[0.65, 1.0, [95, S], 14], [1.35, 1.7, [118, S], 4], [2.1, 2.45, [141.7, S], 4]],
+    hf: [[0.8, 1.15, [49, G - 1], 3], [1.5, 1.85, [71, G - 1], 3], [2.2, 2.6, [96, S - 1], 10]],
+    ff: [[0.78, 1.18, [89, S - 1], 14], [1.55, 1.9, [112, S - 1], 4], [2.25, 2.6, [135.5, S - 1], 4]],
+  };
+})();
+const linX = planX(standIdlePose(0), LIN_PLAN);
+const linWalk = footWalk(standIdlePose(0), LIN_PLAN, linX);
+const linWin = (t) => Math.round(Math.min(linX(t), linX(LIN.walk[1])) - 30.5);
+function litterInWorld(t) {
+  const D = LITTER.IN;
+  let p;
+  if (t < 2.75) p = linWalk(t);
+  else p = moveBetween(t, shiftPose(structuredClone(BOX_STAND), D), shiftPose(structuredClone(SQUAT), D), [2.8, 3.5],
+    { hn: [2.85, 3.15, 2], hf: [3.0, 3.3, 2] });
+  const look = hump(t, 0, 0.35, 0.7, 1.1);                     // önce kaba bakar
+  addAngles(p, { neck: 12 * look, head: 16 * look });
+  // kuyruk: ayaktaki dik kuyruktan çömelme kuyruğuna (çömelirken)
+  const u = phase(t, 2.7, 3.5);
+  for (const k of TAIL_KEYS) p.angles[k] = lerpN(p.angles[k], LITTER_TAIL[k], u);
+  return p;
+}
+// Çömelme döngüsü (2,4 sn): iki kez ıkınır (kalça 1 px iner, kulaklar geri), kuyruk ucu titrer; kare 0 = SQUAT.
+const SQUAT_T = 2.4;
+const squatPose = micro(SQUAT, SQUAT_T, (t, p) => {
+  const k = Math.sin((TAU * 2 * t) / SQUAT_T) ** 2;
+  p.y += 1 * k;
+  addAngles(p, { earN: -3 * k, earF: -3 * k, tail5: 6 * Math.sin((TAU * 3 * t) / SQUAT_T), tail4: 3 * Math.sin((TAU * 3 * t) / SQUAT_T - 0.6) });
+  p.breath = 0.5 - 0.5 * Math.cos((TAU * t) / SQUAT_T);
+});
+// Örtme (4,6 sn): kalkar, kuma eğilir, ön patilerle 3 kez kumu geriye çeker (yakın, uzak, yakın), koklar, doğrulur.
+// Uygulama kabı bu animasyonun başında `used` durumuna geçirir. Son kare = litter_out'un ilk karesi (BOX_STAND).
+const COVER = { T: 4.6, strokes: [["fn", 1.2], ["ff", 1.9], ["fn", 2.6]], dur: 0.7 };
+function scrape(rest, u) {
+  const R = [rest[0] + 10, rest[1] - 5], F = [rest[0] + 10, rest[1]], B = [rest[0] - 9, rest[1]];
+  if (u < 0.3) return stepPaw(rest, R, easeInOut(u / 0.3), 3);
+  if (u < 0.4) return stepPaw(R, F, easeInOut((u - 0.3) / 0.1), 0);
+  if (u < 0.75) return stepPaw(F, B, easeInOut((u - 0.4) / 0.35), 0);
+  return stepPaw(B, rest, easeInOut((u - 0.75) / 0.25), 4);
+}
+function coverPose(t) {
+  if (t <= 0) return structuredClone(SQUAT);
+  if (t >= COVER.T) return structuredClone(BOX_STAND);
+  const p = moveBetween(t, SQUAT, BOX_STAND, [0, 0.8], { hn: [0.1, 0.45, 2], hf: [0.3, 0.65, 2] });
+  const u = phase(t, 0, 0.8);
+  for (const k of TAIL_KEYS) p.angles[k] = lerpN(LITTER_TAIL[k], BOX_STAND.angles[k], u);
+  p.face = { ...p.face, eyeOpen: 0.45 + 0.55 * u };
+  const bend = hump(t, 0.7, 1.15, 3.7, 4.3);
+  addAngles(p, { neck: 34 * bend, head: 30 * bend, earN: 3 * bend, earF: 3 * bend });
+  p.rot += 3 * bend;
+  for (const [leg, t0] of COVER.strokes) {
+    const v = clamp01((t - t0) / COVER.dur);
+    if (v > 0 && v < 1) {
+      p.legs[leg].paw = scrape(BOX_STAND.legs[leg].paw, v);
+      p.legs[leg].onGround = v > 0.3 && v < 0.75;
+      p.legs[leg].pawAng = v < 0.3 || v > 0.75 ? 40 * Math.sin(Math.PI * v) : 0;
+    }
+  }
+  const sniff = hump(t, 3.3, 3.4, 3.6, 3.75);
+  addAngles(p, { head: 4 * sniff * Math.sin(TAU * 6 * t) });
+  return p;
+}
+// Çıkış (3,2 sn): ön patiler duvarı aşıp yere iner (göğüs iner), yürür, arka patiler duvarı aşar; stand_idle.
+// Duvar ilk karede x 82–86.
+const LOUT = { T: 3.2, walk: [0.2, 2.6] };
+const LOUT_PLAN = (() => {
+  const S = G - LITTER.up;
+  return {
+    fn: [[0.3, 0.7, [97, G], 9], [1.05, 1.4, [120, G], 4], [1.8, 2.15, [142.7, G], 4]],
+    hn: [[0.45, 0.8, [44, S], 3], [1.2, 1.55, [68, S], 3], [1.95, 2.35, [90.1, G], 14]],
+    ff: [[0.55, 0.95, [93, G - 1], 12], [1.2, 1.55, [116, G - 1], 4], [2.0, 2.35, [136.5, G - 1], 4]],
+    hf: [[0.7, 1.05, [50, S - 1], 3], [1.35, 1.7, [72, S - 1], 3], [2.2, 2.6, [97, G - 1], 9]],
+  };
+})();
+const loutX = planX(BOX_STAND, LOUT_PLAN);
+const loutWalk = footWalk(BOX_STAND, LOUT_PLAN, loutX);
+const loutWin = (t) => Math.round(loutX(t) - BOX_STAND.x);
+
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -1301,6 +1460,10 @@ export const anims = {
   sit_wait_bowl: () => procFrames({ name: "sit_wait_bowl", loop: false, duration: WAIT_T, fps: 10, fn: sitWaitPose }),
   drag_scruff: () => ({ name: "drag_scruff", view: "side", loop: true, nape: SCRUFF.nape,
     lean: { loop: SCRUFF.loop, step: SCRUFF.step, order: SCRUFF.order }, frames: scruffFrames() }),
+  litter_in: () => worldAnim("litter_in", LIN.T, LITTER.fps, litterInWorld, linWin, standIdlePose(0), SQUAT),
+  litter_squat: () => procFrames({ name: "litter_squat", loop: true, duration: SQUAT_T, fps: 10, fn: squatPose }),
+  litter_cover: () => procFrames({ name: "litter_cover", loop: false, duration: COVER.T, fps: LITTER.fps, fn: coverPose }),
+  litter_out: () => worldAnim("litter_out", LOUT.T, LITTER.fps, loutWalk, loutWin, BOX_STAND, standIdlePose(0)),
   scruff_land: () => worldAnim("scruff_land", SCRUFF_LAND.T, SCRUFF_LAND.fps, scruffLandWorld, scruffLandWin, scruffPose(0, 0), standIdlePose(0)),
   run: () => runFrames("run", RUN.N, (f) => f),
   run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),
