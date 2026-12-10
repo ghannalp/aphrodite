@@ -80,7 +80,7 @@ kullanıcıyı izler. Eğlence ve anı projesi; GitHub'da herkese açık vitrin.
 | Boşta kalma | GNOME `org.gnome.Mutter.IdleMonitor` (QtDBus) |
 | Lisans | Kod MIT, sanat CC BY 4.0 |
 | Bağımsızlık | İnternet ve yapay zekâ yok; ağ bağlantısı açılmaz |
-| Davranış | **Sakin varsayılan**: zamanın ≥ %85'i uyku/loaf/oturma; hareketli anlar nadir (saatte ≤ 1). Kullanıcı çalışırken açık durur, dikkat dağıtmamalı |
+| Davranış | **Sakin varsayılan**: zamanın ~%70'i dinlenme (uyku/loaf/oturma/yalanma/gerinme); koşma ve hayali fare saatte 1–2. Avlanma imleç yakın + hareketsizken, enerjiye bağlı (KARARLAR 2026-12-10). Dikkat dağıtmamalı |
 
 ---
 
@@ -120,3 +120,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-08: Yan profil kafa onaylandı (kulaklar %30 büyük), uyku grubu beğenildi. Canlı önizleme paneli: tarayıcı bölmesi `http://127.0.0.1:8766/local/panel.html` (`.claude/launch.json` "studio", Stüdyo çalışma kopyasından). Yeni kullanıcı istekleri → sözleşme eki-2 (`2ce3345`): önden yatış/uyku, yoğurma (video), köşe (Buda) oturuşu, yön serbestliği, belirgin kulak, bol animasyon. Önden kukla (Adım 13) Adım 4 içine alındı.
 - 2026-12-08: loaf_front onaylandı (`b6f5719`, katlanık kulak, gölgeyle çene, belirgin ω ağız); önden 1. grup (loaf döngüsü, front_blink, front_slow_blink) onaylandı (`81a8f7a`). Efor: Stüdyo high, Uygulama medium. Sıradaki: sleep_front → knead → sit_corner → kalan v1 → `app/assets/`. **Çizimler bitince kullanıcıyla fikir tartışması yapılacak (kullanıcı isteği), Adım 7'ye ondan sonra geçilir.**
 - 2026-12-10: Hesap değişimi — eski Stüdyo oturumu görünmedi (oturumlar hesaba bağlı); aynı kopyada yeni Stüdyo (Opus · high) açıldı, `turn` animasyonu üzerinde. İki hesap kuralı genel CLAUDE.md'ye eklendi. Sıradaki: turn onayı → stand_to_walk → kalan v1.
+- 2026-12-10: G3, G4, G5 (2. tur), wall_scratch, G6 (av, koşu, loaf baş takibi, yılan gibi popo sallama) onaylandı — v1 çizimleri bitti. Hareket kararları KARARLAR'da (enerjiye bağlı av, %70, durum paneli fikri). Sıradaki: manifest v2 dışa aktarımı (yeni Stüdyo oturumu), sonra fikir tartışması ve Adım 7.
