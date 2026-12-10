@@ -48,7 +48,22 @@ commit mesajları projenin mevcut biçimini korur.
   GIF: `local/onizleme/anim-drag_scruff.gif` (5 düzey art arda), `ense-tutma-inis.gif` (asılı → iniş → ayakta).
   Onaydan sonra: dışa aktar (`exportAnim('drag_scruff')`, `'scruff_land'`), manifest v2'ye ekle, `check_assets.py`
   EDGES'e `("scruff_land", None, STAND)` + `drag_scruff` kare 0 = `scruff_land` kare 0 dikişi.
-- **Sıradaki:** onay → C kum (`litter_in/squat/cover/out`) → D balonlar (eki-5).
+- **C (kum kabı) — ONAY BEKLİYOR** (`f00220a`, dışa AKTARILMADI). `anims_side.js` "Adım 9 C" bölümü (`LITTER`):
+  `litter_in` (3,6 sn, dx 69: kaba bakar, ön patiler duvarı aşar, kumda durup çömelir) → `litter_squat` (döngü 2,4 sn,
+  iki ıkınma + kuyruk ucu titrer) → `litter_cover` (4,6 sn: 3 kez kumu geriye çeker, koklar, doğrulur) → `litter_out`
+  (3,2 sn, dx 70) → `stand_idle`. Kap çapası = başlangıç zemin x + 69 (`LITTER_DX`), kumda patiler +13 px. Yeni
+  `footWalk`/`planX`: dünyada pati planı, gövde x = patilerin ortalaması, destek yüksekliği alçaktaki patiden (IK
+  kayması en çok 1–1,4 px, `local/olcum/reach3.mjs`); duvar geçişi `wall.mjs`; piksel kutuları çerçeve içinde
+  (kuyruk sol kenardan ≥ 1 px). `worldAnim` dx'i artık procFrames kare zamanıyla (T·fps tam sayı olmayan süreler
+  için; eski animasyonların dx'i birebir aynı — betikle). Test 42/42. Sözleşme eki-4 "Kum kabı (C grubu)" bölümü.
+  GIF'ler (kap mercan, arka→kedi→ön, `used` litter_cover başında): `local/onizleme/kum-kabi-zincir.gif`,
+  `kum-litter_in/squat/cover/out.gif` (`local/olcum/litter_chain.py`).
+  Onaydan sonra: dışa aktar, manifest, `check_assets.py` EDGES: `("litter_in", STAND, "litter_squat")`,
+  `("litter_cover", "litter_squat", "litter_out")` (son kare = litter_out ilk kare), `("litter_out", None, STAND)`.
+- **Sıradaki (sıra yönetici kararı):** C onayı → **dolum animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr
+  renkler; eşyanın çapasına bağlı): `prop_refill_food` (mama poşeti kabın üstünde belirir, ağzı yırtılır, yana yatar,
+  1–2 sallamayla döker, kaybolur), `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve
+  sözleşme alanlarını öner → sonra D balonlar (eki-5).
 - (Aşağısı Adım 4 dönemi.)
 - **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
   ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
