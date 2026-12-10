@@ -37,8 +37,18 @@ commit mesajları projenin mevcut biçimini korur.
   `face.clipGround` (yalnız kap pozlarında) bıyığı zemin altına çizmez; onaylı eski kareler birebir aynı (betikle). Dikişler 0 px (betik), testler 40/40.
   GIF'ler (kap mercan paletinde, arka→kedi→ön): `local/onizleme/b-yeme.gif`, `b-icme.gif`, `b-bos-kap.gif`
   (`local/olcum/bowl_chain.py`). `check_assets.py`: EDGES'e eat/drink geçişleri, SIT mikrolarına `sit_wait_bowl`.
-- **Sıradaki (şu an):** `drag_scruff` (enseden asılma, sallanma, ~5 düzeyli eğim tablosu + ense
-  noktası önerisi) → C kum → D balonlar (eki-5).
+- **Ense tutma — ONAY BEKLİYOR** (`335d5d8`, dışa AKTARILMADI). `anims_side.js` `SCRUFF` bölümü:
+  `drag_scruff` 60 kare = 5 yatma düzeyi (`order` [0,1,2,-1,-2], 9°/düzey) × 12 karelik salınma döngüsü (10 fps);
+  ense noktası `nape` [45,21] (her düzeyde sol kürk kenarından 3–4 px içeride; betikle). Pozitif düzey = baktığı yöne
+  sürükleniyor, gövde arkada kalır. `scruff_land` (1,5 sn, dx 24): arka ayaklar değer → öne devrilir → ön patiler
+  → `stand_idle`. Kuyruk inişte önce öne kıvrık, gövde dikleşince yukarı süpürülür (`LAND_TAIL`; parametreler
+  `local/olcum/tailgrid.mjs` ızgara aramasıyla, kuyruk eklemleri x ≥ 7, y ≤ 99). Piksel kutuları çerçeve içinde.
+  `metaOf`/`buildSheet` artık `nape` ve `lean` alanlarını da JSON'a taşır; sözleşmeye eki-4 "Sürükleme: ense tutma"
+  bölümü (önerilen). Birleştirme sonrası kare sayısı 60 (değişmedi). Test 41/41.
+  GIF: `local/onizleme/anim-drag_scruff.gif` (5 düzey art arda), `ense-tutma-inis.gif` (asılı → iniş → ayakta).
+  Onaydan sonra: dışa aktar (`exportAnim('drag_scruff')`, `'scruff_land'`), manifest v2'ye ekle, `check_assets.py`
+  EDGES'e `("scruff_land", None, STAND)` + `drag_scruff` kare 0 = `scruff_land` kare 0 dikişi.
+- **Sıradaki:** onay → C kum (`litter_in/squat/cover/out`) → D balonlar (eki-5).
 - (Aşağısı Adım 4 dönemi.)
 - **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
   ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
