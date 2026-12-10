@@ -1,4 +1,4 @@
-# Stüdyo oturumu — devir notu (2026-12-08)
+# Stüdyo oturumu — devir notu (2026-12-10)
 
 Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kopyalari/Aphrodite/studyo-4b9dd0`).
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız yönetici oturumu üzerinden (SendMessage
@@ -167,7 +167,7 @@ Afrodit'i (mavi nokta Scottish Fold) 112×112 piksel sanat kukla olarak çizip v
 | `js/cat/common.js` | `HS` = 0,88 (kafa ölçeği), `P`, `inBone`, `tone` |
 | `js/cat/parts/*.js` | `body` (gövde+boyun tek hat; `body.sy/fat/tuck/front`, `breathAmp`), `chest`, `foreleg` (`legX.f1/f2`, `wristAt`, `foreW`, `foreBack`, `drawPaw`), `hindleg` (ölçülen kontur `CONTOUR`), `paw`, `tail`, `head` (`face.view` 0 profil/1 dönük, `face.flip` ayna), `ears` (`earN/F`, `earLiftN/F`), `face` (elle piksel damgaları) |
 | `js/cat/poses_side.js` | `stand`, `sit`, `loaf`, `sleep`, `sleepCurl`, `sleepSide`, `REVIEW`; `withDefaults` (çarpan varsayılanları — ŞART, yoksa geçişte gövde çöker) |
-| `js/cat/anims_side.js` | `WALK` (yanal sıralı yürüyüş, dx 2, adım 24), sit_idle, uyku grubu, `turnTransition`, `earTwitch`, `withAngles` |
+| `js/cat/anims_side.js` | `WALK` (yanal sıralı yürüyüş, dx 2, adım 24), sit_idle, uyku grubu, `turn` (`TURN_K`, `turnKey`, `TURN_KEYS`), `turnTransition`, `earTwitch`, `withAngles` |
 | `js/cat/model_side.js` | çizim sırası (pawsOverTail), `headModel` (tepsi simgesi) |
 | `js/cat/model_front.js` | ÖNDEN model: kendi rig (root+head), `loafFront` pozu, `frontPaw` |
 | `test/*.test.mjs` | `node --test studio/test` (24 yeşil): geom, rig, pose, pixelize, export, anims (walk_dx_matches_stride, transitions_match_endpoints + MICRO eşlemesi, çarpanlar çökmez, geçiş ≥0,8 sn, uyku nefesi) |
@@ -217,7 +217,16 @@ yazar) → `python3 studio/local/olcum/gif.py <ad> <tekrar>` → `local/onizleme
      çıkıntı" → sebep: kafa `headTo` ile elle taşınıyordu (boyundan ayrılıyor, ense ucu açıkta kalıyordu). Ders: kafa
      yalnız BOYUN AÇISIYLA yer değiştirsin (boyun ~11 px; kafa en fazla x≈60'a geri dönebilir), `headTo` kullanma.
      Önden kare yok; kafa yönü tek kez değişir; patiler çaprazlanmaz; K2→K3'te pati x'leri aynı (21/26/52/56).
-     Onaydan sonra: ara kareleri anahtarlardan kur (`turn` yerine), `turn_keys`'i SİL (`exportAll` her adı dışa aktarır).
+     ✅ Anahtar şerit onaylandı (`82e9e22`). **3. tur animasyon (2026-12-10, ONAY BEKLİYOR):** `turn` artık
+     `TURN_K` tablosundan (her anahtarın t'si + parametreleri) kuruluyor; `turn_keys` silindi. 27/12 sn (28 kare, 12 fps).
+     Gövde sayıları her yarıda (aynasız A: K0–K2, aynalı B: K3–K5) tekdüze Hermite eğrisiyle (uçlarda hız 0, aşma yok);
+     patiler yalnız kalkıkken yer değiştirir (`TURN_STEPS_A/B`, yerde kayma yok). Kafa yönü t=0,25'te tek kare profil→
+     profil (`flip`; önden kare YOK, testli). Ayna geçişi (A→B tek kare) iki **köprü pozuyla** gizlenir (kare 12–13: gövde
+     %42–45, kuyruk ortaya alınıp dikleşir [20,25], B köprüsünde kafa x 38'e çekili) → kesimde siluet örtüşmesi 0,52→0,76;
+     ardışık karelerin en düşük örtüşmesi 0,63 (kare 15→16, gövde açılırken). K1/K2/K4 karelerinde gövde/kafa onaylı
+     anahtarla aynı (test `turn_follows_approved_keys_without_front_frame`; patiler adım ortasında farklı olabilir).
+     Önizleme: `local/onizleme/anim-turn.gif`, `turn-zincir.gif` (stand_idle → turn → aynalı stand_idle), `turn-serit.png`.
+     Küçük kusur adayları: kare 14'te karın altında küçük beyaz çentik; ayarlanacaksa `TURN_K` köprü satırları.
      Bilinen küçük kusur: aynalı karelerde (K3–K5) sol kenarda bıyık 1–2 sütun kesiliyor (eskiden beri).
      Kaynak-fotoğraflarda dönüş referansı yok (video yatıp tırmalama; Muybridge kedi plakaları yürüme/koşu) → dönüş
      genel kedi hareketinden kuruldu.

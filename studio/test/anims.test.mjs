@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anims, WALK } from "../js/cat/anims_side.js";
+import { anims, WALK, TURN_KEYS } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
 const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side" };
@@ -81,6 +81,20 @@ test("turn_ends_on_mirrored_stand", () => {
   assert.equal(pixMirror, 2 * def.frames[0].ax, "ayna ekseni zemin noktası");
   assert.deepEqual(rest, stand0);
   assert.equal(def.loop, false);
+});
+
+test("turn_follows_approved_keys_without_front_frame", () => {
+  // onaylı anahtar pozlar (82e9e22): K1, K2, K4 karelerinde gövde/kafa/kuyruk aynı (patiler adım ortasında olabilir)
+  const f = anims.turn().frames;
+  const close = (a, b, path) => {
+    if (typeof b === "number") return assert.ok(Math.abs(a - b) < 1e-6, `${path}: ${a} ≠ ${b}`);
+    if (b && typeof b === "object") {
+      for (const k of Object.keys(b)) if (k !== "legs") close(a?.[k], b[k], `${path}.${k}`);
+    } else assert.equal(a, b, path);
+  };
+  for (const [i, k] of [[6, 1], [10, 2], [21, 4]]) close(f[i].pose, TURN_KEYS[k], `kare ${i} / K${k}`);
+  // 2. turdaki önden kare yalpalattı (KARARLAR): dönüşte hiçbir kare izleyiciye dönük değil
+  for (const [i, x] of f.entries()) assert.equal(x.pose.face?.view ?? 0, 0, `kare ${i} önden`);
 });
 
 test("transitions_are_slow", () => {
