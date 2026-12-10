@@ -35,10 +35,14 @@ def simulate(brain: Brain, durations: dict[str, float], hours: float = 8.0, step
     return log
 
 
+V1_NAMES = {"walk", "turn", "stand_idle", "sit_idle", "loaf_idle", "sleep", "stand_blink", "sit_blink", "loaf_blink",
+            "stand_to_sit", "sit_to_stand", "sit_to_loaf", "loaf_to_sit", "loaf_to_sleep", "sleep_to_loaf",
+            "loaf_stretch", "sit_yawn", "stand_stretch", "sit_lick", "loaf_lick"}
+
+
 def _placeholder_names() -> set[str]:
-    import json
-    from conftest import ASSETS
-    return set(json.loads((ASSETS / "manifest.json").read_text())["animations"])
+    """Sürüm 1 sözleşmesinin 20 adı (yer tutucu kütüphane): eksik adlarla çalışma sınaması için."""
+    return set(V1_NAMES)
 
 
 def make(seed=1, full=False, **kw):
@@ -230,7 +234,7 @@ def test_subgraph_of_available_names_is_connected():
     """Yalnızca mevcut adlarla kurulan alt graf: döngüsü olan her durum diğerlerinden geçişlerle erişilebilir."""
     avail = _placeholder_names()
     nodes = [s for s in states.STATES if states.IDLE_ANIM[s] in avail]
-    edges = {s: [d for d, n in states.GRAPH[s].items() if d in nodes and (not n or n in avail)] for s in nodes}
+    edges = {s: [d for d, n in states.GRAPH[s].items() if d in nodes and (not n or n in avail or n == "stand_to_walk")] for s in nodes}
     for a in nodes:
         seen, todo = {a}, [a]
         while todo:

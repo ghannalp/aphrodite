@@ -15,15 +15,16 @@ STAND_S = (8.0, 30.0)
 WALK_S = (3.0, 15.0)
 IDLE_SEGMENT_S = (5.0, 15.0)   # döngü parçaları; arada mikro hareket ve kesintiye bakma fırsatı
 USER_IDLE_SLEEP_AFTER_S = 600.0
-WALK_SPEED_PX_S = 36.0         # yer tutucu: 3 px / 80 ms. Gerçek hız kareden (dx) gelir.
+WALK_SPEED_PX_S = 22.0         # planlama için ortalama (walk 24 px/sn, walk_sniff 20); gerçek hız kareden (dx) gelir.
 POSE_CHANGE_EVERY_S = (180.0, 600.0)   # uykuda 3–10 dk'da bir poz değişimi (olasılıklı)
 POSE_CHANGE_CHANCE = 0.7
 SLEEP_SEGMENT_S = (30.0, 90.0)         # uyku döngüsü dilimleri (arada mikro: seğirme, iç çekiş)
 LICK_AFTER_STRETCH = 0.5
 
 CORNER_S = (60.0, 300.0)
+KNEAD_S = (15.0, 90.0)
 DWELL_RANGE = {"sleep": SLEEP_S, "loaf": LOAF_S, "sit": SIT_S, "stand": STAND_S, "loaf_front": LOAF_S,
-               "sit_corner": CORNER_S}
+               "sit_corner": CORNER_S, "kneading": KNEAD_S}
 EDGE_PX = 4                 # köşe oturuşu yalnızca kenara bu kadar yakınken
 TURN_BEFORE_IDLE = 0.5      # boşta duruma geçmeden önce yön değiştirme olasılığı
 FRONT_SLEEP_CHANCE = 0.3    # uykuya önden (sleep_front) dalma olasılığı
@@ -159,7 +160,14 @@ class Brain:
         return Action(states.IDLE_ANIM[pose], max(seg, 1.0), facing_left=self.facing_left)
 
     def _transition_actions(self, src: str, dst: str) -> list[Action]:
-        return [Action(n, None, facing_left=self.facing_left) for n in states.path(src, dst) if n]
+        """Geçiş animasyonları; kütüphanede olmayan adım atlanır (kare sözleşmesinde "" gibi anında geçiş sayılır)."""
+        return [Action(n, None, facing_left=self.facing_left) for n in states.path(src, dst) if n and self._ok(n)]
+
+    def _turn_actions(self, st: str) -> list[Action]:
+        """`turn` ayaktan ayakta: önce ayakta durana geç, dön. Boş liste = dönüş çizimi yok."""
+        if not self._ok("turn"):
+            return []
+        return self._transition_actions(st, "stand") + [Action("turn", None)]
 
     def _state_ok(self, st: str) -> bool:
         """Durumun döngüsü ve `sit`'ten oraya giden yol kütüphanede var mı (yoksa o durum devre dışı)."""
@@ -168,12 +176,12 @@ class Brain:
     def _maybe_turn(self) -> list[Action]:
         """Yön serbestliği: ayaktayken/yürürken boşta duruma geçmeden önce %50 dönüş (yürüme yönünden bağımsız)."""
         if self.state in ("walk", "stand") and self.rng.random() < TURN_BEFORE_IDLE:
-            return self._transition_actions(self.state, "walk") + [Action("turn", None)]
+            return self._turn_actions(self.state)
         return []
 
     def _plan_to(self, target: str, dwell: tuple[str, float] | None) -> None:
         turn = self._maybe_turn()
-        src = "walk" if turn else self.state
+        src = "stand" if turn else self.state
         self._queue = turn + self._transition_actions(src, target)
         self._pending_dwell = dwell
 
@@ -215,6 +223,10 @@ class Brain:
             s["loaf_front"] = 1.2
         if self._state_ok("sit_corner") and self._ok("walk", "turn"):
             s["corner"] = 1.5 if self._at_edge() else 0.35   # kenardaysa daha olası; değilse kenara yürür
+        if self._ok("wall_scratch", "turn"):
+            s["scratch"] = 0.5 if self._at_edge() else 0.05   # kenarda daha olası; değilse önce kenara yürür
+        if self._state_ok("kneading"):
+            s["kneading"] = 0.5
         s.pop(self.state, None)
         if self.state == "sit_corner":
             s.pop("corner", None)
@@ -238,8 +250,20 @@ class Brain:
             self._plan_walk()
         elif target == "corner":
             self._plan_corner()
+        elif target == "scratch":
+            self._plan_scratch()
         else:
             self._plan_to(target, (target, self.rng.uniform(*DWELL_RANGE[target])))
+
+    def _walk_to(self, st: str, facing: bool, x_from: int, x_to: int, q: list[Action]) -> tuple[str, bool]:
+        """`q`'ya x_to'ya yürüyüşü ekler (gerekirse önce dönerek); (son durum, son yön) döner."""
+        go_left = x_to < x_from
+        if go_left != facing and self._ok("turn"):
+            q += self._turn_actions(st)
+            st, facing = "stand", not facing
+        q += self._transition_actions(st, "walk")
+        q.append(Action("walk", abs(x_to - x_from) / WALK_SPEED_PX_S + 5.0, x_to))
+        return "walk", facing
 
     def _plan_corner(self) -> None:
         """Kenara yürür, sırtı kenara gelecek yöne döner, oturup köşe oturuşuna geçer."""
@@ -250,19 +274,30 @@ class Brain:
         q: list[Action] = []
         st, facing = self.state, self.facing_left
         if abs(self.x - edge) > EDGE_PX:
-            go_left = edge < self.x
-            q += self._transition_actions(st, "walk")
-            if go_left != facing:
-                q.append(Action("turn", None))
-                facing = not facing
-            q.append(Action("walk", abs(self.x - edge) / WALK_SPEED_PX_S + 5.0, edge))
-            st = "walk"
-        if facing != need_left:
-            q += self._transition_actions(st, "walk") + [Action("turn", None)]
-            st = "walk"
+            st, facing = self._walk_to(st, facing, self.x, edge, q)
+        if facing != need_left and self._ok("turn"):
+            q += self._turn_actions(st)
+            st = "stand"
         q += self._transition_actions(st, "sit_corner")
         self._queue = q
         self._pending_dwell = ("sit_corner", self.rng.uniform(*CORNER_S))
+
+    def _plan_scratch(self) -> None:
+        """Duvar kenarında kenara dönük tırnak törpüleme (yalnız stand'da): kenara yürür, duvara döner, `wall_scratch`."""
+        lo, hi = self.bounds
+        right = (hi - self.x) < (self.x - lo)
+        edge = hi if right else lo
+        q: list[Action] = []
+        st, facing = self.state, self.facing_left
+        if abs(self.x - edge) > EDGE_PX:
+            st, facing = self._walk_to(st, facing, self.x, edge, q)
+        if facing != (not right) and self._ok("turn"):   # sağ kenarda sağa (facing_left=False) bakar
+            q += self._turn_actions(st)
+            st, facing = "stand", not facing
+        q += self._transition_actions(st, "stand")
+        q.append(Action("wall_scratch", None))
+        self._queue = q
+        self._pending_dwell = ("stand", self.rng.uniform(*STAND_S))
 
     def _plan_walk(self) -> None:
         lo, hi = self.bounds
@@ -273,13 +308,18 @@ class Brain:
             go_left = False
         if self.x + dist > hi:
             go_left = True if self.x - dist >= lo else (self.x - lo) > (hi - self.x)
+        if go_left != self.facing_left and not self._ok("turn"):
+            go_left = self.facing_left     # dönüş çizimi yoksa baktığı yöne yürür
         target = max(lo, min(hi, self.x + (-dist if go_left else dist)))
         if abs(target - self.x) < 24:      # kenara dayanmış: öbür yöne
             go_left = not go_left
             target = max(lo, min(hi, self.x + (-dist if go_left else dist)))
-        queue = self._transition_actions(self.state, "walk")
-        if go_left != self.facing_left:
-            queue.append(Action("turn", None, facing_left=self.facing_left))
+        queue: list[Action] = []
+        st = self.state
+        if go_left != self.facing_left and self._ok("turn"):
+            queue += self._turn_actions(st)
+            st = "stand"
+        queue += self._transition_actions(st, "walk")
         queue.append(Action("walk", dur, target, go_left))
         self._queue = queue
         self._pending_dwell = None

@@ -119,9 +119,13 @@ def test_load_library_reads_variants(tmp_path):
     assert lib.variants == {"walk": ["walk", "walk_sniff"], "sit_idle": ["sit_idle", "sit_idle_b"]}
 
 
-def test_load_library_v1_manifest_has_no_variants(assets_dir):
+def test_load_library_real_assets_have_v2_variants_and_track(assets_dir):
     lib = load_library(assets_dir)
-    assert lib.variants == {}
+    assert lib.variants == {"walk": ["walk", "walk_sniff"], "run": ["run", "run_hop"]}
+    assert lib["loaf_head_track"].track == {"levels": 5, "step": 7, "back": 5}
+    assert lib["walk"].track is None
+    from aphrodite.sprites import mirrored
+    assert mirrored(lib["loaf_head_track"]).track == lib["loaf_head_track"].track
 
 
 def test_variant_choice_weighted():

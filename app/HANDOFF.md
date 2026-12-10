@@ -41,6 +41,14 @@ Yeni oturum bunu okuyarak devam eder. Proje genel kuralları: kökteki `CLAUDE.m
 | `__main__.py` | `--demo` (beyin + teşhis kaydı `/tmp/aphrodite-demo.log`), `--pace` (Adım 5 yürüme), `--seconds N` |
 Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 
+## 2b. Adım 7 evre 1 (2026-12-11): gerçek kareler
+- Stüdyo dalından (`b9b9e2f`) `app/assets`, `docs/sprite-format.md`, `studio/tools/check_assets.py`, `tests/test_placeholders.py` alındı (birleştirme yok): 67 anim, manifest v2.
+- `states.py`: yeni durumlar `run`, `stalk`, `crouch`, `pounced` (yalnız av planı), `kneading` (= `knead_loop`); `stand→walk` artık `stand_to_walk`;
+  `turn` = ayaktan ayakta (brain dönmeden önce `stand`'e geçer); `front_blink` sit_corner'dan çıkarıldı; `wall_scratch` yalnız kenarda (`_plan_scratch`).
+- `sprites.py`: `Animation.track` (loaf_head_track). Tepsi simgesi `app/assets/tray_icon.png`.
+- Eksik geçiş adı `Brain._transition_actions`'ta atlanır (anında geçiş sayılır): eksik kütüphanede de çökme yok.
+- Hunt/run/loaf_head_track davranışı evre 2'de.
+
 ## 3. Son durum
 - Son iş commit'i `e99276d`; `pytest` 64 test yeşil. Dal `main`'e birleştirilmedi, push yok.
 - Boşta CPU %0,55 (5 dk, `/proc/<pid>/stat` farkı), bellek 89 MB (yer tutucularla).

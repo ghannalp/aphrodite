@@ -5,18 +5,26 @@ from collections import deque
 
 SIDE_SLEEP = ("sleep", "sleep_curl", "sleep_side")   # yandan uyku pozları; aralarında uykuda poz değişir
 SLEEP_STATES = SIDE_SLEEP + ("sleep_front",)          # hepsi "uyku" sayılır
-FRONT_STATES = ("sit_corner", "loaf_front", "sleep_front")   # önden görünüm (aynalanmaz)
-STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front") + SLEEP_STATES
+FRONT_STATES = ("sit_corner", "loaf_front", "sleep_front", "kneading")   # önden görünüm (aynalanmaz)
+# Av durumları: stalk (sinsi yürüyüş), crouch (çömelme), pounced (atılma bitti, konma bekliyor; döngüsü yok).
+# `pounced` yalnızca av planında geçilir; BFS yolu ona uğramaz (çıkışı tek yönlü).
+HUNT_STATES = ("stalk", "crouch")
+STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run") + SLEEP_STATES + HUNT_STATES
 
 # GRAPH[kaynak][hedef] = geçiş animasyonunun adı. Boş ad "" = animasyon gerekmez
-# (yürümeden ayakta durmaya geçiş; v1'de ayrı animasyon yok).
+# (yürümeden ayakta durmaya geçiş: çizilmedi, yürüyüşün ilk karesi ayakta pozdan ayırt edilemez).
 GRAPH: dict[str, dict[str, str]] = {
-    "walk": {"stand": ""},
-    "stand": {"walk": "", "sit": "stand_to_sit"},
+    "walk": {"stand": "", "run": "walk_to_run"},
+    "run": {"walk": "run_to_walk"},
+    "stand": {"walk": "stand_to_walk", "sit": "stand_to_sit", "stalk": "stand_to_stalk"},
+    "stalk": {"stand": "stalk_to_stand", "crouch": "stalk_to_crouch"},
+    "crouch": {"pounced": "pounce"},
+    "pounced": {"sit": "pounce_missed"},   # yakalama için av planı `pounce_caught`'ı ayrıca seçer
     "sit": {"stand": "sit_to_stand", "loaf": "sit_to_loaf", "sit_corner": "sit_to_corner"},
     "sit_corner": {"sit": "corner_to_sit"},
     "loaf": {"sit": "loaf_to_sit", "sleep": "loaf_to_sleep", "loaf_front": "loaf_to_front"},
-    "loaf_front": {"loaf": "front_to_loaf", "sleep_front": "front_to_sleep_front"},
+    "loaf_front": {"loaf": "front_to_loaf", "sleep_front": "front_to_sleep_front", "kneading": "front_to_knead"},
+    "kneading": {"loaf_front": "knead_to_front"},
     "sleep_front": {"loaf_front": "sleep_front_to_front"},
     "sleep": {"loaf": "sleep_to_loaf", "sleep_curl": "sleep_to_curl", "sleep_side": "sleep_to_side"},
     "sleep_curl": {"sleep": "curl_to_sleep"},
@@ -26,31 +34,44 @@ GRAPH: dict[str, dict[str, str]] = {
 # Her durumun döngü animasyonu
 IDLE_ANIM = {"walk": "walk", "stand": "stand_idle", "sit": "sit_idle", "loaf": "loaf_idle", "sleep": "sleep",
              "sleep_curl": "sleep_curl", "sleep_side": "sleep_side",
-             "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front"}
+             "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front",
+             "kneading": "knead_loop", "stalk": "stalk", "crouch": "crouch", "run": "run"}
 
 # Mikro hareketler: durum → (kısa animasyon, ağırlık). Uyku ve yürüme döngüsünde nefes/adım zaten sürer.
 MICRO: dict[str, list[tuple[str, float]]] = {
     "walk": [],
-    "stand": [("stand_blink", 6.0), ("stand_look_around", 1.2), ("stand_stretch", 0.4), ("stand_watch", 0.3)],
-    "sit": [("sit_blink", 6.0), ("sit_lick", 1.0), ("sit_yawn", 0.5), ("sit_look_around", 1.5),
+    "stand": [("stand_blink", 6.0), ("stand_look_around", 1.2), ("stand_stretch", 0.5), ("stand_tail_swish", 0.8),
+              ("stand_watch", 0.3)],
+    "sit": [("sit_blink", 6.0), ("sit_lick", 1.0), ("sit_yawn", 0.6), ("sit_look_around", 1.5),
             ("sit_ear_twitch", 1.0), ("sit_tail_swish", 1.0), ("sit_watch", 0.4)],
-    "loaf": [("loaf_blink", 6.0), ("loaf_lick", 0.8), ("loaf_look_around", 1.2), ("loaf_watch", 0.3)],
+    "loaf": [("loaf_blink", 6.0), ("loaf_lick", 0.8), ("loaf_look_around", 1.2), ("loaf_stretch", 0.5),
+             ("loaf_tail_swish", 0.8), ("loaf_watch", 0.3)],
     "sleep": [("sleep_twitch", 1.0), ("sleep_sigh", 1.0)],
     "sleep_curl": [],
     "sleep_side": [],
-    "sit_corner": [("front_blink", 6.0), ("front_slow_blink", 1.0)],
+    "sit_corner": [],   # döngünün içinde göz kırpma var; `front_blink` loaf_front pozunda çizildi, burada oynamaz
     "loaf_front": [("front_blink", 6.0), ("front_slow_blink", 1.0), ("knead", 2.0)],
+    "kneading": [],
     "sleep_front": [],
+    "stalk": [],
+    "crouch": [("crouch_wiggle", 1.0)],
+    "run": [],
 }
+# Yalnız duvar kenarında, kenara dönükken oynar (brain `_plan_scratch`); MICRO'da değil.
+SPECIAL_MICROS = ("wall_scratch", "loaf_head_track")
+# Av ve koşu zincirlerinin parçaları (brain planlar; GRAPH'ta tek yönlü ya da koşullu olanlar)
+HUNT_ACTIONS = ("stand_to_stalk", "stalk", "stalk_to_stand", "stalk_to_crouch", "crouch", "crouch_wiggle", "pounce",
+                "pounce_caught", "pounce_missed")
+RUN_ACTIONS = ("run", "run_hop", "walk_to_run", "run_to_walk", "walk_sniff", "walk")
 # Birden çok durumda oynayabilen mikrolar: başladığı ve bittiği durum, o anki durumdur
-SHARED_MICROS = {"front_blink", "front_slow_blink"}
+SHARED_MICROS: set[str] = set()
 # Bir dilim sonunda mikro oynama olasılığı (uykuda nadir)
 MICRO_CHANCE = {"sleep": 0.2}
 MICRO_CHANCE_DEFAULT = 0.85
 
 # Her animasyonun başladığı ve bittiği durum (sınama ve beyin için)
 ANIM_STATES: dict[str, tuple[str, str]] = {
-    "walk": ("walk", "walk"), "turn": ("walk", "walk"),
+    "walk": ("walk", "walk"),
     "stand_idle": ("stand", "stand"), "sit_idle": ("sit", "sit"),
     "loaf_idle": ("loaf", "loaf"), "sleep": ("sleep", "sleep"),
     "stand_blink": ("stand", "stand"), "sit_blink": ("sit", "sit"), "loaf_blink": ("loaf", "loaf"),
@@ -62,10 +83,18 @@ ANIM_STATES: dict[str, tuple[str, str]] = {
     "sit_ear_twitch": ("sit", "sit"), "sit_tail_swish": ("sit", "sit"),
     "loaf_look_around": ("loaf", "loaf"), "loaf_watch": ("loaf", "loaf"),
     "sleep_twitch": ("sleep", "sleep"), "sleep_sigh": ("sleep", "sleep"),
-    "knead": ("loaf_front", "loaf_front"),
     "walk_sniff": ("walk", "walk"), "sit_idle_b": ("sit", "sit"), "loaf_idle_b": ("loaf", "loaf"),
+    # sürüm 2 eki-3
+    "turn": ("stand", "stand"),   # ayaktan ayakta; son kare AYNALI stand_idle (yön değişir)
+    "loaf_tail_swish": ("loaf", "loaf"), "stand_tail_swish": ("stand", "stand"),
+    "wall_scratch": ("stand", "stand"), "loaf_head_track": ("loaf", "loaf"),
+    "crouch_wiggle": ("crouch", "crouch"),
+    "pounce_caught": ("pounced", "sit"),
+    "knead": ("loaf_front", "loaf_front"), "knead_loop": ("kneading", "kneading"),
+    "run_hop": ("run", "run"), "walk_sniff": ("walk", "walk"),
+    "front_blink": ("loaf_front", "loaf_front"), "front_slow_blink": ("loaf_front", "loaf_front"),
 }
-for _st in ("sit_corner", "loaf_front", "sleep_front"):
+for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run"):
     ANIM_STATES[_st] = (_st, _st)
 for _src, _edges in GRAPH.items():
     for _dst, _name in _edges.items():

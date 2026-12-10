@@ -28,6 +28,7 @@ class Animation:
     view: str
     loop: bool
     frames: list[Frame]
+    track: dict | None = None   # yön çizelgesi (loaf_head_track): {"levels", "step", "back"}; kareler zamanla değil yönle seçilir
     _mirror: "Animation | None" = field(default=None, repr=False, compare=False)
 
     @property
@@ -53,7 +54,12 @@ def _load_one(assets_dir: Path, name: str) -> Animation:
         if not (20 <= ms <= 2000 and 0 <= ax < fw and 0 <= ay < fh):
             raise ValueError(f"kare {i}: geçersiz değer")
         frames.append(Frame(sheet.copy(i * fw, 0, fw, fh), ms, ax, ay, dx))
-    return Animation(str(meta.get("name", name)), str(meta.get("view", "side")), bool(meta["loop"]), frames)
+    track = meta.get("track")
+    if track is not None:
+        if not (isinstance(track, dict) and all(isinstance(track.get(k), int) for k in ("levels", "step", "back"))
+                and 0 < track["levels"] <= track["back"] < len(frames)):
+            raise ValueError("track alanı geçersiz")
+    return Animation(str(meta.get("name", name)), str(meta.get("view", "side")), bool(meta["loop"]), frames, track)
 
 
 class Library(dict):
@@ -104,7 +110,7 @@ def mirrored(anim: Animation) -> Animation:
             Frame(f.image.mirrored(True, False), f.ms, f.image.width() - 1 - f.ax, f.ay, -f.dx)
             for f in anim.frames
         ]
-        m = Animation(anim.name, anim.view, anim.loop, frames)
+        m = Animation(anim.name, anim.view, anim.loop, frames, anim.track)
         m._mirror = anim
         anim._mirror = m
     return anim._mirror

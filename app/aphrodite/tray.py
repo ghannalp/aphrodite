@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-ICON = Path(__file__).with_name("tray_icon.png")
+ICON = Path(__file__).resolve().parent.parent / "assets" / "tray_icon.png"
 
 
 def placeholder_icon() -> QIcon:

@@ -20,8 +20,17 @@ def _manifest(assets_dir):
 
 def test_manifest_lists_all_v1_animations(assets_dir):
     m = _manifest(assets_dir)
-    assert m["version"] == 1
+    assert m["version"] in (1, 2)
     assert V1_NAMES <= set(m["animations"])
+
+
+def test_manifest_v2_variants_are_listed_loops(assets_dir):
+    m = _manifest(assets_dir)
+    for base, opts in m.get("variants", {}).items():
+        assert opts and opts[0] == base, base
+        for name in opts:
+            assert name in m["animations"], name
+            assert json.loads((assets_dir / f"{name}.json").read_text())["loop"] is True, name
 
 
 def test_every_manifest_entry_has_valid_sheet(assets_dir):

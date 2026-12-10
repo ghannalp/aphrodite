@@ -2,6 +2,8 @@ import itertools
 
 from aphrodite import states
 
+ONE_WAY = {("stalk", "crouch"), ("crouch", "pounced"), ("pounced", "sit")}   # av atılışı tek yönlü
+
 
 def test_every_state_reachable_from_every_state():
     for a, b in itertools.permutations(states.STATES, 2):
@@ -19,7 +21,8 @@ def test_path_sleep_to_walk_goes_through_loaf_and_sit():
 def test_graph_edges_are_symmetric_and_named():
     for a, edges in states.GRAPH.items():
         for b, name in edges.items():
-            assert a in states.GRAPH[b]
+            if (a, b) not in ONE_WAY:
+                assert a in states.GRAPH[b]
             if name:
                 assert states.ANIM_STATES[name] == (a, b)
 
@@ -40,3 +43,18 @@ def test_sleep_poses_return_through_sleep():
     assert states.path("sleep_side", "sleep_curl") == ["side_to_sleep", "sleep_to_curl"]
     for p in states.SLEEP_STATES:
         assert p in states.IDLE_ANIM
+
+
+def test_every_exported_animation_is_known_to_states(assets_dir):
+    """Manifestteki her animasyon durum grafında, mikrolarda ya da özel eylemlerde yer almalı (ulaşılabilir)."""
+    import json
+    names = json.loads((assets_dir / "manifest.json").read_text())["animations"]
+    used = set(states.IDLE_ANIM.values()) | {n for e in states.GRAPH.values() for n in e.values() if n}
+    used |= {n for ms in states.MICRO.values() for n, _ in ms}
+    used |= set(states.SPECIAL_MICROS) | set(states.HUNT_ACTIONS) | set(states.RUN_ACTIONS)
+    used |= {"turn", "walk_sniff", "run_hop"}
+    drawn_missing = {"sit_idle_b", "loaf_idle_b", "stand_watch", "sit_watch", "loaf_watch"}
+    for n in names:
+        assert n in used, f"{n} hiçbir yerde kullanılmıyor"
+        assert n in states.ANIM_STATES, f"{n} ANIM_STATES'te yok"
+    assert not (drawn_missing & set(names))   # çizilmeyenler manifestte yok
