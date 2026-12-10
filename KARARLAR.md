@@ -17,3 +17,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-09 · YENİ: ekran kenarına (sağ/sol) gelince kenara tırnak törpüleme + patileri yukarı uzatıp sırt germe (wall_scratch). Çizim Stüdyo'da; kenar tetiklemesi Adım 7'de Uygulama'ya.
 - 2026-12-09 · turn 2. tur (`94cc36f`) DENENDİ, TUTMADI — önden geçiş karesi yüzünden sağ-sol yalpalama, ön bacaklar tuhaf. Bundan sonra önce anahtar poz şeridi onaylatılır, sonra animasyon; önden kare kullanılmaz (U/C kıvrımlı dönüş).
 - 2026-12-10 · turn anahtar poz şeridi (6 poz, U/C kıvrımlı, Stüdyo `82e9e22`) onaylandı — 3. resimde kopuk kafa, 4. resimde geride kalan kafa, 5. resimde boyun çıkıntısı düzeltildi. Sıradaki: bu pozlardan animasyon.
+- 2026-12-10 · turn (yandan dönüş) 3. tur animasyonu: kullanıcı onayladı (Stüdyo `4d634ee`) — onaylı anahtar şeritten, önden kare yok. Sıradaki: stand_to_walk.
