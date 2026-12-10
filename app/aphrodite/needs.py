@@ -9,14 +9,14 @@ from dataclasses import dataclass, replace
 # saniye başına değişim
 ENERGY_DRAIN = 1 / (3 * 3600)       # uyanıkken: dolu → boş ~3 saat
 ENERGY_RESTING = 1 / (15 * 60)      # uyurken: boş → dolu ~15 dakika
-HUNGER_RISE = 1 / (6 * 3600)
-THIRST_RISE = 1 / (4 * 3600)
+HUNGER_RISE = 1 / (10 * 3600)       # 0 → orta ~6 sa, → acil ~8,5 sa
+THIRST_RISE = 1 / (7 * 3600)        # 0 → orta ~4,2 sa, → acil ~6 sa
 TOILET_RISE = 1 / (8 * 3600)
 MOOD_FALL = 1 / (10 * 3600)         # ilgisiz kalınca yavaş düşer
 MOOD_FLOOR = 0.25                   # keyif bundan aşağı düşmez
 CLAWS_RISE = 0.60 / (6 * 3600)      # tırnak: ~6 saatte "orta"ya ulaşır → günde birkaç kez duvarda törpüler
-EAT_FALL = 1 / 120                  # Adım 9'da bağlanır
-DRINK_FALL = 1 / 60
+EAT_FALL = 1 / 10                   # en kötü durumda (0,95 → tok 0,10) yeme ≈ 8,5 sn
+DRINK_FALL = 1 / 8                  # içme ≈ 6,8 sn
 TOILET_FALL = 1 / 40
 MOOD_RISE_PET = 1 / 60              # sevilirken (Adım 10)
 MOOD_RISE_PLAY = 1 / 300            # koşarken/avlanırken

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from . import states
 from .hunt import (CursorTracker, GIVEUP_PX, HUNT_MIN_ENERGY, POUNCE_REACH, BODY_HEIGHT_PX, dist, is_caught)
-from .needs import FEATURES, Needs, bump_mood, drain_energy, level, most_urgent, reset_claws
+from .needs import DRINK_FALL, EAT_FALL, FEATURES, Needs, bump_mood, drain_energy, level, most_urgent, reset_claws
 
 # --- süreler (saniye) ---
 SLEEP_S = (240.0, 1200.0)   # 4–20 dk
@@ -435,7 +435,7 @@ class Brain:
                 if need <= SATED:
                     self.stats["meals"] += 1
                 return Action(a_out, None, facing_left=face)
-            want = min(MEAL_CHUNK_S, (need - SATED) * (120 if kind == "food" else 60))
+            want = min(MEAL_CHUNK_S, (need - SATED) / (EAT_FALL if kind == "food" else DRINK_FALL))
             used = b.consume(kind, max(1.0, want))
             return Action(a_loop, max(1.0, used), facing_left=face)
         if b.empty(kind) or need <= SATED:    # kap yolda boşaldı / zaten tok

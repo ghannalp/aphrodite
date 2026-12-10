@@ -119,3 +119,9 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
   Yalnız açıkken 1 sn'de bir güncellenir.
 - Ölçüm (gerçek çalışma, panel kapalı): işlemci ~%1, bellek ~125 MB. 102 test geçiyor.
 - Bilinen: kum kabı (litter) yok → "Kumu değiştir" pasif. Kap sürükleme yapılmadı (kolay değildi: konum şimdilik yalnız kayıt dosyasından).
+
+## 2g — Katman sırası, seviye çubuğu, sürükle-bırak, ayar
+- Katman: kedi her zaman tüm kap pencerelerinin üstünde (`apply_layers` in `app.py`); yalnız kapta eat/drink animasyonlarında sandviç (arka < kedi < ön, `BowlViews.raise_front`).
+- Bırakma: tutulunca `Brain.on_grabbed()` zinciri/avı/öğünü iptal eder; inince `on_dropped(x)` beyin x'ini bırakılan yere alır, taze eylem seçilir (`tests/test_drop.py`). `drag_scruff` gelince tutma her durumda (yerken de) onu oynatır.
+- Seviye çubuğu: `propwin._Bar` (20×3 px + çerçeve, palet rengi = kabın en sık opak pikseli). Kedi yerken/içerken ya da imleç kabın üstündeyken görünür. Hover için arka katmanın girdi bölgesi yalnız kabın opak pikselleri (tıklamayı arkadaki pencerelere geçirmez; yalnız enter/leave kullanılır).
+- Ayar: HUNGER_RISE 1/10 sa, THIRST_RISE 1/7 sa; EAT_FALL 1/10, DRINK_FALL 1/8 (yeme ≤ ~8,5 sn, içme ≤ ~6,8 sn); kap tüketimi 1/30 ve 1/25 sn⁻¹.

@@ -46,7 +46,7 @@ def test_mood_falls_slowly_but_has_a_floor_and_rises_with_play_and_petting():
 
 def test_catch_up_applies_elapsed_time_and_caps_at_urgent():
     n = catch_up(Needs(hunger=0.0, thirst=0.0, toilet=0.0, energy=0.2, mood=0.6), 3 * 3600)
-    assert n.thirst > 0.5 and n.hunger > 0.4 and n.toilet > 0.3
+    assert n.thirst > 0.4 and n.hunger > 0.25 and n.toilet > 0.3
     assert n.energy > 0.2                                  # kapalıyken dinlenmiş
     assert 0.25 <= n.mood < 0.6
     long = catch_up(Needs(), 10 * 365 * 24 * 3600)         # yıllarca kapalı: hasta olmaz

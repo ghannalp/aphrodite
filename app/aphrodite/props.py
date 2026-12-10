@@ -20,8 +20,8 @@ STAND_FOOD = -BOWL_DX                  # mama: kabın solunda, sağa bakar
 STAND_WATER = WATER_GAP + BOWL_DX      # su: kabın sağında, sola bakar
 EMPTY_AT = 0.02       # bu seviyenin altı "boş"
 HALF_BELOW = 0.5      # bunun altı "yarım", üstü "dolu"
-EAT_BOWL_PER_S = 1 / 200    # yerken saniyede kabın bu kesri biter (dolu kap ≈ 3 öğün)
-DRINK_BOWL_PER_S = 1 / 100
+EAT_BOWL_PER_S = 1 / 30    # yerken saniyede kabın bu kesri biter (dolu kap ≈ 3 öğün)
+DRINK_BOWL_PER_S = 1 / 25
 KINDS = ("food", "water")
 PROP_NAME = {"food": "prop_food_bowl", "water": "prop_water_bowl"}
 

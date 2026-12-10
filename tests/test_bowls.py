@@ -100,3 +100,43 @@ def test_bowls_off_without_props():
     b, dur = _brain(4, hunger=0.9)
     b.bowls = None
     assert "eat" not in _run(b, dur, 300)
+
+
+def _session_seconds(kind, need0):
+    from aphrodite.needs import level
+    b = Brain(random.Random(1), Needs(hunger=need0, thirst=need0, energy=0.9), bounds=(110, 1800), x=900, state="stand")
+    b.floor_y = FLOOR
+    b.bowls = Bowls(x=1000, food=1.0, water=1.0)
+    b.state = "eat" if kind == "food" else "drink"
+    b._meal = {"kind": kind, "phase": "eat", "n": 0, "face_left": False, "x": 900}
+    total = 0.0
+    for _ in range(20):
+        a = b._meal_step(0.0)
+        if a is None or a.anim.endswith("_to_stand"):
+            break
+        total += a.duration_s
+        b.needs = tick(b.needs, a.duration_s, "eat" if kind == "food" else "drink")
+    return total
+
+
+def test_meal_sessions_are_short_even_when_urgent():
+    assert _session_seconds("food", 0.95) <= 10.0
+    assert _session_seconds("water", 0.95) <= 8.0
+
+
+def test_bar_color_and_hover_region():
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from aphrodite.propwin import BowlViews, bar_color
+    bw = Bowls(x=900, food=0.5, water=1.0)
+    v = BowlViews("app/assets", bw, FLOOR)
+    v.refresh()
+    assert not v.back["food"].region.isEmpty()                  # hover yalnız kabın opak pikselleri
+    assert v.back["food"].region.boundingRect().width() <= 32
+    assert bar_color(v.props["food"]).alpha() == 255
+    v.visible = True
+    v.set_active("food"); v._hover("water", True)
+    assert v.bars["food"].isVisible() and v.bars["water"].isVisible()
+    v.set_active(None); v._hover("water", False)
+    assert not v.bars["food"].isVisible() and not v.bars["water"].isVisible()
+    v.hide()

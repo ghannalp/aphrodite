@@ -4,18 +4,25 @@ Dizilim: kap arka → kedi → kap ön. Pencereler odak almaz, tıklama almaz (g
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer, Qt
-from PySide6.QtGui import QPainter, QRegion
+from PySide6.QtCore import QObject, QTimer, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QRegion
 from PySide6.QtWidgets import QWidget
 
 from .props import KINDS, PROP_NAME, Bowls, Prop, load_prop
+from .sprites import mask_from_frame
 from .xshape import set_input_region
+
+BAR_W, BAR_H, BAR_GAP = 20, 3, 5   # seviye çubuğu: içi 20×3 px, 1 px koyu çerçeve, kabın üstünde
 
 
 class _Layer(QWidget):
-    def __init__(self) -> None:
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
-                         | Qt.WindowTransparentForInput)
+    entered = Signal()
+    left = Signal()
+
+    def __init__(self, hover: bool = False) -> None:
+        flags = Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
+        super().__init__(None, flags if hover else flags | Qt.WindowTransparentForInput)
+        self.hover, self.region = hover, QRegion()
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
@@ -28,7 +35,25 @@ class _Layer(QWidget):
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
-        set_input_region(int(self.winId()), QRegion())   # hiç tıklama almaz
+        self.apply_input()
+
+    def apply_input(self) -> None:
+        """Ön katman ve çubuk hiç girdi almaz; arka katman (hover=True) yalnız kabın opak pikselleri üstünde fare girişi alır."""
+        set_input_region(int(self.winId()), self.region if self.hover else QRegion())
+
+    def set_region(self, region: QRegion) -> None:
+        if region != self.region:
+            self.region = region
+            if self.isVisible():
+                self.apply_input()
+
+    def enterEvent(self, e) -> None:
+        super().enterEvent(e)
+        self.entered.emit()
+
+    def leaveEvent(self, e) -> None:
+        super().leaveEvent(e)
+        self.left.emit()
 
     def paintEvent(self, _e) -> None:
         if self._img is not None:
@@ -37,13 +62,61 @@ class _Layer(QWidget):
             p.drawImage(0, 0, self._img)
 
 
+class _Bar(QWidget):
+    """Kabın üstünde küçük piksel seviye çubuğu (girdi almaz)."""
+
+    def __init__(self) -> None:
+        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
+                         | Qt.WindowTransparentForInput)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
+        self.level, self.color = 0.0, QColor(235, 150, 120)
+        self.resize(BAR_W + 2, BAR_H + 2)
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        set_input_region(int(self.winId()), QRegion())
+
+    def paintEvent(self, _e) -> None:
+        p = QPainter(self)
+        p.fillRect(0, 0, BAR_W + 2, BAR_H + 2, QColor(32, 24, 40))
+        p.fillRect(1, 1, BAR_W, BAR_H, QColor(84, 74, 96))
+        n = round(BAR_W * self.level)
+        if n:
+            p.fillRect(1, 1, n, BAR_H, self.color)
+
+
+def bar_color(prop) -> QColor:
+    """Palet rengi: kabın tam durumunun arka karesinde en sık geçen opak piksel."""
+    st = prop.states.get("full") if prop else None
+    if not st or not st["back"].frames:
+        return QColor(235, 150, 120)
+    img = st["back"].frames[0]
+    counts: dict[int, int] = {}
+    for y in range(img.height()):
+        for x in range(img.width()):
+            px = img.pixel(x, y)
+            if (px >> 24) == 255:
+                counts[px] = counts.get(px, 0) + 1
+    if not counts:
+        return QColor(235, 150, 120)
+    return QColor.fromRgb(max(counts, key=counts.get))
+
+
 class BowlViews:
     """Mama ve su kabını ekranda gösterir. `refresh()` model değişince (doluluk/palet/konum) çağrılır."""
 
     def __init__(self, assets_dir, bowls: Bowls, floor_y: int) -> None:
         self.assets, self.bowls, self.floor_y = assets_dir, bowls, floor_y
         self.props: dict[str, Prop | None] = {}
-        self.back = {k: _Layer() for k in KINDS}
+        self.back = {k: _Layer(hover=True) for k in KINDS}
+        self.bars = {k: _Bar() for k in KINDS}
+        self.active: str | None = None      # kedi şu an bu kapta yiyor/içiyor
+        self.hovered: set[str] = set()      # imleç bu kabın üstünde
+        for k, w in self.back.items():
+            w.entered.connect(lambda k=k: self._hover(k, True))
+            w.left.connect(lambda k=k: self._hover(k, False))
         self.front = {k: _Layer() for k in KINDS}
         self._frame = 0
         self._loaded_palette: str | None = None
@@ -69,8 +142,47 @@ class BowlViews:
             if self.props.get(k):
                 self.front[k].show()
 
+    def raise_front(self) -> None:
+        """Kedi sandviçte (kapta yeme/içme duruşu): ön katman kedinin üstüne çıkar."""
+        for k in KINDS:
+            if self.front[k].isVisible():
+                self.front[k].raise_()
+        self._raise_bars()
+
+    def _raise_bars(self) -> None:
+        for b in self.bars.values():
+            if b.isVisible():
+                b.raise_()
+
+    def set_active(self, kind: str | None) -> None:
+        if kind != self.active:
+            self.active = kind
+            self._update_bars()
+
+    def _hover(self, kind: str, on: bool) -> None:
+        (self.hovered.add if on else self.hovered.discard)(kind)
+        self._update_bars()
+
+    def _update_bars(self) -> None:
+        for k in KINDS:
+            prop = self.props.get(k)
+            bar = self.bars[k]
+            show = self.visible and prop is not None and (k == self.active or k in self.hovered)
+            if show:
+                bar.level = self.bowls.level(k)
+                bar.move(self.bowls.bowl_x(k) - (BAR_W + 2) // 2, self.floor_y - 1 - prop.ay - BAR_GAP - BAR_H - 2)
+                bar.color = bar_color(prop)
+                bar.update()
+                if not bar.isVisible():
+                    bar.show()
+                bar.raise_()
+            elif bar.isVisible():
+                bar.hide()
+
     def hide(self) -> None:
         self.visible = False
+        for b in self.bars.values():
+            b.hide()
         for d in (self.back, self.front):
             for w in d.values():
                 w.hide()
@@ -90,6 +202,12 @@ class BowlViews:
                 multi = multi or len(frames) > 1
                 win.setGeometry(x, y, prop.fw, prop.fh)
                 win.set_image(frames[self._frame % len(frames)] if frames else None)
+            reg = QRegion()   # girdi: arka+ön karelerin opak pikselleri (kabın kendisi), pencere koordinatlarında
+            for side in ("back", "front"):
+                if st[side].frames:
+                    reg = reg.united(mask_from_frame(st[side].frames[self._frame % len(st[side].frames)]))
+            self.back[k].set_region(reg)
+        self._update_bars()
         if multi and self.visible:
             if not self._timer.isActive():
                 self._timer.start(700)

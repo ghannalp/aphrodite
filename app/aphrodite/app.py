@@ -79,9 +79,21 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
 
     panel = StatusPanel(brain, journal, library)
 
+    EAT_KIND = {"stand_to_eat": "food", "eat": "food", "eat_to_stand": "food",
+                "stand_to_drink": "water", "drink": "water", "drink_to_stand": "water"}
+
+    def apply_layers(anim: str) -> None:
+        """Kedi yalnız kapta yeme/içme duruşundayken sandviçte (arka < kedi < ön); aksi hâlde tüm kap pencerelerinin üstünde."""
+        window.raise_()
+        kind = EAT_KIND.get(anim)
+        views.set_active(kind)
+        if kind:
+            views.raise_front()
+
     def on_action(act, _x) -> None:
         panel.set_current_anim(act.anim)
         journal.on_anim(act.anim)
+        apply_layers(act.anim)
         if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):
             views.refresh()   # kap doluluğu değişti (az sayıda eylemde; her karede değil)
 
@@ -105,6 +117,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
             views.show()
             cat.resume()
             views.show_front()
+            apply_layers(cat.action.anim if cat.action else "")
         else:
             cat.pause()
             views.hide()
@@ -162,6 +175,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     views.show()          # sıra: arka katman → kedi → ön katman (kedinin burnu kaseye girer)
     cat.start()
     views.show_front()
+    apply_layers(cat.action.anim if cat.action else "")
     idle.start()
     code = app.exec()
     lock.unlock()
