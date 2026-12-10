@@ -1,9 +1,14 @@
-# Durum paneli (kullanıcı fikri, 2026-12-10)
+# Durum paneli ve ihtiyaçlar (kullanıcı fikri, 2026-12-10/11)
 
-Afrodit'in durumunu görmek için masaüstünde açılabilen güzel, küçük bir panel.
+## Kararlaşanlar (kullanıcı, 2026-12-11)
+- Göstergeler: **açlık, susuzluk, enerji, keyif, tuvalet**.
+- Kum kabı: ekranda küçük bir kum kabı; doldukça kullanıcı değiştirir.
+- Mama, su ve kumu **yalnızca kullanıcı** karşılar (otomatik dolmaz).
+- Açılış: tepsideki turuncu kedi simgesinden. Panel şeffaf, animasyonlu, güzel görünümlü.
+- Gerçekçilik: göstergeler gerçek kedi gibi zamanla değişir (enerji uykuda dolar, oyunda azalır, açlık saatlerce artar).
+- Bilgisayar kapalıyken zaman işlesin (zahmetliyse durabilir, çok önemli değil).
+- Duygu balonları (fikir): kum dolu ve tuvaletini yapamıyorsa kafasında küçük sinir simgesi; 1–2 oyundan sonra mutlu simgesi. Daha fazlasına açık.
 
-- İlk akla gelenler: açlık seviyesi, enerji seviyesi vb. Değerler gerçeğe yakın davranmalı.
-- Kullanıcı başka gösterge fikirlerine açık (yönetici önerileri tartışılacak).
-- Enerji davranışı etkiler: yatarken imleç yakında ve hareketsizse kalkıp avlanma olasılığı
-  enerji ≥ %40 ise enerji yüzdesi kadar, %40'ın altında %0 (bkz. KARARLAR.md 2026-12-10).
-- Durum: fikir aşamasında; kalan sorular tartışıldıktan sonra yol haritasına konacak.
+## Yönetici önerileri (onay bekliyor)
+- İhtiyaç sırası, kapalıyken zaman sınırı, ek balonlar, panelde ek bilgiler: bkz. sohbet 2026-12-11; onaylanınca KARARLAR.md'ye.
+- Yeni çizim gerekecekler: mama/su/kum kapları, yeme, içme, kum kabında eşeleme + tuvalet + örtme, boş kabın başında bekleme/miyavlama, balon simgeleri.
