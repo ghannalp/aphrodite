@@ -54,15 +54,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--verbose", action="store_true", help="günlüğü terminale de yaz (varsayılan: yalnız uyarılar; demo kaydı dosyaya)")
     ap.add_argument("--seconds", type=int, default=0, help="bu kadar saniye sonra kapan (0 = kapanma)")
     ap.add_argument("--game", choices=("food", "water", "litter"), default="", help="açılışta mini oyunu aç (deneme)")
+    ap.add_argument("--move-hz", type=float, default=0.0, help="yürürken/koşarken güncelleme hızı (varsayılan ~30; düşük = daha az işlemci, daha iri adım)")
     args = ap.parse_args(argv)
     if args.demo:   # beyin + kaplar + tepsi: normal uygulama, hızlandırılmış ihtiyaçlarla (kayıt dosyası XDG_CONFIG_HOME'a göre)
         logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run
-        return run(args.seconds, demo=True, game=args.game)
+        return run(args.seconds, demo=True, game=args.game, move_hz=args.move_hz)
     if not (args.demo or args.pace):
         logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run
-        return run(args.seconds, game=args.game)
+        return run(args.seconds, game=args.game, move_hz=args.move_hz)
     # Terminale akan günlük, Claude'un terminal panelini meşgul eder: demo kaydı yalnız dosyaya gider (--verbose: terminale de)
     handlers = [logging.FileHandler(args.log, mode="w", encoding="utf-8")] + ([logging.StreamHandler()] if args.verbose else [])
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s", handlers=handlers)

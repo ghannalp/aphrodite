@@ -49,7 +49,7 @@ def layer_mode_for(anim: str):
     return ("eat", kind) if kind else ("behind", None)
 
 
-def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "") -> int:
+def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "", move_hz: float = 0.0) -> int:
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)   # gizliyken kapanmasın
     state_path = state_path or persist.default_path()
@@ -101,6 +101,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             n.thirst = min(0.95, n.thirst + (DEMO_RATE - 1) * THIRST_RISE * dt)
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
+    if move_hz > 0:
+        cat.move_tick_ms = max(10, round(1000 / move_hz))
     cat.balloons = BalloonPlayer(load_balloons(ASSETS))
     director = BalloonDirector(cat.balloons)
     cat.on_grab = director.on_grabbed

@@ -246,3 +246,9 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   yürürken 5,6 (öncekinde 2,4–4,6 karışık; etkinliğe göre değişiyor, kıyas gürültülü) · demo 4,4–7,9 → 4,4–7,2.
   Sonuç: kazanç ölçülebilir değil; asıl maliyet Python dışı (Qt çizim + X yazma, yürürken ~30 Hz kare).
   Daha fazla kazanç için yürürken kare hızını düşürmek gerekir (görünür davranış değişikliği: kullanıcı kararı).
+
+## `--move-hz N` (2026-12-11)
+- Yürürken/koşarken zamanlayıcı ve pencere taşıma hızı CLI bayrağıyla ayarlanır: `python -m aphrodite --move-hz 20`
+  (varsayılan 0 = şimdiki ~30 Hz, `MOVE_TICK_MS`). `Cat.move_tick_ms`; px/sn aynı kalır (`smooth_dx` süreye yayar), yalnız adımlar
+  büyür. Dinlenme/uyku davranışına dokunulmaz. Alt sınır 10 ms.
+- Ölçüm (sürekli yürüyen kedi, 5×16 sn, %1 çekirdek): varsayılan 5,56 · 20 Hz 3,94 · 15 Hz 4,16 (20 ile 15 arası fark gürültü içinde).

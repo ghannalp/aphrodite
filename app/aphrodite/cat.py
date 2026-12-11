@@ -64,6 +64,7 @@ class Cat(QObject):
         self.window.dragged.connect(lambda p: self.drag_to(p.x(), p.y()))
         self.window.dropped.connect(lambda p: self.end_drag())
         self._cursor_at = -1.0
+        self.move_tick_ms = MOVE_TICK_MS   # --move-hz: yürürken/koşarken tick aralığı (px/s aynı, adım büyür)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setTimerType(Qt.PreciseTimer)
@@ -330,5 +331,5 @@ class Cat(QObject):
         if self.dragging or self.lift > 0:
             wait = min(wait, 16)
         elif self.animator.moving:
-            wait = min(wait, MOVE_TICK_MS)
+            wait = min(wait, self.move_tick_ms)
         self._timer.start(max(10, min(wait, 250)))
