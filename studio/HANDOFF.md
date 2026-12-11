@@ -58,10 +58,18 @@ commit mesajları projenin mevcut biçimini korur.
   GIF: `local/onizleme/kapakli-zincir.gif`, `kapakli-zincir-bej.gif` (`local/olcum/hood_chain.py`; ölçüm
   `local/olcum/hood.js`). Sözleşme eki-4 "Kum kabı tipleri ve kum kabı paletleri (C2, ÖNERİLEN)".
   Onaydan sonra: `export()` kum kabını `LITTER_PALETTES` ile yazsın (`prop_litter_box_<gri|bej|nane>`,
-  `prop_litter_hooded_*`, manifest `props.litter`), eski `prop_litter_box_<kap paleti>` dosyalarını kaldır (yöneticiye
-  sor: uygulama okuyor olabilir), `meta_of` `state_ms`/`door` alanlarını yazsın, `check_assets.py` EDGES:
+  `prop_litter_hooded_*`, manifest `props.litter`), eski `prop_litter_box_<kap paleti>` dosyalarını **SİLME** (yönetici
+  2026-12-11: uygulama hâlâ okuyor; yeniler yanına yazılır, eskiler sonra yönetici onayıyla temizlenir), `meta_of` `state_ms`/`door` alanlarını yazsın, `check_assets.py` EDGES:
   `("litter_hooded_in", STAND, None)`, `("litter_hooded_out", None, STAND)`.
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → **C2 kapaklı kap onayı** (gelince dışa aktar) → **hızlı dolum
+- **Hızlı dolum — ONAY BEKLİYOR** (`a77d8de`, dışa AKTARILMADI). `props.py` "hızlı dolum" bölümü: `refill_frames(kind)`,
+  `build_refill()`, komut `props.py refill` → `local/onizleme/refill-food.gif`, `refill-water.gif`, `refill-litter.gif`,
+  `refill-anlar.png`. 19 kare × 83 ms (`RF_PLAN`: beliriş 3, yatma 3, döküm 8 iki sallama, doğrulma 3, kayboluş 2),
+  `fill_at` 10. Mama/su 56×56 (ax 28 ay 55, hedef = kap ağzı [28,45]), kum 64×64 (ax 32 ay 63, hedef [32,48]).
+  Sürahide su dünyada yatay (iç hacmin en alttaki kısmı, döktükçe azalır). Ölçüm: kenara taşma yok, akış/taneler
+  hedefe iniyor, eşya kabın üstünde kalıyor. Sözleşme eki-4 "Hızlı dolum (ÖNERİLEN)". Açık soru: kapaklı kapta dolum
+  çizimi yok (öneri: yalnız `used`→`clean`). Onaydan sonra: `export()` `prop_refill_*` yazsın, `meta_of`
+  `state_ms`/`fill_at`/`target` alanlarını yazsın.
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → **C2 kapaklı kap onayı** (gelince dışa aktar) → hızlı dolum ✏️ (onay bekliyor) → **hızlı dolum
   animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar
