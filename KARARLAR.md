@@ -92,3 +92,6 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-12 · Adım 10 çizimleri ONAYLANDI ("çizimler güzel olmuş"): sit_to_pet, pet_purr, pet_to_sit, head_rub (Stüdyo `e0ad8a2`) — dışa aktarım istendi
 - 2026-12-12 · Kap sürükleme kullanıcı ekranında GEÇTİ (Uygulama `c9d9fde`): kaplar birbirinin üstünden geçiyor, kap değişince Afrodit yeni yerine koşuyor, kapatıp açınca konumlar korunuyor. Test bayrağı `--hungry`
 - 2026-12-12 · deskloaf (benzer proje) ile karşılaştırma: proje bitime yakın olduğu için kullanıcı istedi; yalnız özet, kopyalama yok (`docs/fikirler/karsilastirma-deskloaf.md`, yerel)
+- 2026-12-12 · Kaplar + Adım 10 çizimleri main'e birleştirildi ve GitHub'a gönderildi — kullanıcı onayı. Sevme bağlanana kadar `tests/test_states.py`'de geçici `pending_step10` atlaması var
+- 2026-12-12 · deskloaf karşılaştırması GitHub'a YÜKLENMEZ (yerel, .git/info/exclude) — kullanıcı kararı
+- 2026-12-12 · Karşılaştırma önerilerinin hepsi uygulanacak — kullanıcı kararı: Ubuntu paketi öne alındı (Paketleme oturumu), Windows'ta Python pakete gömülür, README'ye rakam tablosu (yapıldı), tepside "tüm animasyonları göster" kipi (kendi tasarımımız), README'ye masaüstü ekran görüntüsü

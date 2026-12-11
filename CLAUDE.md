@@ -98,12 +98,12 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
 - [x] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [x] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
-- [~] **Adım 9. Mama, su, kum + durum paneli:** kaplar, yeme/içme, tuvalet, balonlar, panel
-- [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
+- [x] **Adım 9. Mama, su, kum + durum paneli:** kaplar, yeme/içme, tuvalet, balonlar, panel
+- [~] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
 - [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
 - [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma
 - [~] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
-- [ ] **Adım 14. Ubuntu'da tek tıkla açma:** uygulama menüsünde simge (Afrodit'i aramayla açma) + tek dosyalık paket (PyInstaller/AppImage), kodsuz kurulum
+- [~] **Adım 14. Ubuntu'da tek tıkla açma:** uygulama menüsünde simge (Afrodit'i aramayla açma) + tek dosyalık paket (PyInstaller/AppImage), kodsuz kurulum
 - [ ] **Adım 15. Windows sürümü:** tıklama geçirme, boşta kalma, oturum açılınca başlat, `.exe` paketi; kullanıcı Windows'ta (dual boot) dener — tahmin 1–2 gün
 - [ ] **Adım 16. Kapanış:** proje raporu, son README, devir notu
 
@@ -129,3 +129,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-11 (4): Adım 7 bitti, main'e birleştirildi — eski kum kabı PNG'leri silindi, 82 animasyon gerçek, boşta CPU ~%1,5 (yürürken 25 Hz, ~%5), doluluk çubuğu yüzü kapatmıyor, tepside "Hepsini doldur", panel sürüklenir + minimal kip (sağ kenar şeridi). 189 test. Sıradaki: Adım 8 (GitHub yayını, depo adı kullanıcıdan).
 - 2026-12-11 (5): Adım 8 bitti — geçmişteki e-posta noreply ile değiştirildi (196 commit), README İngilizce + tanıtım GIF'i (`tools/make_readme_gif.py`), depo herkese açık: https://github.com/ghannalp/aphrodite (yalnız main). Kural: GitHub'a çıkan her şey İngilizce. Sıradaki: Adım 9 kalanı (durum paneli) ya da Adım 10.
 - 2026-12-11 (6): Arayüz İngilizce (kullanıcı doğruladı), yol haritasına Adım 14 (Ubuntu paketi) ve 15 (Windows) eklendi. Sıradaki: kapları sürüklenebilir yapıp Adım 9'u kapatmak, Adım 10 çizimleri (mırlama, kafa sürtme).
+- 2026-12-12: Adım 9 bitti — kaplar yatay sürüklenir, birbirinin üstünden geçer, konum kayıtlı (kullanıcıda GEÇTİ). Adım 10 çizimleri onaylandı. İkisi main'de (`29d1658`), README'ye "şimdilik yalnız Ubuntu" kutusu + rakam tablosu. deskloaf karşılaştırması yerel (`docs/fikirler/karsilastirma-deskloaf.md`, git dışı); önerilerin hepsi onaylandı. Sıradaki: Uygulama → tanıtım kipi + sevme kodu; Paketleme oturumu → Adım 14 (sonra 15); README'ye masaüstü ekran görüntüsü.
