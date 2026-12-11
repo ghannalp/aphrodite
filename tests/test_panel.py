@@ -1,0 +1,99 @@
+import random
+from datetime import datetime
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from aphrodite.brain import Brain
+from aphrodite.journal import Journal
+from aphrodite.needs import Needs
+from aphrodite.panel import StatusPanel, activity_text, face_image, mood_band
+from aphrodite.props import palettes
+from aphrodite.sprites import load_library
+from aphrodite.tray import Tray
+
+D1 = datetime(2026, 12, 11, 12).timestamp()
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    return QApplication.instance() or QApplication([])
+
+
+def test_journal_days_counts_and_midnight_roll():
+    j = Journal(None, None, now=D1)
+    assert j.days_together(D1) == 1 and j.days_together(D1 + 2 * 86400) == 3
+    j.on_anim("pounce_caught", D1); j.on_anim("pounce_missed", D1); j.on_anim("walk", D1)
+    assert j.today_counts(D1) == (1, 1)
+    assert j.today_counts(D1 + 86400) == (0, 0)             # gün değişti: sayaç sıfırlanır
+    r = Journal(j.to_dict()["first_run"], {"date": "bozuk", "caught": -3, "missed": "x"}, now=D1)
+    assert r.today_counts(D1) == (0, 0) and r.first_run == j.first_run
+    assert Journal("saçma", None, now=D1).first_run == D1
+
+
+def test_mood_band_and_texts():
+    assert mood_band(Needs(mood=0.8, hunger=0.2, thirst=0.2)) == "happy"
+    assert mood_band(Needs(mood=0.5, hunger=0.2, thirst=0.2)) == "calm"
+    assert mood_band(Needs(mood=0.8, hunger=0.9)) == "dull"
+    assert mood_band(Needs(mood=0.2)) == "dull"
+    assert activity_text("sit_wait_bowl", "sit") == "boş kabın başında bekliyor"
+    assert activity_text("eat", "eat") == "mama yiyor"
+
+
+def test_panel_updates_only_while_visible_and_fills_bars(qapp):
+    lib = load_library("app/assets")
+    for band in ("happy", "calm", "dull"):
+        img = face_image(lib, band)
+        assert img is not None and img.width() > 20
+    brain = Brain(random.Random(1), Needs(hunger=0.9, energy=0.4), bounds=(100, 900), available=set(lib))
+    pan = StatusPanel(brain, Journal(None, None), lib)
+    assert not pan._timer.isActive()
+    pan.show()
+    d = pan.view.data
+    assert pan._timer.isActive() and d.hunger == pytest.approx(0.9) and d.days == 1 and d.face is not None
+    for th in ("diary", "card", "retro"):          # her tema çizilebilir, veri korunur
+        pan.set_theme(th)
+        assert pan.theme == th and pan.view.data.hunger == pytest.approx(0.9)
+        pan.grab()
+    assert pan.btn_litter.isEnabled()
+    got = []
+    pan.feed_requested.connect(got.append)
+    pan.btn_food.click(); pan.btn_water.click()
+    assert got == ["food", "water"]
+    pan.hide()
+    assert not pan._timer.isActive()
+
+
+def test_tray_palette_menu_and_signals(qapp):
+    pals, default = palettes("app/assets")
+    t = Tray(False, palettes=pals, palette="lila")
+    assert [a.text() for a in t.palette_actions.values()][0] == "Mercan" and len(t.palette_actions) == 7
+    assert t.palette_actions["lila"].isChecked() and not t.palette_actions["mercan"].isChecked()
+    got = []
+    t.palette_changed.connect(got.append); t.feed_requested.connect(got.append); t.status_requested.connect(lambda: got.append("durum"))
+    t.palette_actions["koyu"].trigger(); t.act_food.trigger(); t.act_water.trigger(); t.act_status.trigger()
+    assert got == ["koyu", "food", "water", "durum"]
+
+
+def test_diary_lines_and_badges_are_pure_data():
+    from aphrodite.panelthemes import PanelData, card_badges, diary_lines
+    d = PanelData(thirst=0.65, caught=3, meals=2, activity="oturuyor", days=4)
+    s = " ".join(diary_lines(d))
+    assert "3 kez avlandı" in s and "2 kez mama yedi" in s and "Biraz susamış" in s and "4. gündür" in s
+    assert diary_lines(PanelData())[0] == "Bugün sakin geçiyor."
+    assert "Avcı ×3" in card_badges(d)
+
+
+def test_journal_counts_meals_and_persists_them():
+    j = Journal(None, None)
+    for a in ("eat_to_stand", "eat_to_stand", "drink_to_stand", "litter_cover"):
+        j.on_anim(a)
+    assert (j.meals, j.drinks, j.litter) == (2, 1, 1)
+
+
+def test_tray_panel_theme_menu(qapp):
+    t = Tray(False)
+    got = []
+    t.panel_theme_changed.connect(got.append)
+    t.theme_actions["card"].trigger()
+    assert got == ["card"] and t.theme_actions["card"].isChecked()

@@ -1,0 +1,138 @@
+"""Durum paneli: ihtiyaç çubukları, anlık etkinlik, günün avları, birlikte geçen gün, ruh hâline göre küçük yüz.
+Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: boşta işlemci payı artmaz)."""
+from __future__ import annotations
+
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
+
+from .panelthemes import DEFAULT_THEME, VIEWS, build_data
+
+from .needs import Needs
+from .winflags import make_sticky, overlay_flags
+from .states import ANIM_STATES
+
+# Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
+BARS = (("Açlık", "hunger", True), ("Susuzluk", "thirst", True), ("Enerji", "energy", False),
+        ("Keyif", "mood", False), ("Tuvalet", "toilet", True), ("Tırnak", "claws", True))
+
+ACTIVITY_TR = {
+    "walk": "yürüyor", "stand": "ayakta duruyor", "sit": "oturuyor", "loaf": "ekmek gibi yatıyor", "sit_corner": "köşede oturuyor",
+    "loaf_front": "sana bakıyor", "kneading": "yoğuruyor", "run": "koşuyor", "eat": "mama yiyor", "drink": "su içiyor",
+    "sleep": "uyuyor", "sleep_curl": "kıvrılıp uyuyor", "sleep_front": "uyuyor", "stalk": "av peşinde", "crouch": "pusuda",
+    "pounce": "atılıyor", "pounced": "avını yakaladı", "hunt": "avlanıyor",
+    "litter": "kum kabında", "litter_up": "kum kabında", "litter_hood": "kum kabının içinde",
+}
+SPECIAL_TR = {"sit_wait_bowl": "boş kabın başında bekliyor", "wall_scratch": "tırnağını törpülüyor", "walk_to_run": "koşmaya başlıyor"}
+
+
+def activity_text(anim: str, state: str) -> str:
+    return SPECIAL_TR.get(anim) or ACTIVITY_TR.get(state, "keyfinde")
+
+
+def mood_band(n: Needs) -> str:
+    """Yüz seçimi: acil bir ihtiyaç ya da düşük keyif → "dull"; keyifliyse "happy"; arası "calm"."""
+    if max(n.hunger, n.thirst) >= 0.85 or n.mood < 0.35:
+        return "dull"
+    return "happy" if n.mood >= 0.6 and max(n.hunger, n.thirst) < 0.6 else "calm"
+
+
+FACE_ANIM = {"happy": "front_slow_blink", "calm": "loaf_front", "dull": "sleep_front"}
+
+
+def face_image(library, band: str, scale: int = 2) -> QImage | None:
+    """Mevcut önden karelerden yüzün kırpığı (karenin görünen kutusunun üst ~%58'i), yakın komşu büyütme."""
+    anim = library.get(FACE_ANIM[band]) or library.get("loaf_front")
+    if not anim or not anim.frames:
+        return None
+    f = anim.frames[0]
+    img = f.image
+    h = max(8, int(img.height() * 0.58))
+    return img.copy(0, 0, img.width(), h).scaled(img.width() * scale, h * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation)
+
+
+class StatusPanel(QWidget):
+    feed_requested = Signal(str)     # "food" | "water"
+    litter_requested = Signal()
+
+    def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
+        super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.brain, self.journal, self.library = brain, journal, library
+        self._last_anim = ""
+        self._band = ""
+        self._face: QPixmap | None = None
+        self.view = None
+        self.theme = ""
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self._lay = lay
+        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Mama koy"), QPushButton("Su koy"), QPushButton("Kum temizle")
+        self._row = QHBoxLayout()
+        self._row.setContentsMargins(14, 4, 14, 14)
+        for b in (self.btn_food, self.btn_water, self.btn_litter):
+            self._row.addWidget(b)
+        self.btn_food.clicked.connect(lambda: self.feed_requested.emit("food"))
+        self.btn_water.clicked.connect(lambda: self.feed_requested.emit("water"))
+        self.btn_litter.clicked.connect(lambda: self.litter_requested.emit())
+        lay.addLayout(self._row)
+        self.setFixedWidth(300)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self.update_view)
+        self.set_theme(theme)
+
+    def set_theme(self, name: str) -> None:
+        name = name if name in VIEWS else DEFAULT_THEME
+        if name == self.theme:
+            return
+        if self.view is not None:
+            self._lay.removeWidget(self.view)
+            self.view.hide()
+            self.view.setParent(None)
+            self.view.deleteLater()
+        self.theme = name
+        self.view = VIEWS[name]()
+        self._lay.insertWidget(0, self.view)
+        for b in (self.btn_food, self.btn_water, self.btn_litter):
+            b.setStyleSheet(self.view.btn_css)
+        self._lay.activate()
+        self.adjustSize()
+        self.update()
+        if self.isVisible():
+            self.view.show()
+            self.update_view()
+
+    def set_current_anim(self, anim: str) -> None:
+        self._last_anim = anim
+
+    def data(self):
+        """Görünümün okuduğu veri (çizimden bağımsız)."""
+        n = self.brain.needs
+        st = self.brain.state
+        anim = self._last_anim if ANIM_STATES.get(self._last_anim, ("", ""))[1] == st else ""   # eski eylem adı yeni durumu ezmesin
+        band = mood_band(n)
+        if band != self._band:
+            self._band = band
+            img = face_image(self.library, band)
+            self._face = QPixmap.fromImage(img) if img is not None else None
+        return build_data(n, activity_text(anim, st), band, self.journal, self._face)
+
+    def update_view(self) -> None:
+        self.view.set_data(self.data())
+
+    def showEvent(self, e) -> None:
+        self.update_view()
+        self._timer.start(1000)
+        super().showEvent(e)
+        make_sticky(int(self.winId()))
+
+    def hideEvent(self, e) -> None:
+        self._timer.stop()
+        super().hideEvent(e)
+
+    def paintEvent(self, _e) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        self.view.paint_bg(p, QRectF(0, 0, self.width(), self.height()))

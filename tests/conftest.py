@@ -13,8 +13,8 @@ ASSETS = ROOT / "app" / "assets"
 
 @pytest.fixture(scope="session", autouse=True)
 def qapp():
-    from PySide6.QtGui import QGuiApplication
-    app = QGuiApplication.instance() or QGuiApplication([])
+    from PySide6.QtWidgets import QApplication  # QGuiApplication'ın alt sınıfı; pencere testleri için gerekli
+    app = QApplication.instance() or QApplication([])
     yield app
 
 
