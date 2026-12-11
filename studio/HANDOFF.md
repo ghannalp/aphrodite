@@ -10,7 +10,9 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
   → `app/assets/minigame/` (16 parça, 30 şerit, 212 KB) + manifest `minigame` bloğu; sözleşme **eki-6**
   (`docs/sprite-format.md`). `check_assets.py` mini oyun bölümü TAMAM; node 42/42.
 - Önizlemeler: `local/onizleme/mini-oyun-paletler.png`, `mini-oyun-kareler.png`, `mini-oyun-{mama,su,kum}.gif`.
-- **Yarım iş:** yok. **Sıradaki:** yöneticiden yeni görev (Uygulama oturumu biçimle ilgili soru sorarsa cevapla).
+- **main'e birleştirildi (2026-12-11):** Uygulama oturumu mini oyun kodunu bitirdi, kullanıcı denedi ve hepsini onayladı.
+  İki dal `main`'e birleşti (`68c706b`; bu dal `7906938` ile önce; çakışma yok; main'de check_assets TAMAM, node 42/42).
+- **Yarım iş:** yok. **Sıradaki:** yeni görevden ÖNCE bu çalışma kopyasında `git merge main` çalıştır; sonra yöneticiden gelen görev.
 - **Kurallar hatırlatma:** `check_assets.py` TAMAM + `(cd studio && node --test test)` 42/42 her aktarımda; `studio/local/`
   commit edilmez; push/merge yok; `app/` koduna dokunma; `.claude/launch.json` izlenmeden kalır; 8766 portundaki sunucuyu
   durdurma (benimki 8765).
