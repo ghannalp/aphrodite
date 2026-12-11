@@ -97,7 +97,7 @@ def test_cat_drag_overrides_action_and_lands(monkeypatch):
     assert b._meal is None and cat.dragging
     cat.drag_to(300, 990)
     cat.end_drag()                                         # zemine bırakıldı (lift = 0): hemen iner
-    assert b.x == cat.x == 300 and cat._action_done
+    assert b.x == cat.x == 303 and cat.action.anim == "scruff_land"   # ense tutma biter: scruff_land → stand_idle → beyin
 
 
 def test_drag_scruff_overrides_any_state_when_present():
@@ -109,7 +109,7 @@ def test_drag_scruff_overrides_any_state_when_present():
     from aphrodite.world import World
     QApplication.instance() or QApplication([])
     lib = load_library("app/assets")
-    lib["drag_scruff"] = lib["sit_idle"]                  # çizim gelince adı bu
+    lib["drag_scruff"] = lib["sit_idle"]                  # nape/lean'siz basit hâl de çalışır
     b = _b("stand", hunger=0.8)
     cat = Cat(lib, World(left=52, right=1900, floor_y=1000), CatWindow(), b, 1100)
     for _ in range(6):
@@ -119,3 +119,67 @@ def test_drag_scruff_overrides_any_state_when_present():
     assert cat.animator.animation is not lib["sit_idle"]
     cat.begin_drag(1100, 950)
     assert cat.animator.animation is lib["sit_idle"]
+
+
+def _scruff_cat(facing_left=False):
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    from aphrodite.cat import Cat
+    from aphrodite.window import CatWindow
+    from aphrodite.world import World
+    QApplication.instance() or QApplication([])
+    lib = load_library("app/assets")
+    b = _b("stand", hunger=0.2)
+    b.facing_left = facing_left
+    cat = Cat(lib, World(left=52, right=1900, floor_y=1000), CatWindow(), b, 1100)
+    cat.facing_left = facing_left
+    return cat, b
+
+
+def test_scruff_nape_anchor_and_mirror():
+    cat, _ = _scruff_cat()
+    cat.begin_drag(1100, 800)
+    f = cat.animator.animation.frames[0]
+    assert cat.animator.animation.nape == (45, 21)
+    assert cat.x == 1100 + 3                                     # ense (45) zemin noktasının (48) 3 px solunda → x = imleç + 3
+    assert 999 - round(cat.lift) - (f.ay - 21) == 800            # imleç zemin noktasının 88 px üstünde
+    cat2, _ = _scruff_cat(facing_left=True)
+    cat2.begin_drag(1100, 800)
+    assert cat2.x == 1100 - 3                                    # aynalı: ense 3 px sağda
+
+
+def test_scruff_lean_follows_drag_speed_and_mirrors():
+    cat, _ = _scruff_cat()
+    cat.begin_drag(1100, 800)
+    anim = cat.animator.animation
+    order = anim.lean["order"]
+    assert cat.animator.block == order.index(0)
+    cat.drag_pose(600.0)                                         # bakış yönüne hızlı sürükleme: düzey +2
+    assert cat.animator.block == order.index(2)
+    cat.drag_pose(-600.0)
+    assert cat.animator.block == order.index(-2)
+    cat.drag_pose(0.0)
+    assert cat.animator.block == order.index(0)
+    i0 = cat.animator._i
+    cat.drag_pose(230.0)                                         # kare i mod loop korunur
+    assert cat.animator._i % 12 == i0 % 12
+    cat3, _ = _scruff_cat(facing_left=True)
+    cat3.begin_drag(1100, 800)
+    cat3.drag_pose(-600.0)                                       # sola bakıp sola sürükleme = ileri yön: +2
+    assert cat3.animator.block == order.index(2)
+
+
+def test_scruff_land_then_stand_idle_then_brain_fresh():
+    cat, b = _scruff_cat()
+    b.state = "sit"
+    cat.begin_drag(1100, 800)
+    cat.drag_to(700, 800)
+    cat.end_drag()
+    for _ in range(80):
+        cat.step_lift(0.05)
+    assert cat.lift == 0 and cat.action.anim == "scruff_land" and b.state == "stand" and b.x == cat.x
+    cat._begin(cat._next())
+    assert cat.action.anim == "stand_idle"
+    cat.begin_drag(700, 990)                                     # yeniden tutulursa bekleyen zincir iptal
+    assert cat._pending == []

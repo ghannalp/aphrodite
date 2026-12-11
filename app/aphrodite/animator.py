@@ -24,6 +24,7 @@ class Animator:
         self._track_target = 0
         self._release = False
         self._track_elapsed = 0
+        self._block: tuple[int, int] | None = None   # yatma bloğu (başlangıç, uzunluk): döngü yalnız bu karelerde döner
 
     @property
     def tracking(self) -> bool:
@@ -46,6 +47,7 @@ class Animator:
              on_loop: Callable[[], None] | None = None) -> None:
         self._anim, self._i, self._elapsed = anim, 0, 0
         self._track = None
+        self._block = None
         self._on_done, self._on_loop, self._done = on_done, on_loop, False
         self._changed = True
 
@@ -54,6 +56,20 @@ class Animator:
         assert anim.track is not None
         self.play(anim, on_done=on_done)
         self._track, self._track_target, self._release, self._track_elapsed = anim.track, 0, False, 0
+
+    def set_block(self, block: int) -> None:
+        """Yatma düzeyi bloğuna geç (drag_scruff): aynı salınma anındaki (kare mod loop) karşılık kareye atlar."""
+        anim = self._anim
+        if anim is None or anim.lean is None:
+            return
+        n = anim.lean["loop"]
+        self._i = block * n + (self._i % n)
+        self._block = (block * n, n)
+        self._changed = True
+
+    @property
+    def block(self) -> int | None:
+        return None if self._block is None or self._anim is None else self._block[0] // self._anim.lean["loop"]
 
     def set_track_target(self, index: int) -> None:
         if self._track is not None and self._anim is not None:
@@ -138,7 +154,10 @@ class Animator:
         while self._elapsed >= frames[self._i].ms:
             self._elapsed -= frames[self._i].ms
             self._dx += frames[self._i].dx
-            if self._i + 1 < len(frames):
+            if self._block is not None and self._i + 1 >= self._block[0] + self._block[1]:
+                self._i = self._block[0]
+                self._changed = True
+            elif self._i + 1 < len(frames):
                 self._i += 1
                 self._changed = True
             elif self._anim.loop:

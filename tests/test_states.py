@@ -2,7 +2,9 @@ import itertools
 
 from aphrodite import states
 
-ONE_WAY = {("stalk", "crouch"), ("crouch", "pounced"), ("pounced", "sit")}   # av atılışı tek yönlü
+ONE_WAY = {("stalk", "crouch"), ("crouch", "pounced"), ("pounced", "sit"),   # av atılışı tek yönlü
+           ("stand", "litter"), ("litter", "litter_up"), ("litter_up", "stand"),   # kum kabı zinciri tek yönlü
+           ("stand", "litter_hood"), ("litter_hood", "stand")}
 
 
 def test_every_state_reachable_from_every_state():
@@ -52,7 +54,9 @@ def test_every_exported_animation_is_known_to_states(assets_dir):
     used = set(states.IDLE_ANIM.values()) | {n for e in states.GRAPH.values() for n in e.values() if n}
     used |= {n for ms in states.MICRO.values() for n, _ in ms}
     used |= set(states.SPECIAL_MICROS) | set(states.HUNT_ACTIONS) | set(states.RUN_ACTIONS)
-    used |= {"turn", "walk_sniff", "run_hop", "sit_wait_bowl"}   # sit_wait_bowl: beyin boş kabın başında seçer
+    used |= {"turn", "walk_sniff", "run_hop", "sit_wait_bowl",
+             "drag_scruff", "scruff_land"}   # sürükleme/bırakma: Cat yönetir
+    used |= {"litter_in", "litter_squat", "litter_cover", "litter_out", "litter_hooded_in", "litter_hooded_out"}   # kum kabı: beyin seçer   # sit_wait_bowl: beyin boş kabın başında seçer
     drawn_missing = {"sit_idle_b", "loaf_idle_b", "stand_watch", "sit_watch", "loaf_watch"}
     for n in names:
         assert n in used, f"{n} hiçbir yerde kullanılmıyor"

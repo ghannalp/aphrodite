@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 MOVE_TICK_MS = 33   # yürürken/koşarken zemin hareketi bu aralıkla (~30 Hz; 16 ms işlemciyi %5 yapıyordu) akar; duran kedide yavaş tick
 FALL_S = 0.3   # bırakınca zemine iniş süresi
+LEAN_PX_S = 220.0   # sürükleme hızı (px/sn) bu kadar olunca bir yatma düzeyi
 FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
 
 
@@ -50,6 +51,11 @@ class Cat(QObject):
         self._fall_from = 0.0
         self._fall_t = 0.0
         self.on_landed = None
+        self._pending: list[Action] = []   # sıradaki zorunlu eylemler (scruff_land → stand_idle), beyinden önce
+        self._vx = 0.0                     # yumuşatılmış yatay sürükleme hızı (px/sn)
+        self._prev_x = self.x
+        self._lean_level = 0
+        self._lean_f = 0.0
         self.window.drag_started.connect(lambda: self.begin_drag(QCursor.pos().x(), QCursor.pos().y()))
         self.window.dragged.connect(lambda p: self.drag_to(p.x(), p.y()))
         self.window.dropped.connect(lambda p: self.end_drag())
@@ -86,6 +92,8 @@ class Cat(QObject):
 
     # --- eylem ---
     def _next(self) -> Action:
+        if self._pending:
+            return self._pending.pop(0)
         for _ in range(8):  # eksik animasyon varsa o eylemi atla
             if hasattr(self.policy, "x"):
                 self.policy.x = self.x   # beyin gerçek konumu bilsin
@@ -149,10 +157,20 @@ class Cat(QObject):
         self.dragging = True
         if hasattr(self.policy, "on_grabbed"):
             self.policy.on_grabbed()
-        self._start_drag_pose()
+        self._pending.clear()
         self._fall_t = 0.0
         self._grab_dx = cx - self.x
         self._grab_dy = (self.world.floor_y - 1 - round(self.lift)) - cy   # imleç zemin noktasının bu kadar üstünde
+        self._vx, self._prev_x, self._lean_level, self._lean_f = 0.0, self.x, 0, 0.0
+        anim = self._start_drag_pose()
+        if anim is not None and anim.nape is not None:
+            # ense imlecin altında: pencere imleç ense noktasında kalacak şekilde taşınır (sola bakışta x aynalı)
+            f = anim.frames[0]
+            self._grab_dx = anim.nape[0] - f.ax   # aynalı animasyonda nape zaten aynalı
+            self._grab_dy = f.ay - anim.nape[1]
+            self.x = self.world.clamp_anchor(cx - self._grab_dx, 112)
+            self.lift = max(0.0, (self.world.floor_y - 1) - (cy + self._grab_dy))
+            self._prev_x = self.x
 
     def drag_to(self, cx: int, cy: int) -> None:
         if not self.dragging:
@@ -162,15 +180,31 @@ class Cat(QObject):
         self._render()
 
     def drag_pose(self, vx: float) -> None:
-        """Sürükleme duruşu kancası. `vx`: yumuşatılmış yatay sürükleme hızı (px/sn). `drag_scruff` çizimi gelince
-        buradan eğim seviyesi seçilir (vx'e ters yönde sallanma; dururken merkeze dönüş). Şimdilik boş."""
+        """Yatma düzeyi: sürükleme hızı (bakış yönüne göre işaretli) −2…2'ye yuvarlanır; blok `lean.order`'a göre seçilir.
+        Pozitif = kedi baktığı yöne doğru sürükleniyor. Küçük titreşimi önlemek için histerezis."""
+        anim = self.animator.animation
+        if anim is None or anim.lean is None:
+            return
+        f = vx * (-1 if self.facing_left else 1) / LEAN_PX_S
+        if abs(f - self._lean_f) > 0.65 or (self._lean_level == 0 and abs(f) < 0.3):
+            self._lean_f = f
+        lvl = max(-2, min(2, round(self._lean_f)))
+        if lvl != self._lean_level or self.animator.block is None:
+            self._lean_level = lvl
+            self.animator.set_block(anim.lean["order"].index(lvl))
 
-    def _start_drag_pose(self) -> None:
-        """Tutulunca (hangi durumda olursa olsun, yerken de) `drag_scruff` varsa o oynar; yoksa mevcut kare donar."""
+    def _start_drag_pose(self):
+        """Tutulunca (hangi durumda olursa olsun, yerken de) `drag_scruff` varsa o oynar (düzey 0 bloğu); yoksa mevcut kare donar."""
         name = choose_variant("drag_scruff", self._variants, self._rng)
-        if name in self.library:
-            anim = self.library[name]
-            self.animator.play(mirrored(anim) if self.facing_left and anim.view != "front" else anim, on_loop=None)
+        if name not in self.library:
+            return None
+        anim = self.library[name]
+        if self.facing_left and anim.view != "front":
+            anim = mirrored(anim)
+        self.animator.play(anim, on_loop=None)
+        if anim.lean is not None:
+            self.animator.set_block(anim.lean["order"].index(0))
+        return anim
 
     def end_drag(self) -> None:
         self.dragging = False
@@ -183,8 +217,15 @@ class Cat(QObject):
         """Bırakma bitti: beyin yeni konumu bilir, eski zincir iptal; şimdiki eylem hemen biter, taze eylem seçilir."""
         if hasattr(self.policy, "on_dropped"):
             self.policy.on_dropped(self.x)
-        self._action_done = True
         self._x_rem = 0.0
+        if "scruff_land" in self.library and "drag_scruff" in self.library:
+            # ense tutma biter: scruff_land (silkinip durur) → stand_idle → beyin taze seçer
+            if hasattr(self.policy, "state"):
+                self.policy.state = "stand"   # scruff_land ayakta biter; beyin buradan sürer
+            self._pending = [Action("stand_idle", 1.5, facing_left=self.facing_left)]
+            self._begin(Action("scruff_land", None, facing_left=self.facing_left))
+        else:
+            self._action_done = True
 
     def step_lift(self, dt: float) -> None:
         """Bırakıldıktan sonra zemine iniş (hızlanarak, FALL_S saniyede)."""
@@ -209,6 +250,10 @@ class Cat(QObject):
         if self.on_tick is not None and self.action is not None:
             self.on_tick(dt, ANIM_STATE.get(self.action.anim, ("", ""))[1])
         self._feed_cursor(now)
+        if self.dragging and dt > 0:
+            self._vx = 0.7 * self._vx + 0.3 * (self.x - self._prev_x) / dt
+            self._prev_x = self.x
+            self.drag_pose(self._vx)
         self.animator.tick(max(1, round(dt * 1000)))
         self.step_lift(dt)
         if not self.dragging and self.lift <= 0:

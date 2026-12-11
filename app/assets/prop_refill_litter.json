@@ -1,0 +1,43 @@
+{
+ "name": "prop_refill_litter",
+ "kind": "prop",
+ "frame_w": 64,
+ "frame_h": 64,
+ "ax": 32,
+ "ay": 63,
+ "states": {
+  "play": {
+   "back": [],
+   "front": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+   ]
+  }
+ },
+ "ms": 83,
+ "state_ms": {
+  "play": 83
+ },
+ "fill_at": 10,
+ "target": [
+  32,
+  48
+ ]
+}

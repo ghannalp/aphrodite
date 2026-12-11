@@ -39,6 +39,8 @@ class Animation:
     loop: bool
     frames: list[Frame]
     track: dict | None = None   # yön çizelgesi (loaf_head_track): {"levels", "step", "back"}; kareler zamanla değil yönle seçilir
+    nape: tuple[int, int] | None = None   # drag_scruff: ense noktası (karede); sola bakışta x aynalanır
+    lean: dict | None = None    # drag_scruff: {"loop", "step", "order"}; kareler blok blok (her blok bir yatma düzeyi)
     _mirror: "Animation | None" = field(default=None, repr=False, compare=False)
 
     @property
@@ -98,7 +100,15 @@ def _load_one(assets_dir: Path, name: str) -> Animation:
         if not (isinstance(track, dict) and all(isinstance(track.get(k), int) for k in ("levels", "step", "back"))
                 and 0 < track["levels"] <= track["back"] < len(frames)):
             raise ValueError("track alanı geçersiz")
-    return Animation(str(meta.get("name", name)), str(meta.get("view", "side")), bool(meta["loop"]), frames, track)
+    nape = tuple(int(v) for v in meta["nape"]) if meta.get("nape") else None
+    lean = meta.get("lean")
+    if lean is not None:
+        order = lean.get("order") if isinstance(lean, dict) else None
+        loop = lean.get("loop") if isinstance(lean, dict) else None
+        if not (isinstance(order, list) and isinstance(loop, int) and loop > 0 and len(order) * loop == len(frames)):
+            raise ValueError("lean alanı geçersiz")
+    return Animation(str(meta.get("name", name)), str(meta.get("view", "side")), bool(meta["loop"]), frames, track,
+                     nape, lean)
 
 
 class Library(dict):
@@ -160,7 +170,8 @@ def mirrored(anim: Animation) -> Animation:
                   f.fw - f.ox - f.image.width(), f.oy, f.fw, f.fh)
             for f in anim.frames
         ]
-        m = Animation(anim.name, anim.view, anim.loop, frames, anim.track)
+        m = Animation(anim.name, anim.view, anim.loop, frames, anim.track,
+                      (anim.frames[0].fw - 1 - anim.nape[0], anim.nape[1]) if anim.nape else None, anim.lean)
         m._mirror = anim
         anim._mirror = m
     return anim._mirror

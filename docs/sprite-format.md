@@ -246,7 +246,7 @@ uygulama paleti eşya başına da seçebilir (ör. mama kabı `koyu`, kum kabı 
 Kediye göre yer: kedi kabın **sağa bakarken solunda** durur; kabın `ax`'ı kedinin zemin noktasından **+44 px**
 sağda, aynı zemin satırında (`BOWL_DX` = 44; kedi sola bakarken −44). Mama ve su kabı aynı yerde. Uygulama
 kediyi kabın 44 px soluna yürütür, durdurur, sonra yeme/içme zincirini oynatır.
-Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'sine göre yükseltilmiş çizilir.
+Kum kabında kedi kabın ortasında çömelir; kumdayken patiler zeminden 13 px yukarıda çizilir (aşağıdaki C grubu).
 
 ## Kap animasyonları (B grubu, onaylı, app/assets'te)
 | Ad | Döngü | Başlar / biter | Not |
@@ -261,6 +261,113 @@ Kum kabında kedi kabın ortasında çömelir; kedi kareleri kabın `floor_y`'si
 
 Yeme/içme süresince kabın durumu uygulamanın işidir (ör. `eat` her N döngüde `full` → `half` → `empty`).
 
-## Ayrılan adlar (C–D grupları, çizilince kesinleşir)
-- Kum: `litter_in` (kaba girip çömelme), `litter_squat` (döngü), `litter_cover` (patilerle örtme), `litter_out` (çıkış).
+## Sürükleme: ense tutma (onaylı, app/assets'te)
+Kullanıcı kediyi sürüklerken kedi **ensesinden tutulmuş** gibi sarkar: bacaklar ve kuyruk aşağı salınır, gövde
+sürükleme yönünün tersine yatar.
+
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `drag_scruff` | evet (blok içinde) | — | 60 kare = 5 yatma düzeyi × 12 karelik salınma döngüsü (10 fps), `nape` + `lean` alanları |
+| `scruff_land` | hayır | `drag_scruff` kare 0 → `stand_idle` | 1,5 sn: arka ayaklar yere değer, gövde öne devrilip ön patilere iner, silkinip durur; dx toplam 24 |
+
+İsteğe bağlı JSON alanları (yalnız `drag_scruff`'ta):
+- `nape: [45, 21]` — ensenin kare içindeki noktası (imlecin tuttuğu yer). Uygulama pencereyi, imleç bu noktada
+  kalacak şekilde taşır. Kedi sola bakarken `x` aynalanır: `frame_w - 1 - x`.
+- `lean: {"loop": 12, "step": 9, "order": [0, 1, 2, -1, -2]}` — kareler blok blok: blok `b` = kare `b·loop …
+  b·loop + loop − 1`, yatma düzeyi `order[b]`, her düzey `step` derece. **Pozitif düzey = kedi baktığı yöne doğru
+  sürükleniyor** (gövde arkada kalır); negatif = ters yöne. Düzey 0 = durgun asılı. Uygulama sürükleme hızını
+  (bakış yönüne göre işaretli) −2…2'ye yuvarlar, o bloğun döngüsünü oynatır; düzey değişince aynı karenin
+  (`i mod loop`) yeni bloktaki karşılığına geçer. Her bloğun kare 0'ları aynı salınma anıdır.
+- `ax, ay = [48, 109]` her karede: zemin çizgisi (diğer animasyonlarla aynı). Kare içinde kedi asılı olduğu için
+  pati uçları zeminin üstündedir.
+
+Akış: tutunca doğrudan `drag_scruff` kare 0 (geçiş yok; kedi o an hangi pozdaysa ense noktası imlece gelir).
+Bırakınca uygulama pencereyi `ay` zemine değene kadar düşürür (kare 0'da kalır), sonra `scruff_land` → `stand_idle`.
+
+## Kum kabı (C grubu, onaylı, app/assets'te)
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `litter_in` | hayır | `stand_idle` → `litter_squat` | 3,6 sn: kaba bakar, ön patiler duvarı aşıp kuma basar, arka patiler izler, kumda durup çömelir; dx toplam **69** |
+| `litter_squat` | evet | — | 2,4 sn: iki kez ıkınma (kalça 1 px iner, kulaklar geri), kuyruk ucu titrer; dx 0 |
+| `litter_cover` | hayır | `litter_squat` kare 0 → `litter_out` kare 0 | 4,6 sn: kalkar, kuma eğilir, ön patilerle 3 kez kumu geriye çeker, koklar, doğrulur; dx 0 |
+| `litter_out` | hayır | kumda ayakta → `stand_idle` | 3,2 sn: duvarı aşıp sağa iner; dx toplam **70** |
+
+Yer (`LITTER_DX` = 69): kedi sağa bakarken zemin noktası kabın `ax`'ının **69 px solunda**, aynı zemin satırında
+durur (sola bakarken +69, kareler aynalı). `litter_in` bitince kedinin zemin noktası tam kabın `ax`'ındadır (kabın
+ortası); `litter_out` bitince kabın 70 px sağındadır. Kumdayken patiler zeminden 13 px yukarıda (kumun üstü).
+
+Katmanlar: dört animasyon boyunca **kabın `back` katmanı kedinin altında, `front` katmanı kedinin üstünde**
+çizilir (kedi duvarın arkasından geçer, kumdaki ayakları ön duvarla örtülür). Kap kedi penceresinden geniştir;
+uygulama kabı ayrı (arka + ön) pencerelerle gösterir.
+
+Akış: yürüme → `stand_idle` (kaptan 69 px solda) → `litter_in` → `litter_squat` × N → `litter_cover` → `litter_out` →
+`stand_idle`. Uygulama kabı **`litter_cover` başlarken `used`** durumuna geçirir (temizlik: kullanıcı ya da süre).
+
+## Kum kabı tipleri ve kum kabı paletleri (C2, onaylı, app/assets'te)
+Kullanıcı isteği (2026-12-11): kum kabı **iki tipte** seçilebilir; her tipin kendi basit paletleri vardır (kap
+paletlerinden bağımsız).
+
+| Tip `id` | Menü adı | Eşya | Kedi animasyonları |
+|---|---|---|---|
+| `open` | Açık | `prop_litter_box` (88×26) | C grubu (`litter_in/squat/cover/out`) |
+| `hooded` | Kapaklı | `prop_litter_hooded` (100×88, ax 44, ay 87) | `litter_hooded_in`, `litter_hooded_out` |
+
+Kum kabı paletleri (ikisinde de aynı üç palet): `gri` "Açık gri", `bej` "Bej", `nane` "Nane (pastel)".
+Dosyalar: `prop_litter_box_<palet>.png`, `prop_litter_hooded_<palet>.png` (+ ortak `prop_<ad>.json`). Bu eklenince
+`prop_litter_box` kum kabı paletleriyle de dışa aktarılır. Eski `prop_litter_box_<kap paleti>` dosyaları (uygulama
+hâlâ onları okuyor) **silinmez**; uygulama `props.litter`'a geçince yönetici onayıyla sonradan temizlenir. Manifest
+(`props.names` mama ve su kabı için kalır):
+```json
+"props": {"names": ["prop_food_bowl", "prop_water_bowl"], "default": "mercan", "palettes": ["..."],
+          "litter": {"types": [{"id": "open", "name": "Açık", "prop": "prop_litter_box"},
+                               {"id": "hooded", "name": "Kapaklı", "prop": "prop_litter_hooded"}],
+                     "palettes": [{"id": "gri", "name": "Açık gri"}, {"id": "bej", "name": "Bej"},
+                                  {"id": "nane", "name": "Nane (pastel)"}],
+                     "default_type": "open", "default_palette": "gri"}}
+```
+
+`prop_litter_hooded` durumları: `clean`, `used` (kabın önüne saçılmış birkaç tane), `wobble` (4 kare, kapak
+tepeden ±1–2 px yana yatar, tepsi kıpırdamaz; JSON'da `"state_ms": {"wobble": 160}`). Bütün çizim `back`
+katmanındadır, `front` boş karedir (kedi kabın önünden geçmez). Kapı kabın **sol ucunda**: koyu kemerli açıklık,
+zeminden 73 px yükseğe kadar; kapı düzlemi = sol dış duvar (kap x 5, ekranda `ax − 39`). JSON'da `"door": [5, 14]`
+(düzlem sütunu, kemerin tepe satırı).
+
+Kapaklı kap animasyonları (kedinin kapıdan geçen kısmı **karede zaten silinmiştir**; uygulama sadece kabı kedinin
+arkasına çizer):
+
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `litter_hooded_in` | hayır | `stand_idle` → boş kare | 3,4 sn: kaba bakar, bir adım, duvarı aşar, kapıdan girer; son kareler boş; dx toplam **95** |
+| `litter_hooded_out` | hayır | boş kare → `stand_idle` | 5 sn: kapıdan çıkar, duvardan iner, kuyruk en son kalkar; kare 0–8 boş; dx toplam **130** |
+
+Yer: `litter_hooded_in` kare 0'da kedinin zemin noktası kabın `ax`'ının **92 px solunda** (kedi sağa bakar).
+Çıkışta kedi **ters yöne** bakar ve aynı kapıdan çıkar. Kanonik (sağa bakan) karede kap aynalı düşünülür (kapı
+sağda): kare 0 zemin x = kap `ax` − 33. Uygulamada kareler sola bakış için aynalanır: kare 0'ın zemin noktası kabın
+`ax`'ının **33 px sağında**, kedi sonra 130 px sola yürür. (Kedi sağdan geliyorsa her şey, kap dâhil, aynalanır.)
+
+Akış: yürüme → `stand_idle` (kaptan 92 px solda) → `litter_hooded_in` → kedi gizli: kap `wobble` 2–3 sn → kap `used`
+→ `litter_hooded_out` (ters yöne) → `stand_idle`.
+
+## Hızlı dolum (onaylı, app/assets'te)
+Kap boşalınca kullanıcı menüden doldurur: kabın üstünde eşya belirir, yana yatar, iki sallamayla döker, doğrulur,
+kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağımsız, tek dosya).
+
+| Ad | Kare | `ax`, `ay` | Hedef kap | Eşya |
+|---|---|---|---|---|
+| `prop_refill_food` | 56×56 | 28, 55 | `prop_food_bowl` | kraft mama torbası, etikette mama tanesi; 2×2 taneler |
+| `prop_refill_water` | 56×56 | 28, 55 | `prop_water_bowl` | beyaz plastik sürahi (mavi kapak); içindeki su hep yatay, döktükçe azalır; su sütunu + sıçrama |
+| `prop_refill_litter` | 64×64 | 32, 63 | `prop_litter_box` (açık tip) | gri-mavi kum torbası, etikette pati izi; 1×1 kum taneleri |
+
+- `ax`/`ay` hedef kabın `ax`/`ay`'ı ile **aynı ekran noktasına** konur (zemin noktaları çakışır). Kare kabın üstüne
+  taşar; yalnız yukarı uzar.
+- 19 kare, `ms` 83 (≈ 1,6 sn): beliriş 3 (küçükten büyüğe) · yatma 3 · döküm 8 (iki sallama) · doğrulma 3 · kayboluş 2.
+- Hepsi **en üstte** çizilir (kap ve kediden sonra). JSON: tek durum `play` (`back` boş, `front` = 0…18),
+  `"state_ms": {"play": 83}`, ek alanlar `"fill_at": 10` ve `"target": [x, y]` (karede dökümün düştüğü nokta).
+- Dosyalar paletsiz: `prop_refill_<tür>.png` + `prop_refill_<tür>.json`. Manifest:
+  `"props": {..., "refill": {"food": "prop_refill_food", "water": "prop_refill_water", "litter": "prop_refill_litter"}}`.
+- Uygulama kabı **`fill_at` karesinde** boştan doluya (kum kabında `used` → `clean`) çevirir; anim bitince kare
+  kaldırılır. Döngü değildir.
+- Kapaklı kum kabında (`hooded`) dolum için çizim yok: uygulama kabı yalnız `used` → `clean` yapar (yönetici, 2026-12-11).
+
+## Ayrılan adlar (D grubu, çizilince kesinleşir)
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).
