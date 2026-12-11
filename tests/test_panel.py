@@ -314,3 +314,27 @@ def test_minimal_closes_when_enter_seen_but_leave_never_delivered(qapp):
     p._poll()
     assert not p.isVisible()
     p._tab.close()
+
+
+def test_minimal_snappy_timings_and_child_leave_ignored(qapp):
+    from PySide6.QtCore import QEvent
+    from aphrodite import panel as pm
+    assert pm.HIDE_DELAY_MS <= 150 and pm.FROZEN_S <= 0.8
+    p = _minimal_open_panel()
+    assert p._hide_timer.interval() <= 100
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    # imleç düğmelere/bayraklara geçerken çocuk widget'lardan gelen Leave panel penceresinin Leave'i değildir: yok sayılır
+    p.eventFilter(p.btn_food, QEvent(QEvent.Leave))
+    p.eventFilter(p.flag_btns["tr"], QEvent(QEvent.Leave))
+    assert p._hover and p._leave_since is None
+    p._poll()
+    assert p.isVisible()
+    # pencere Leave'i (imleç konumu donmuş, panelin kenarında): ~150 ms sonra kapanır
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._leave_since -= 0.2
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()

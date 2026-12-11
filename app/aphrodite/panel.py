@@ -54,8 +54,8 @@ log = logging.getLogger(__name__)
 
 TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
-HIDE_DELAY_MS = 600
-FROZEN_S = 2.5     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
+HIDE_DELAY_MS = 150
+FROZEN_S = 0.8     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
 HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
 
 
@@ -103,7 +103,7 @@ class StatusPanel(QWidget):
         self._tab = _Tab()
         self._tab.entered.connect(self.open_panel)
         self._hide_timer = QTimer(self)
-        self._hide_timer.setInterval(200)
+        self._hide_timer.setInterval(100)
         self._hide_timer.timeout.connect(self._poll)
         self._outside_since: float | None = None
         self._seen_inside, self._opened_at = False, 0.0
@@ -279,9 +279,9 @@ class StatusPanel(QWidget):
         return False
 
     def _poll(self) -> None:
-        """Minimal kipte panel açıkken 200 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
-        "leave" = pencere Leave olayından ≥600 ms; "frozen" = QCursor.pos ≥2,5 sn değişmedi (imleç XWayland dışına çıkınca donar);
-        "outside" = imleç panelin (+12 px) dışında ≥600 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
+        """Minimal kipte panel açıkken 100 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
+        "leave" = pencere Leave olayından ≥150 ms; "frozen" = QCursor.pos ≥0,8 sn değişmedi (imleç XWayland dışına çıkınca donar);
+        "outside" = imleç panelin (+12 px) dışında ≥150 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
         if not self.minimal or not self.isVisible():
             self._hide_timer.stop()
             return
@@ -316,7 +316,7 @@ class StatusPanel(QWidget):
         why = ""
         if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
             why = "leave"
-        elif not inside and now - self._still_since >= FROZEN_S:   # panelin içinde duran imleç "donmuş" sayılmaz
+        elif not self.frameGeometry().contains(pos) and now - self._still_since >= FROZEN_S:   # panelin üstünde duran imleç "donmuş" sayılmaz
             why = "frozen"
         elif self._outside_since is not None and now - self._outside_since >= HIDE_DELAY_MS / 1000:
             why = "outside"

@@ -350,3 +350,7 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 ## Minimal panel not collapsing (fix)
 - Root cause: `_poll` returned early whenever `_hover` (set by window Enter) or `underMouse()` was true. If Enter arrived but Leave never did (XWayland / widget swap under the cursor), the flag stayed stuck and the panel never closed.
 - Fix: if the flag says hovered but `QCursor.pos()` is outside `frameGeometry()`, the flag is cleared and the 600 ms leave timer starts. A frozen cursor (stuck *inside* the geometry) still counts as hovering, so the panel stays open while the cursor really is over it. Test: `test_minimal_closes_when_enter_seen_but_leave_never_delivered`.
+
+## Snappy minimal-panel collapse
+- Timings: window Leave → collapse after `HIDE_DELAY_MS`=150 ms (cancelled by Enter); outside-geometry rule 150 ms; frozen-cursor rule `FROZEN_S`=0.8 s but only when the frozen position is outside `frameGeometry()` (resting on the panel keeps it open); poll interval 100 ms (worst case ≈ 250 ms after Leave).
+- Leave events from child widgets (buttons/flags) are ignored: the filter only reacts to the panel's own QWindow. Test: `test_minimal_snappy_timings_and_child_leave_ignored`.
