@@ -46,8 +46,7 @@ commit mesajları projenin mevcut biçimini korur.
   dikişleri TAMAM). `anims_side.js` "Adım 9 C" (`LITTER`): `litter_in` (3,6 sn, dx 69) → `litter_squat` (döngü 2,4 sn) →
   `litter_cover` (4,6 sn) → `litter_out` (3,2 sn, dx 70). Kap çapası = başlangıç zemin x + 69, kumda patiler +13 px.
   `footWalk`/`planX` (dünyada pati planı) burada. GIF: `local/onizleme/kum-kabi-zincir.gif` (`local/olcum/litter_chain.py`).
-- **C2 (kapaklı kum kabı + kum kabı paletleri) — ONAYLI ve DIŞA AKTARILDI** (çizim `95ab208`, aktarım: bu commit'ten sonraki
-  HANDOFF satırına bak; manifest 82 animasyon + `props.litter`, `check_assets` TAMAM, eski `prop_litter_box_<kap paleti>` yerinde). Yönetici isteği:
+- **C2 (kapaklı kum kabı + kum kabı paletleri) — ONAYLI ve DIŞA AKTARILDI** (çizim `95ab208`, aktarım `3b47a84`; manifest 82 animasyon + `props.litter`, `check_assets` TAMAM, eski `prop_litter_box_<kap paleti>` yerinde). Yönetici isteği:
   kum kabı 2 tip (açık = mevcut, kapaklı = kapıdan girip kaybolur, kap sallanır, ters yöne çıkar), tip başına basit
   paletler, kap paletlerinden bağımsız. `props.py`: `LITTER_PALETTES` gri/bej/nane, `build_litter(lp)` (açık +
   `prop_litter_hooded` 100×88 ax 44 ay 87; durumlar clean/used/wobble 4 kare 160 ms; hepsi `back`, `front` boş;
