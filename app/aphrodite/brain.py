@@ -42,6 +42,12 @@ LOAF_TRACK_S = (3.0, 6.0)
 RUN_EVERY_S = (1800.0, 3600.0)   # uyanıkken saatte 1–2 koşu
 RUN_S = (5.0, 15.0)
 RUN_SPEED_PX_S = 60.0
+RUN_PRE_PX_FROM_REST = 59   # stand_to_walk (12) + walk_to_run (47): geçişlerin kat ettiği yol
+RUN_PRE_PX_FROM_WALK = 47
+RUN_STOP_PX = 52            # run_to_walk'un kat ettiği yol: koşu hedefi bu kadar önce biter
+RUN_NEED_AT = 0.40          # kap doldurulunca bu açlık/susuzlukta koşarak gelir (kullanıcı kararı)
+RUN_FULL_BOWL_AT = 0.80     # dolu kaba kendiliğinden giderken bu açlık/susuzlukta koşar, altında yürür
+RUN_MIN_PX = 60             # en az ~1 sn gerçek koşu; kısa mesafede yürünür
 RUN_MIN_ENERGY = 0.6
 RUN_COST, RUN_MOOD = 0.04, 0.05
 RUN_PRETEND_CHANCE = 0.5     # koşunun ardından hayalî fareye atılma
@@ -77,6 +83,8 @@ class Brain:
         self.x = x if x is not None else (bounds[0] + bounds[1]) // 2
         self.state = state          # son verilen eylemin bittiği durum
         self.facing_left = False
+        self.on_alert = None   # kap dolunca, ihtiyaç RUN_NEED_AT üstündeyse çağrılır ("!" balonu)
+        self._rush: set[str] = set()   # doldurulup koşarak gidilecek kaplar
         self.interrupt_pending = False   # True ise döngü eylemi erken bitirilip next_action çağrılmalı
         self._queue: list[Action] = []
         self._pending_dwell: tuple[str, float] | None = None
@@ -379,6 +387,9 @@ class Brain:
         if most_urgent(self.needs) == "sleep":   # enerji < %10: olduğu yerde uyur
             self._plan_sleep(for_idle=False)
             return
+        for kind in ("food", "water"):   # doldurma sesini duydu: her şeyden (tuvalet, öbür kap) önce o kaba koşar
+            if kind in self._rush and self._meal_wanted(kind) and self._plan_meal(kind, now_s):
+                return
         if most_urgent(self.needs) == "toilet" and self._plan_litter(now_s):
             return
         for kind in ("water", "food"):   # öncelik: tuvalet > su > yemek
@@ -408,12 +419,44 @@ class Brain:
     def on_refill(self, kind: str) -> None:
         """Kullanıcı kabı doldurdu: vazgeçme sayacı sıfırlanır; kedi aç/susuzsa hemen gitsin (kesinti)."""
         self._giveup_until.pop(kind, None)
-        if self._meal_wanted(kind) and self._meal is None:
+        if self.is_red(kind):
+            self._rush.add(kind)   # sesi duydu: eşik altı (%60) olsa da hemen ve koşarak gider
+            if self.on_alert is not None:
+                self.on_alert()
+        busy_other = self._meal is not None and self._meal["kind"] != kind
+        if self._meal_wanted(kind) and (self._meal is None or (kind in self._rush and (self._queue or busy_other))):
+            # yoldayken de (boş kaba bekleme yürüyüşü) ses duyulunca yeniden planla: koşuya geçsin
             self.interrupt_pending = True
+
+    def is_red(self, kind: str) -> bool:
+        """Kapla eşleşen ihtiyaç (açlık→mama, susuzluk→su) doldurma sesine koşacak kadar yüksek mi (>= RUN_NEED_AT)."""
+        return (self.needs.hunger if kind == "food" else self.needs.thirst) >= RUN_NEED_AT
+
+    def _run_to(self, st: str, facing: bool, x_from: int, x_to: int, q: list[Action]) -> tuple[str, bool] | None:
+        """Koşarak x_to'ya gider (geçişler + koşu + koşudan yürüyüşe). Mesafe koşu zincirine yetmezse ya da çizim
+        eksikse None (çağıran yürür). Geçiş animasyonlarının kat ettiği yol hesaba katılır: kedi tam x_to'da durur."""
+        if not self._ok("walk_to_run", "run", "run_to_walk"):
+            return None
+        d = 1 if x_to > x_from else -1
+        pre = RUN_PRE_PX_FROM_WALK if st in ("walk", "run") else RUN_PRE_PX_FROM_REST
+        if abs(x_to - x_from) < pre + RUN_STOP_PX + RUN_MIN_PX:
+            return None
+        if (d < 0) != facing:
+            turn = self._turn_actions(st)
+            if not turn:
+                return None
+            q += turn
+            st, facing = "stand", not facing
+        q += self._transition_actions(st, "run")
+        target = int(x_to - d * RUN_STOP_PX)
+        q.append(Action("run", abs(target - x_from) / RUN_SPEED_PX_S + 3.0, target))
+        q += self._transition_actions("run", "walk")
+        self.stats["runs"] += 1
+        return "walk", facing
 
     def _meal_wanted(self, kind: str) -> bool:
         need = self.needs.hunger if kind == "food" else self.needs.thirst
-        return bool(self.bowls and FEATURES.get("bowls") and level(need) >= 2)
+        return bool(self.bowls and FEATURES.get("bowls") and (level(need) >= 2 or kind in self._rush))
 
     def _plan_meal(self, kind: str, now_s: float) -> bool:
         """Kaba yürür, kaba dönük durur; kap doluysa yer/içer, boşsa oturup bekler. Çizim eksikse/vazgeçildiyse False."""
@@ -426,12 +469,20 @@ class Brain:
             return False
         q: list[Action] = []
         st, facing = self.state, self.facing_left
+        empty = self.bowls.empty(kind)
+        rush = kind in self._rush
+        self._rush.discard(kind)
         if abs(self.x - sx) > 3:
-            st, facing = self._walk_to(st, facing, self.x, sx, q)
+            need = self.needs.hunger if kind == "food" else self.needs.thirst
+            fast = rush or need >= RUN_FULL_BOWL_AT
+            ran = None if empty or not fast else self._run_to(st, facing, self.x, sx, q)
+            if ran is None:
+                del q[:]
+                ran = self._walk_to(st, facing, self.x, sx, q)
+            st, facing = ran
         if facing != face_left and self._ok("turn"):
             q += self._turn_actions(st)
             st = "stand"
-        empty = self.bowls.empty(kind)
         q += self._transition_actions(st, "sit" if empty else "stand")
         self._queue = q
         self._meal = {"kind": kind, "phase": "wait" if empty else "eat", "n": 0, "face_left": face_left, "x": sx}
@@ -649,11 +700,16 @@ class Brain:
             if self._ok("crouch_wiggle") and self.rng.random() < WIGGLE_CHANCE:
                 return Action("crouch_wiggle", None)
             return None
-        # pounce: imleç hâlâ patinin altında mı
-        d = -1 if self.facing_left else 1
-        caught = (not gone and pos is not None
-                  and is_caught(pos, self.x + d * 36, self.floor_y, self.facing_left) and self._ok("pounce_caught"))
-        self._queue = [Action("pounce", None), Action("pounce_caught" if caught else "pounce_missed", None)]
+        if ph == "pounce":
+            # Sonuç atılışın BİTİŞİNDE (konma anı, imlecin o anki yeri) belirlenir: kullanıcı patinin imlece değdiğini
+            # gördüğü an. (Eskiden atılıştan önce örneklenen imleç konumuna bakılıyordu.)
+            self._queue = [Action("pounce", None)]
+            h["phase"] = "resolve"
+            return None
+        # resolve: kedi konduğu yerde (self.x gerçek konum); imleç şimdi patinin/başın altında mı
+        caught = (pos is not None and is_caught(pos, self.x, self.floor_y, self.facing_left)
+                  and self._ok("pounce_caught"))
+        self._queue = [Action("pounce_caught" if caught else "pounce_missed", None)]
         self._hunt = None
         self._pending_dwell = ("sit", self.rng.uniform(4.0, 12.0))
         self.stats["hunts"] += 1

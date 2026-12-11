@@ -1,6 +1,6 @@
 import random
 
-from aphrodite.brain import Brain
+from aphrodite.brain import RUN_STOP_PX, Brain
 from aphrodite.needs import Needs
 from aphrodite.props import Bowls
 from aphrodite.sprites import load_library
@@ -25,7 +25,7 @@ def _until(b, name, limit=60, now=0.0):
 
 
 def test_drop_during_eat_cancels_meal_and_walks_back():
-    b = _b("stand", hunger=0.8)
+    b = _b("stand", hunger=0.7)   # %80 altı: dolu kaba yürür (%80 üstü koşar, aşağıdaki test)
     _until(b, "eat")
     assert b._meal is not None
     b.on_grabbed()
@@ -183,3 +183,14 @@ def test_scruff_land_then_stand_idle_then_brain_fresh():
     assert cat.action.anim == "stand_idle"
     cat.begin_drag(700, 990)                                     # yeniden tutulursa bekleyen zincir iptal
     assert cat._pending == []
+
+
+def test_drop_during_eat_very_hungry_runs_back():
+    b = _b("stand", hunger=0.9)
+    _until(b, "eat")
+    b.on_grabbed()
+    b.on_dropped(300)
+    run = _until(b, "run")
+    # koşu, run_to_walk'un kat ettiği yol kadar önce biter (testte geçiş kareleri x'i taşımaz)
+    assert run.move_to_x == b.bowls.stand_spot("food")[0] - RUN_STOP_PX
+    _until(b, "eat")

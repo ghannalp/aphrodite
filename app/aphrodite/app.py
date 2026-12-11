@@ -104,6 +104,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     cat.balloons = BalloonPlayer(load_balloons(ASSETS))
     director = BalloonDirector(cat.balloons)
     cat.on_grab = director.on_grabbed
+    brain.on_alert = lambda: director.trigger("exclaim", user=True)
     window.clicked.connect(director.on_clicked)
 
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")

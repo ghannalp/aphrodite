@@ -186,3 +186,40 @@ Sonuç (freeze/noraise/freeze,noshape hepsi aynı: ~3 sn engel sonra serbest) �
 ## Katman sırası: kedi kapların arkasından geçer (2026-12-11)
 Varsayılan kip "behind": kedi en altta, kap/kum kabı pencereleri (arka sonra ön, sonra seviye çubukları) üstünde. Yeme/içme (`EAT_KIND`) ve kum kabı kullanımı (`litter_*`, `litter_hooded_wait` hariç) "sandviç": arka < kedi < ön. `app.layer_mode_for(anim)` bunu seçer (test: tests/test_layers.py); kip değişmedikçe yeniden dizme yok. Önemli bulgu: GNOME 42/XWayland Qt `raise_()`'i bu pencerelerde YOK SAYIYOR (yığın sırası hep oluşturma sırası kalıyordu; sandviç de bu yüzden tesadüfen vardı). Çözüm: `winflags.x_raise` = EWMH `_NET_RESTACK_WINDOW` (kaynak=pager), kalıcı X bağlantısı, odak çalmaz. Pencereler eşlendikten sonra sıra 0,5 ve 1,5 sn'de yeniden kurulur (açılışta/gösterimde). Doğrulama: `_NET_CLIENT_LIST_STACKING` ile (behind: kedi ilk; yeme/litter: kedi ortada).
 Demo: cd app && QT_QPA_PLATFORM=xcb ../../../Desktop/claude/projects/Aphrodite/.venv/bin/python -m aphrodite --demo
+
+## main'e birleşti (2026-12-11)
+Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e birleştirildi (68c706b, çakışma yok; 160 pytest, 42 node, check_assets TAMAM). Bir sonraki görevden önce `git merge main`.
+
+## Kırmızı ihtiyaçta kaba koşma (2026-12-11)
+- Açlık/susuzluk kırmızıyken (`needs.level == 3`) o kap doldurulunca kedi **koşarak** gider (`brain._run_to`, `_plan_meal`);
+  kırmızı değilse yürür. Hızlı dolum, mini oyun ve kapta bekleyip dolunca gitme aynı yolu (`_plan_meal`) kullanır.
+- Kırmızıyken dolum sesinde kısa "!" balonu (`brain.on_alert` → `director.trigger("exclaim")`, `app.py`).
+- Kenar durumlar: uyurken önce uyanma zinciri sonra koşu; kabın yanındaysa koşu yok; mesafe < ~170 px ise yürür
+  (`RUN_*` sabitleri, geçiş animasyonlarının kat ettiği yol hesaba katılır → kabın önünde tam durur, aşmaz); boş kapta koşu yok.
+- Testler: `tests/test_run_to_bowl.py` (10). Toplam 170 yeşil.
+- Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo` → mama kabı boş başlar, açlık ~1 dk'da kırmızıya çıkar;
+  kedi kapta oturup beklerken tepsiden **Mama** (hızlı) ya da **Mama koy…** → kedi koşarak gelir, "!" balonu çıkar.
+
+## Av: "değdi ama ıska" hatası (2026-12-11)
+- Kök neden: sonuç (yakaladı/ıskaladı) atılış BAŞLAMADAN, o an örneklenen imleç konumu + tahmini konma noktasıyla
+  belirleniyordu; atılış ~yarım sn sürerken imleç azıcık kıpırdasa ya da pati aralığı (22–68 px) darsa, ekranda patinin
+  değdiği imleç "ıska" sayılıyordu.
+- Düzeltme (`brain._hunt_step`): "pounce" yalnız atılışı kuyruğa koyar; sonuç atılış BİTİNCE (kedi gerçekten konduğunda,
+  imlecin o anki yeriyle) verilir. Aralık genişletildi: `CATCH_NEAR=6`, `CATCH_FAR=76`, `CATCH_MAX_HEIGHT=120` (`hunt.py`).
+- Testler: `tests/test_hunt.py` sonuna 5 test (iki yön, atılışta kayan imleç, uzak, arkada). Toplam 175 yeşil.
+- Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo`, kedi ayaktayken/otururken imleci kediden ~200 px
+  ileri götürüp 2 sn kıpırdatma; kedi sinsileyip atılır. Patinin değdiği yere imleci tutunca `pounce_caught`
+  (panel/günlükte "yakaladı") gelmeli.
+
+## Koşma eşikleri değişti (yönetici, a293e51, 2026-12-11)
+- Kullanıcı raporu: panel 0,60'ta kırmızı gösteriyor ama koşma düzey 3'ü (0,85) bekliyordu.
+- Yeni kural: kap doldurulunca ihtiyaç ≥ 0,40 ise (`RUN_NEED_AT`) "acele" (`_rush`, `_plan_meal`'de tüketilir): "!" + koşu,
+  yemek eşiği 0,60'ın altında bile. Zaten dolu kaba kendiliğinden gidişte ihtiyaç ≥ 0,80 (`RUN_FULL_BOWL_AT`) ise koşar, değilse yürür.
+- 180 test yeşil.
+
+## Acele düzeltmeleri + ekranda doğrulandı (yönetici, f47d4e8 + 6f9eca3, 2026-12-11)
+- Kullanıcı kaba koşmayı gerçek ekranda doğruladı.
+- `f47d4e8`: acele varken `on_refill`, boş kaba yürümekte olan kediyi keser.
+- `6f9eca3`: acele edilen kap `_choose`'da ilk planlanır (kum ve öbür kaptan önce); mevcut öğün öbür türdense `on_refill` yine keser.
+  Demoda görülen kök neden: tuvalet 0,7 olduğu için kedi önce kum kabına yürüyordu.
+- 182 test yeşil.

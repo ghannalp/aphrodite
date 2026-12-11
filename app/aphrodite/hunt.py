@@ -20,9 +20,9 @@ BODY_HEIGHT_PX = 45      # kedi gövdesinin zeminden orta yüksekliği (uzaklık
 # Çömelme anında imleç ileride POUNCE_REACH px olmalı. Yakalama: konma sonrası imleç kedinin önünde
 # [CATCH_NEAR, CATCH_FAR] px aralığında (pati altı) ve yeterince alçakta ise.
 POUNCE_REACH = 80
-CATCH_NEAR = 22
-CATCH_FAR = 68
-CATCH_MAX_HEIGHT = 110   # imleç zeminden bu kadar yüksekteyse pati yetişmez
+CATCH_NEAR = 6           # pati/baş altı: imleç kedinin ön yarısındaysa da değmiş sayılır
+CATCH_FAR = 76           # pati ucu (+62) + imleç/pati yarıçapı payı
+CATCH_MAX_HEIGHT = 120   # imleç zeminden bu kadar yüksekteyse pati yetişmez
 
 
 def dist(a: tuple[float, float], b: tuple[float, float]) -> float:

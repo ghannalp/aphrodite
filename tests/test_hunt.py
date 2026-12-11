@@ -200,3 +200,53 @@ def test_brain_passive_during_hunt_and_run_only():
     b2 = _brain(2, state="run")
     assert b2.passive
     assert not _brain(3, state="sit").passive
+
+
+# --- regresyon: sonuç atılış BİTİNCE, imlecin o anki yerine göre (2026-12-11) ---
+def _hunt_until_pounce(b, cursor):
+    """Av başlatır, 'pounce' eylemi dönene kadar sürer; (pounce'tan sonraki ilk eylem için hazır) b'yi döner."""
+    _point_at(b, cursor)
+    now = 10.0
+    for _ in range(80):
+        a = b.next_action(now)
+        if a.move_to_x is not None:
+            b.x = a.move_to_x
+        if a.anim == "pounce":
+            return a
+    raise AssertionError("pounce gelmedi")
+
+
+def _land_and_finish(b, left, cursor_at_landing):
+    d = -1 if left else 1
+    b.x += d * 36                                   # atılış kare dx toplamı
+    b.on_cursor(12.0, cursor_at_landing)
+    return b.next_action(12.5).anim
+
+
+@pytest.mark.parametrize("left", [False, True])
+def test_cursor_on_paw_at_landing_is_caught_even_if_it_moved_during_leap(left):
+    d = -1 if left else 1
+    b = _brain(1, energy=0.95, state="stand", x=900)
+    b.facing_left = left
+    start = (900 + d * 200, FLOOR - 20)
+    _hunt_until_pounce(b, start)
+    landed = b.x + d * 36
+    # imleç atılış sırasında ~12 px kaydı; pati ucu (+62) civarında
+    assert _land_and_finish(b, left, (int(landed + d * 55), FLOOR - 18)) == "pounce_caught"
+    assert b.stats["caught"] == 1 and b.stats["missed"] == 0
+
+
+@pytest.mark.parametrize("left", [False, True])
+def test_cursor_far_at_landing_is_missed(left):
+    d = -1 if left else 1
+    b = _brain(1, energy=0.95, state="stand", x=900)
+    b.facing_left = left
+    _hunt_until_pounce(b, (900 + d * 200, FLOOR - 20))
+    assert _land_and_finish(b, left, (int(b.x + d * 36 + d * 150), FLOOR - 20)) == "pounce_missed"
+    assert b.stats["missed"] == 1
+
+
+def test_cursor_behind_cat_is_missed():
+    b = _brain(1, energy=0.95, state="stand", x=900)
+    _hunt_until_pounce(b, (1100, FLOOR - 20))
+    assert _land_and_finish(b, False, (int(b.x + 36 - 40), FLOOR - 20)) == "pounce_missed"
