@@ -32,10 +32,19 @@ This project brings her back to life on my desktop.
 - She has food and water bowls and a litter box: she gets hungry, thirsty and uses the litter box. You take care
   of her needs from the status panel or the tray menu.
 - When you step away from the computer, she goes to sleep too.
-- You can pick her up by the scruff and drag her around; clicks pass through to the windows below everywhere
-  else.
+- You can pick her up by the scruff and drag her around, and slide her bowls and litter box anywhere along the
+  bottom of the screen; clicks pass through to the windows below everywhere else.
 
-No network connection and no AI. About 1.5% CPU while idle.
+## In numbers
+
+| | |
+|---|---|
+| Animations | 86, all hand-built in the studio and approved frame by frame |
+| Size | 112×112 px frames, the cat is about 100 px tall, shown 1:1 |
+| CPU | about 1.5% while resting, about 5% while she walks |
+| Memory | about 140 MB |
+| Network / AI | none — no network connection is ever opened |
+| Tests | 202 app tests + 42 studio tests |
 
 ## Installation
 
