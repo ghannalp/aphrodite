@@ -326,3 +326,10 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Cat stays in place: `Cat.pinned` zeroes the walk displacement (treadmill). Needs frozen (`on_tick` guard), journal not fed, brain untouched. Current name: tray tooltip + log + status panel.
 - Ends on: cat click, grab, tray item, hide/sleep, or after the last animation.
 - Tests: `tests/test_showcase.py` (6).
+
+## Step 10 petting (2026-12-12)
+
+- States: new `pet` state; `sit -> pet` = `sit_to_pet`, `pet -> sit` = `pet_to_sit`, loop `pet_purr` (`IDLE_ANIM["pet"]`); `head_rub` is a special sit micro (`SPECIAL_MICROS`). `pending_step10` skip removed from `tests/test_states.py`.
+- Brain: `on_pet(now_s)` (called from `on_cat_clicked` in app.py, not during showcase; heart balloon unchanged). Standing/walking/sitting/loaf/corner -> `_plan_pet`: path to sit + `sit_to_pet`, then `pet_purr` for 4-8 s, then `_choose` queues `pet_to_sit`. Repeated clicks add 2-4 s, capped at 20 s total. Sleeping -> normal slow wake chain (no instant pet). eat/drink/litter/run/hunt/ambush -> ignored. Grab cancels. Activity `pet` raises mood (needs.tick); panel says "being petted".
+- `head_rub`: while sitting with the cursor resting within 140 px for 3 s; cooldown 3-7 min, 50 % chance -> a few times an hour at most. Checked before the hunt trigger.
+- Tests: `tests/test_petting.py` (12). Total 220 passed. Idle CPU (isolated offscreen --demo, settled): ~1.0 %.

@@ -24,7 +24,7 @@ ACTIVITY_TR = {
     "walk": "walking", "stand": "standing", "sit": "sitting", "loaf": "loafing", "sit_corner": "sitting in the corner",
     "loaf_front": "watching you", "kneading": "kneading", "run": "running", "eat": "eating", "drink": "drinking",
     "sleep": "sleeping", "sleep_curl": "curled up asleep", "sleep_front": "sleeping", "stalk": "stalking", "crouch": "lying in ambush",
-    "pounce": "pouncing", "pounced": "caught her prey", "hunt": "hunting",
+    "pounce": "pouncing", "pounced": "caught her prey", "hunt": "hunting", "pet": "being petted",
     "litter": "in the litter box", "litter_up": "in the litter box", "litter_hood": "inside the litter box",
 }
 SPECIAL_TR = {"sit_wait_bowl": "waiting by the empty bowl", "wall_scratch": "sharpening her claws", "walk_to_run": "starting to run"}

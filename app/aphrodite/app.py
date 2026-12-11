@@ -134,6 +134,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             showcase.stop()   # herhangi bir tıklama vitrini bitirir
             return
         director.on_clicked()
+        brain.on_pet(time.monotonic())
 
     window.clicked.connect(on_cat_clicked)
 

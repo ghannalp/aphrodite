@@ -61,6 +61,14 @@ HOODED_WAIT_S = (2.0, 3.0)   # kapaklı kap: kedi içeride, kap bu kadar sallan�
 SQUAT_S = (2.4, 4.8)         # çömelme döngüsü 2,4 sn: bir ya da iki tur
 LITTER_RELIEF = 0.05         # kullanım sonrası tuvalet ihtiyacı
 GIVEUP_S = (900.0, 1500.0)   # vazgeçince bu kadar süre kaba gitmez (kullanıcı doldurursa hemen gider)
+PET_S = (4.0, 8.0)           # sevilme süresi (sit_to_pet ve pet_to_sit hariç)
+PET_EXTEND_S = (2.0, 4.0)    # tekrar tıklama süreyi bu kadar uzatır
+PET_MAX_S = 20.0             # tek sevme oturumu en çok bu kadar sürer
+PET_BLOCKED = ("run", "eat", "drink", "stalk", "crouch", "pounced", "hunt")
+RUB_NEAR_PX = 140.0          # head_rub: imleç bu kadar yakında
+RUB_STILL_S = 3.0
+RUB_COOLDOWN_S = (180.0, 420.0)
+RUB_CHANCE = 0.5
 MEAL_ANIMS = {"food": ("stand_to_eat", "eat", "eat_to_stand", "eat"), "water": ("stand_to_drink", "drink", "drink_to_stand", "drink")}
 
 
@@ -101,6 +109,10 @@ class Brain:
         self.floor_y = 1080            # Cat/app doğru değeri verir (imleç uzaklığı için)
         self.tracker = CursorTracker()
         self._hunt: dict | None = None
+        self._pet_request = False
+        self._pet_end_cap = 0.0          # bu andan sonra sevme uzatılamaz
+        self._next_rub = 0.0
+        self._rub_request = False
         self._hunt_request: str | None = None   # "hunt" | "track" (yatarken kafa takibi)
         self._next_run_at = 0.0
         self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0, "meals": 0}
@@ -131,11 +143,54 @@ class Brain:
     def _hunt_ok(self) -> bool:
         return self._ok("stand_to_stalk", "stalk", "stalk_to_crouch", "crouch", "pounce", "pounce_missed", "turn")
 
+    def _pet_ok(self) -> bool:
+        return self._ok("sit_to_pet", "pet_purr", "pet_to_sit")
+
+    def on_pet(self, now_s: float) -> None:
+        """Kediye kısa tıklandı (tutup sürükleme değil): oturup mırlar. Uyuyorsa yavaş uyanma zinciri (ani sevme yok);
+        yerken/içerken/kumdayken/avdayken yok sayılır; sevilirken tekrar tıklama süreyi uzatır."""
+        if self.state in states.SLEEP_STATES:
+            self.interrupt_pending = True   # _on_interrupt uyanma zincirini kurar
+            return
+        if self.state.startswith("litter") or self.state in PET_BLOCKED or self._meal is not None \
+                or self._hunt is not None or self._hunt_request or self._user_idle or not self._pet_ok():
+            return
+        if self._pending_dwell is not None and self._pending_dwell[0] == "pet":   # geçiş sürerken tıklandı
+            st, dur = self._pending_dwell
+            self._pending_dwell = (st, dur + self.rng.uniform(*PET_EXTEND_S))
+            return
+        if self._dwell_state == "pet":
+            if self._dwell_end < self._pet_end_cap:
+                self._dwell_end = min(self._pet_end_cap, self._dwell_end + self.rng.uniform(*PET_EXTEND_S) * self.dwell_scale)
+            return
+        if self.state == "pet" or self._pet_request:
+            return   # pet_to_sit çalışıyor ya da istek zaten bekliyor
+        self._pet_request = True
+        self._pet_end_cap = now_s + PET_MAX_S * self.dwell_scale
+        self.interrupt_pending = True
+
+    def _plan_pet(self) -> None:
+        self._queue = self._transition_actions(self.state, "sit") + [Action("sit_to_pet", None, facing_left=self.facing_left)]
+        self._pending_dwell = ("pet", self.rng.uniform(*PET_S))
+
+    def _plan_rub(self) -> None:
+        self._queue = [Action("head_rub", None, facing_left=self.facing_left)]
+        self._pending_dwell = ("sit", self.rng.uniform(20.0, 90.0))
+
     def on_cursor(self, now_s: float, pos: tuple[int, int] | None) -> None:
         """Her tick'te imleç konumu (QCursor.pos; yalnız XWayland üstünde güncel). Av/kafa takibini tetikler."""
         self.tracker.update(now_s, pos)
-        if self._user_idle or self.state in states.SLEEP_STATES or self._hunt_request:
+        if self._user_idle or self.state in states.SLEEP_STATES or self._hunt_request or self._pet_request:
             return
+        if self.state == "pet":
+            return
+        if (self.state == "sit" and self._hunt is None and self._dwell_state == "sit" and now_s >= self._next_rub
+                and self.tracker.near(self.x, self.floor_y, RUB_NEAR_PX) and self.tracker.still_for(now_s) >= RUB_STILL_S):
+            self._next_rub = now_s + self.rng.uniform(*RUB_COOLDOWN_S) * self.dwell_scale
+            if self._ok("head_rub") and self.rng.random() < RUB_CHANCE:
+                self._rub_request = True
+                self.interrupt_pending = True
+                return
         h = self._hunt
         if h is not None:
             if h["phase"] in ("go", "stalk") and self._cursor_gone():
@@ -255,6 +310,9 @@ class Brain:
         self._hunt = self._meal = None
         self._hunt_request = None
         self.interrupt_pending = False
+        self._pet_request = self._rub_request = False
+        if self.state == "pet":   # mırlarken tutuldu: oturuşa döner
+            self.state = "sit"
         if self.state.startswith("litter"):   # çömelmişken tutuldu: kum kabına dönmez
             self.state = "stand"
             if self.litter is not None and self.litter.state == "wobble":
@@ -282,6 +340,16 @@ class Brain:
             self._queue = [Action("pounce", None, facing_left=self.facing_left),
                            Action("pounce_missed", None, facing_left=self.facing_left)]
             self._hunt_request = None
+            return
+        pet, self._pet_request = self._pet_request, False
+        rub, self._rub_request = self._rub_request, False
+        if pet and not self._user_idle and self._pet_ok():
+            self._hunt_request = None
+            self._plan_pet()
+            return
+        if rub and not self._user_idle and self.state == "sit":
+            self._hunt_request = None
+            self._plan_rub()
             return
         req, self._hunt_request = self._hunt_request, None
         if req and not self._user_idle:
@@ -404,6 +472,10 @@ class Brain:
         return {k: v * self.rng.uniform(0.7, 1.3) for k, v in s.items()}
 
     def _choose(self, now_s: float) -> None:
+        if self.state == "pet":   # süre doldu: mırlamadan çık
+            self._queue = [Action("pet_to_sit", None, facing_left=self.facing_left)]
+            self._pending_dwell = ("sit", self.rng.uniform(*SIT_S))
+            return
         if self.state in states.SLEEP_STATES:
             if self._user_idle:           # kullanıcı hâlâ yok: uyku sürer, uyanma zinciri yok
                 self._plan_sleep(for_idle=True)

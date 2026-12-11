@@ -9,7 +9,7 @@ FRONT_STATES = ("sit_corner", "loaf_front", "sleep_front", "kneading")   # önde
 # Av durumları: stalk (sinsi yürüyüş), crouch (çömelme), pounced (atılma bitti, konma bekliyor; döngüsü yok).
 # `pounced` yalnızca av planında geçilir; BFS yolu ona uğramaz (çıkışı tek yönlü).
 HUNT_STATES = ("stalk", "crouch")
-STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run", "eat", "drink", "litter", "litter_up", "litter_hood") + SLEEP_STATES + HUNT_STATES
+STATES = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run", "eat", "drink", "litter", "litter_up", "litter_hood", "pet") + SLEEP_STATES + HUNT_STATES
 
 # GRAPH[kaynak][hedef] = geçiş animasyonunun adı. Boş ad "" = animasyon gerekmez
 # (yürümeden ayakta durmaya geçiş: çizilmedi, yürüyüşün ilk karesi ayakta pozdan ayırt edilemez).
@@ -27,7 +27,8 @@ GRAPH: dict[str, dict[str, str]] = {
     "stalk": {"stand": "stalk_to_stand", "crouch": "stalk_to_crouch"},
     "crouch": {"pounced": "pounce"},
     "pounced": {"sit": "pounce_missed"},   # yakalama için av planı `pounce_caught`'ı ayrıca seçer
-    "sit": {"stand": "sit_to_stand", "loaf": "sit_to_loaf", "sit_corner": "sit_to_corner"},
+    "sit": {"stand": "sit_to_stand", "loaf": "sit_to_loaf", "sit_corner": "sit_to_corner", "pet": "sit_to_pet"},
+    "pet": {"sit": "pet_to_sit"},
     "sit_corner": {"sit": "corner_to_sit"},
     "loaf": {"sit": "loaf_to_sit", "sleep": "loaf_to_sleep", "loaf_front": "loaf_to_front"},
     "loaf_front": {"loaf": "front_to_loaf", "sleep_front": "front_to_sleep_front", "kneading": "front_to_knead"},
@@ -43,7 +44,7 @@ IDLE_ANIM = {"walk": "walk", "stand": "stand_idle", "sit": "sit_idle", "loaf": "
              "sleep_curl": "sleep_curl", "sleep_side": "sleep_side",
              "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front",
              "kneading": "knead_loop", "stalk": "stalk", "crouch": "crouch", "run": "run", "eat": "eat", "drink": "drink",
-             "litter": "litter_squat", "litter_up": "litter_squat", "litter_hood": "litter_hooded_wait"}
+             "litter": "litter_squat", "litter_up": "litter_squat", "litter_hood": "litter_hooded_wait", "pet": "pet_purr"}
 
 # Mikro hareketler: durum → (kısa animasyon, ağırlık). Uyku ve yürüme döngüsünde nefes/adım zaten sürer.
 MICRO: dict[str, list[tuple[str, float]]] = {
@@ -67,9 +68,10 @@ MICRO: dict[str, list[tuple[str, float]]] = {
     "eat": [],
     "drink": [],
     "litter": [], "litter_up": [], "litter_hood": [],
+    "pet": [],   # mırlama döngüsü sürerken mikro yok
 }
 # Yalnız duvar kenarında, kenara dönükken oynar (brain `_plan_scratch`); MICRO'da değil.
-SPECIAL_MICROS = ("wall_scratch", "loaf_head_track")
+SPECIAL_MICROS = ("wall_scratch", "loaf_head_track", "head_rub")   # head_rub: imleç yakında dururken oturan kedide (brain.on_cursor)
 # Av ve koşu zincirlerinin parçaları (brain planlar; GRAPH'ta tek yönlü ya da koşullu olanlar)
 HUNT_ACTIONS = ("stand_to_stalk", "stalk", "stalk_to_stand", "stalk_to_crouch", "crouch", "crouch_wiggle", "pounce",
                 "pounce_caught", "pounce_missed")
@@ -106,10 +108,10 @@ ANIM_STATES: dict[str, tuple[str, str]] = {
     "front_blink": ("loaf_front", "loaf_front"), "front_slow_blink": ("loaf_front", "loaf_front"),
     "sit_wait_bowl": ("sit", "sit"),
     "drag_scruff": ("stand", "stand"), "scruff_land": ("stand", "stand"),
-    "litter_squat": ("litter", "litter"),
+    "litter_squat": ("litter", "litter"), "head_rub": ("sit", "sit"), "pet_purr": ("pet", "pet"),
     "litter_hooded_wait": ("litter_hood", "litter_hood"),
 }
-for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run", "eat", "drink"):
+for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run", "eat", "drink", "pet"):
     ANIM_STATES[_st] = (_st, _st)
 for _src, _edges in GRAPH.items():
     for _dst, _name in _edges.items():
