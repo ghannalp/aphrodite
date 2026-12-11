@@ -4,20 +4,13 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
 üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## ŞU AN (2026-12-11) — mini oyun aşama 2, onay bekliyor
-- **Görev:** mini oyun yakın plan çizimleri (tarif: ana depo `docs/fikirler/mini-oyunlar.md`).
-- **Kullanıcı geri bildirimi (ilk önizleme `9ebfbed`):** ONAYLI + değişiklik: arka plan (krem duvar + ahşap) ve 3/4 açı
-  kalır; yakın plan mama/su kabı **seçili kap paletini**, kum kabı **seçili kum paletini** (gri/bej/nane) kullanır;
-  kürek nane, kova sıcak gri, kraft paket, gri-mavi kum torbası kalır; **makas yok**, paket yalnız yırtılır (animasyonlu).
-- **Yapılan (bu tur):** `minigame.py`: sahneler/`tray_fn` palet alır (`LITTER_PALETTES`), `bag_fn(tear=)` + `flap_fn`
-  (yırtılan köşe şeridi kıvrılır, kopar). Yeni `studio/tools/minigame_anim.py`: yırtılma (6 + 3 kopma + açık), dökülme
-  döngüleri (mama/kum/su, 48 px dikey döşenir, 6 kare), sıçrama (su/kum 4 kare), kürek (boş, topaklı, eleme ×4,
-  boşaltma ×3), topaklar (kumda/gevşek ×3), 7 ipucu simgesi (13×13: sürükle, eğ, yırt, basılı tut, önce bitsin, tamam, kovaya at).
-  Önizleme: `local/onizleme/mini-oyun-paletler.png`, `mini-oyun-kareler.png`, `mini-oyun-mama.gif` (pastel),
-  `mini-oyun-su.gif` (mercan), `mini-oyun-kum.gif` (bej). Taslak dışa aktarım (önerilen biçim): `local/minigame-taslak/`
-  (`python3 studio/tools/minigame_anim.py draft`; `mg_<ad>[_<palet>].png` şerit + `mg_<ad>.json`). app/'e YAZILMADI.
-- **Bekleyen:** kullanıcı onayı (GIF'ler) + dışa aktarım biçiminin Uygulama oturumuyla anlaşılması (yönetici üzerinden).
-  Onaydan sonra: `draft` → `app/assets/minigame/` + manifest `minigame` bloğu + `check_assets` denetimi.
+## ŞU AN (2026-12-11) — mini oyun ONAYLI ve DIŞA AKTARILDI
+- **Mini oyun yakın plan çizimleri ONAYLI** (kullanıcı, `cf1c9bd` olduğu gibi: yırtılma şeridi, kova simgesi, kapaklı
+  kapta açık tepsi kalır; ana depo KARARLAR `e262e85`). Dışa aktarım: `python3 studio/tools/minigame_anim.py export`
+  → `app/assets/minigame/` (16 parça, 30 şerit, 212 KB) + manifest `minigame` bloğu; sözleşme **eki-6**
+  (`docs/sprite-format.md`). `check_assets.py` mini oyun bölümü TAMAM; node 42/42.
+- Önizlemeler: `local/onizleme/mini-oyun-paletler.png`, `mini-oyun-kareler.png`, `mini-oyun-{mama,su,kum}.gif`.
+- **Yarım iş:** yok. **Sıradaki:** yöneticiden yeni görev (Uygulama oturumu biçimle ilgili soru sorarsa cevapla).
 - **Kurallar hatırlatma:** `check_assets.py` TAMAM + `(cd studio && node --test test)` 42/42 her aktarımda; `studio/local/`
   commit edilmez; push/merge yok; `app/` koduna dokunma; `.claude/launch.json` izlenmeden kalır; 8766 portundaki sunucuyu
   durdurma (benimki 8765).

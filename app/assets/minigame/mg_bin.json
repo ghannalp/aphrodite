@@ -1,0 +1,17 @@
+{
+ "name": "mg_bin",
+ "kind": "minigame",
+ "frame_w": 30,
+ "frame_h": 44,
+ "frames": 2,
+ "pivot": [
+  15,
+  24
+ ],
+ "closed": 0,
+ "open": 1,
+ "mouth": [
+  0,
+  -8
+ ]
+}

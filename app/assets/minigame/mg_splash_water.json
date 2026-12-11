@@ -1,0 +1,13 @@
+{
+ "name": "mg_splash_water",
+ "kind": "minigame",
+ "frame_w": 19,
+ "frame_h": 10,
+ "frames": 4,
+ "pivot": [
+  9,
+  8
+ ],
+ "fps": 10,
+ "loop": true
+}

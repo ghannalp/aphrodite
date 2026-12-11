@@ -256,5 +256,38 @@
    ]
   },
   "gap": 2
+ },
+ "minigame": {
+  "dir": "minigame",
+  "panel": [
+   120,
+   86
+  ],
+  "scale": 3,
+  "fps": 10,
+  "names": [
+   "bin",
+   "bowl_food",
+   "bowl_water",
+   "clump",
+   "food_bag",
+   "hint",
+   "jug",
+   "litter_bag",
+   "panel",
+   "pour_kibble",
+   "pour_sand",
+   "pour_water",
+   "scoop",
+   "splash_sand",
+   "splash_water",
+   "tray"
+  ],
+  "palette_parts": {
+   "bowl_food": "props.palettes",
+   "bowl_water": "props.palettes",
+   "tray": "props.litter.palettes"
+  },
+  "hooded_uses": "tray"
  }
 }

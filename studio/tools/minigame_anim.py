@@ -8,7 +8,8 @@ yüzey yüksekliği). Dökülme akışları dikey döşenen döngülerdir (uygul
 
 Kullanım:
   python3 studio/tools/minigame_anim.py preview   # local/onizleme/mini-oyun-*.png/gif
-  python3 studio/tools/minigame_anim.py draft     # local/minigame-taslak/ (önerilen dışa aktarım biçimi; app/ değil)
+  python3 studio/tools/minigame_anim.py export    # app/assets/minigame/ + manifest "minigame" (sözleşme eki-6)
+  python3 studio/tools/minigame_anim.py draft     # aynısı local/minigame-taslak/'a (manifest değişmez)
 """
 import json
 import sys
@@ -19,7 +20,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import minigame as M  # noqa: E402
-from props import (CLUMP, KIBBLE, LINE, LITTER_PALETTES, LOCAL, PALETTES, SAND, WATER, BAG, SBAG,  # noqa: E402
+from props import (ASSETS, CLUMP, KIBBLE, LINE, LITTER_PALETTES, LOCAL, PALETTES, SAND, WATER, BAG, SBAG,  # noqa: E402
                    hash01, outline_ring, rasterize, _rot)
 
 FPS = 10
@@ -583,22 +584,26 @@ def strip(frames):
     h = max(f.shape[0] for f in frames)
     w = max(f.shape[1] for f in frames)
     s = np.zeros((h, w * len(frames), 4), np.uint8)
-    for i, f in enumerate(frames):
-        s[:f.shape[0], i * w:i * w + f.shape[1]] = f
+    for i, f in enumerate(frames):                      # küçük kareler hücrenin ortasına
+        oy, ox = (h - f.shape[0]) // 2, (w - f.shape[1]) // 2
+        s[oy:oy + f.shape[0], i * w + ox:i * w + ox + f.shape[1]] = f
     return Image.fromarray(s, "RGBA"), w, h
 
 
-def draft():
-    """Önerilen biçim: her parça mg_<ad>[_<palet>].png yatay şerit + mg_<ad>.json (kare boyu, pivot, kare
-    anahtarları, çapa noktaları). Şimdilik local/minigame-taslak/ altına; Uygulama ile anlaşılınca app/assets/minigame/."""
-    out = LOCAL / "minigame-taslak"
+def export(out=None):
+    """Onaylı biçim (sözleşme eki-6): her parça mg_<ad>[_<palet>].png yatay şerit + mg_<ad>.json (kare boyu, pivot,
+    kare anahtarları, çapa noktaları) → app/assets/minigame/ + manifest "minigame" bloğu. out verilirse yalnız oraya."""
+    to_app = out is None
+    out = Path(out) if out else ASSETS / "minigame"
     out.mkdir(parents=True, exist_ok=True)
     metas = {}
 
     def save(name, frames, meta, suffix=""):
         im, w, h = strip(frames)
         im.save(out / f"mg_{name}{suffix}.png", optimize=True)
-        meta = {"frame_w": w, "frame_h": h, "frames": len(frames), **meta}
+        meta = {"name": f"mg_{name}", "kind": "minigame", "frame_w": w, "frame_h": h, "frames": len(frames), **meta}
+        if meta.get("pivot") == "frame center":
+            meta["pivot"] = [w // 2, h // 2]
         if name not in metas:
             metas[name] = meta
             (out / f"mg_{name}.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
@@ -647,8 +652,23 @@ def draft():
     save("bin", [sprite(30, 44, M.bin_fn(15, 24, o)[0]) for o in (False, True)],
          {"pivot": [15, 24], "closed": 0, "open": 1, "mouth": [0, -8]})
     save("hint", [icon(f) for f in ICONS.values()], {"names": list(ICONS), "size": 13})
-    print("taslak:", out, len(list(out.glob("*.png"))), "png")
+    print("dışa aktarıldı:", out, len(list(out.glob("*.png"))), "png")
+    if to_app:
+        man_p = ASSETS / "manifest.json"
+        man = json.loads(man_p.read_text())
+        man["minigame"] = {"dir": "minigame", "panel": [M.PW, M.PH], "scale": M.SCALE, "fps": FPS,
+                           "names": sorted(metas),
+                           "palette_parts": {"bowl_food": "props.palettes", "bowl_water": "props.palettes",
+                                             "tray": "props.litter.palettes"},
+                           "hooded_uses": "tray"}
+        man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
-    {"preview": preview, "draft": draft}.get(sys.argv[1] if len(sys.argv) > 1 else "preview", preview)()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "preview"
+    if cmd == "draft":
+        export(LOCAL / "minigame-taslak")
+    elif cmd == "export":
+        export()
+    else:
+        preview()

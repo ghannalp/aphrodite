@@ -1,0 +1,10 @@
+{
+ "name": "mg_pour_kibble",
+ "kind": "minigame",
+ "frame_w": 9,
+ "frame_h": 48,
+ "frames": 6,
+ "tile_y": 48,
+ "fps": 10,
+ "note": "dikey döşe, ağızdan yüzeye kırp; x ortası = ağız"
+}
