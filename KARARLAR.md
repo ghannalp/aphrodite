@@ -70,3 +70,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Balonlar (D: kızgın, kalp, su damlası, balık, zzz, ünlem, soru; Stüdyo `6f4a034`) ONAYLANDI. Başın üstünde, kediye binmez; uygulama penceresi balon için büyür.
 - 2026-12-11 · Mini oyun çizimleri (Stüdyo `9ebfbed`) ONAYLANDI: krem duvar + ahşap zemin arka plan, yukarıdan 3/4 açı. Yakın plandaki kaplar seçili kap rengiyle (pastel vb.), kum kabı seçili kum rengiyle aynı olur. Paket makasla kesilmez, yalnız yırtma animasyonu.
 - 2026-12-11 · Mini oyun hareketli kareleri (Stüdyo `cf1c9bd`: yırtma, dökme/sıçrama döngüleri, kürek, topaklar, 7 ipucu simgesi, renk varyantları) ONAYLANDI — yırtma şeridi, çöp simgesi ve kapaklı kapta açık tepsi yakın çekimi olduğu gibi kalır.
+- 2026-12-11 · Kedi kapların (mama/su/kum) arkasından geçer; kaplar önde durur, içinden geçmez. Etkileşim (yeme/içme/kum) sırasında çizim neyi gerektiriyorsa o sıra.
+- 2026-12-11 · Kedi, kapları ve paneli tüm çalışma alanlarında görünür (kullanıcı sürekli ekran değiştiriyor). Ekran değiştirme engeli yalnız açılıştaki ~3 sn; sonrası serbest.
