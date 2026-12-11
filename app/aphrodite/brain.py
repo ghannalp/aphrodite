@@ -387,6 +387,9 @@ class Brain:
         if most_urgent(self.needs) == "sleep":   # enerji < %10: olduğu yerde uyur
             self._plan_sleep(for_idle=False)
             return
+        for kind in ("food", "water"):   # doldurma sesini duydu: her şeyden (tuvalet, öbür kap) önce o kaba koşar
+            if kind in self._rush and self._meal_wanted(kind) and self._plan_meal(kind, now_s):
+                return
         if most_urgent(self.needs) == "toilet" and self._plan_litter(now_s):
             return
         for kind in ("water", "food"):   # öncelik: tuvalet > su > yemek
@@ -420,7 +423,8 @@ class Brain:
             self._rush.add(kind)   # sesi duydu: eşik altı (%60) olsa da hemen ve koşarak gider
             if self.on_alert is not None:
                 self.on_alert()
-        if self._meal_wanted(kind) and (self._meal is None or (kind in self._rush and self._queue)):
+        busy_other = self._meal is not None and self._meal["kind"] != kind
+        if self._meal_wanted(kind) and (self._meal is None or (kind in self._rush and (self._queue or busy_other))):
             # yoldayken de (boş kaba bekleme yürüyüşü) ses duyulunca yeniden planla: koşuya geçsin
             self.interrupt_pending = True
 

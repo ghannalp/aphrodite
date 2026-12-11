@@ -156,3 +156,19 @@ def test_refill_while_walking_to_empty_bowl_switches_to_run():
         if a.move_to_x is not None:
             b.x = a.move_to_x
     assert "run" in seen, seen
+
+
+def test_refill_food_while_walking_to_water_switches_to_food_run():
+    """Gerçek demo: susuzluk de yüksekti, kedi suya yürürken mama dolduruldu → suya yürümeye devam ediyordu."""
+    b, _ = _brain(3, hunger=0.65, thirst=0.7)
+    b.bowls.x, b.x = 1200, 300
+    b.bowls.food = 0.0
+    assert b._plan_meal("water", 0.0)
+    b.bowls.fill("food")
+    b.on_refill("food")
+    assert b.interrupt_pending
+    a = b.next_action(0.0)
+    seen = [a.anim]
+    for _ in range(8):
+        seen.append(b.next_action(0.0).anim)
+    assert "run" in seen and b._meal["kind"] == "food", seen
