@@ -97,3 +97,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-12 · Karşılaştırma önerilerinin hepsi uygulanacak — kullanıcı kararı: Ubuntu paketi öne alındı (Paketleme oturumu), Windows'ta Python pakete gömülür, README'ye rakam tablosu (yapıldı), tepside "tüm animasyonları göster" kipi (kendi tasarımımız), README'ye masaüstü ekran görüntüsü
 - 2026-12-12 · Vitrin + sevme (Adım 10): kullanıcı ekranında GEÇTİ — main'e birleştirme panel düzeltmelerinden sonra.
 - 2026-12-12 · Durum paneli: tepsi tıklaması yalnız tam paneli açar (alttaki küçük şerit birlikte çıkmaz); küçültme panel içindeki düğmeyle; küçük kipte imleç panelin üstündeyken açık kalır, çıkınca kapanır — kullanıcı isteği.
+- 2026-12-12 · Dil seçimi: Türkçe/İngilizce, durum panelinin sağ üstünde piksel bayraklar; varsayılan İngilizce, seçim kaydedilir — kullanıcı isteği.
