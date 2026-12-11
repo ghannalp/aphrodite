@@ -303,5 +303,49 @@ uygulama kabı ayrı (arka + ön) pencerelerle gösterir.
 Akış: yürüme → `stand_idle` (kaptan 69 px solda) → `litter_in` → `litter_squat` × N → `litter_cover` → `litter_out` →
 `stand_idle`. Uygulama kabı **`litter_cover` başlarken `used`** durumuna geçirir (temizlik: kullanıcı ya da süre).
 
+## Kum kabı tipleri ve kum kabı paletleri (C2, ÖNERİLEN — kullanıcı onayı bekliyor, henüz app/assets'te YOK)
+Kullanıcı isteği (2026-12-11): kum kabı **iki tipte** seçilebilir; her tipin kendi basit paletleri vardır (kap
+paletlerinden bağımsız).
+
+| Tip `id` | Menü adı | Eşya | Kedi animasyonları |
+|---|---|---|---|
+| `open` | Açık | `prop_litter_box` (88×26) | C grubu (`litter_in/squat/cover/out`) |
+| `hooded` | Kapaklı | `prop_litter_hooded` (100×88, ax 44, ay 87) | `litter_hooded_in`, `litter_hooded_out` |
+
+Kum kabı paletleri (ikisinde de aynı üç palet): `gri` "Açık gri", `bej` "Bej", `nane` "Nane (pastel)".
+Dosyalar: `prop_litter_box_<palet>.png`, `prop_litter_hooded_<palet>.png` (+ ortak `prop_<ad>.json`). Bu eklenince
+`prop_litter_box` kap paletleriyle (`mercan` …) değil kum kabı paletleriyle dışa aktarılır. Manifest önerisi
+(`props.names` mama ve su kabı için kalır):
+```json
+"props": {"names": ["prop_food_bowl", "prop_water_bowl"], "default": "mercan", "palettes": ["..."],
+          "litter": {"types": [{"id": "open", "name": "Açık", "prop": "prop_litter_box"},
+                               {"id": "hooded", "name": "Kapaklı", "prop": "prop_litter_hooded"}],
+                     "palettes": [{"id": "gri", "name": "Açık gri"}, {"id": "bej", "name": "Bej"},
+                                  {"id": "nane", "name": "Nane (pastel)"}],
+                     "default_type": "open", "default_palette": "gri"}}
+```
+
+`prop_litter_hooded` durumları: `clean`, `used` (kabın önüne saçılmış birkaç tane), `wobble` (4 kare, kapak
+tepeden ±1–2 px yana yatar, tepsi kıpırdamaz; JSON'da `"state_ms": {"wobble": 160}`). Bütün çizim `back`
+katmanındadır, `front` boş karedir (kedi kabın önünden geçmez). Kapı kabın **sol ucunda**: koyu kemerli açıklık,
+zeminden 73 px yükseğe kadar; kapı düzlemi = sol dış duvar (kap x 5, ekranda `ax − 39`). JSON'da `"door": [5, 14]`
+(düzlem sütunu, kemerin tepe satırı).
+
+Kapaklı kap animasyonları (kedinin kapıdan geçen kısmı **karede zaten silinmiştir**; uygulama sadece kabı kedinin
+arkasına çizer):
+
+| Ad | Döngü | Başlar / biter | Not |
+|---|---|---|---|
+| `litter_hooded_in` | hayır | `stand_idle` → boş kare | 3,4 sn: kaba bakar, bir adım, duvarı aşar, kapıdan girer; son kareler boş; dx toplam **95** |
+| `litter_hooded_out` | hayır | boş kare → `stand_idle` | 5 sn: kapıdan çıkar, duvardan iner, kuyruk en son kalkar; kare 0–8 boş; dx toplam **130** |
+
+Yer: `litter_hooded_in` kare 0'da kedinin zemin noktası kabın `ax`'ının **92 px solunda** (kedi sağa bakar).
+Çıkışta kedi **ters yöne** bakar ve aynı kapıdan çıkar. Kanonik (sağa bakan) karede kap aynalı düşünülür (kapı
+sağda): kare 0 zemin x = kap `ax` − 33. Uygulamada kareler sola bakış için aynalanır: kare 0'ın zemin noktası kabın
+`ax`'ının **33 px sağında**, kedi sonra 130 px sola yürür. (Kedi sağdan geliyorsa her şey, kap dâhil, aynalanır.)
+
+Akış: yürüme → `stand_idle` (kaptan 92 px solda) → `litter_hooded_in` → kedi gizli: kap `wobble` 2–3 sn → kap `used`
+→ `litter_hooded_out` (ters yöne) → `stand_idle`.
+
 ## Ayrılan adlar (D grubu, çizilince kesinleşir)
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).

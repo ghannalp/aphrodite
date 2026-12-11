@@ -1400,6 +1400,81 @@ const loutX = planX(BOX_STAND, LOUT_PLAN);
 const loutWalk = footWalk(BOX_STAND, LOUT_PLAN, loutX);
 const loutWin = (t) => Math.round(loutX(t) - BOX_STAND.x);
 
+// Adım 9 C2: kapaklı kum kabı (eki-4, önerilen). Kap `prop_litter_hooded` (100×88, ax 44, ay 87): kapı kabın SOL ucunda
+// (kedinin geldiği yan), kapı düzlemi = sol dış duvar (kap x 5 → ekranda ax − 39). Tepsi açık kabınkiyle aynı
+// yükseklikte (duvar 14 px, kum +13). Kedi kapı düzlemini geçen kısmıyla kaybolur: o kısım kedinin karesinden
+// silinir (pose.clip) — uygulama kabı çizer, kediyi üstüne koyar, ön katman gerekmez.
+// litter_hooded_in: açık kaptaki girişin bir adım (HOOD.pre px) geriden başlayan hâli. Kap ax'ı = kare 0'ın zemin
+// x'i + HOOD.DX (92); kare 0 = stand_idle; son kareler boş (kedi içeride; toplam dx 95).
+// Kedi içerideyken uygulama kabı `wobble` durumunda sallar, sonra litter_hooded_out: kedi TERS yöne bakarak aynı
+// kapıdan çıkar. Kanonik (sağa bakan) karede kap aynalı düşünülür (kapı sağda, düzlem ekranda ax + 39): kare 0'ın
+// zemin x'i = kap ax'ı − 33. Uygulama sola bakışta kareyi zemin noktası çevresinde aynalar → kare 0'ın zemin x'i =
+// kap ax'ı + 33. Kare 0–8 boş, son kare = stand_idle (toplam dx 129). HOUT.off: içerideyken kedi 10 px sağda çizilir
+// (geride yatan kuyruk karenin sol kenarına taşmasın), dx ile telafi edilir, son 0,25 s'de sıfırlanır.
+export const HOOD = { DX: LITTER.DX + 23, pre: 23, fps: 12, doorIn: 101, doorOut: 87 };
+// kapıdan geçerken kuyruk sırtın üstünde öne yatık (kare kenarına taşmaz; kapı sütununda en üst piksel y 38 → kapı
+// ağzı zeminden ~72 px yeterli)
+export const HOOD_TAIL = { tail0: -55, tail1: 8, tail2: 10, tail3: 10, tail4: 8, tail5: 6 };
+// çıkışta kuyruk geride-aşağıda (gövde basamaktan inerken eğilir, dik kuyruk kapı ağzının üstünden geçerdi); kapıdan
+// tümüyle çıkınca ayaktaki kuyruğa kalkar
+export const HOOD_TAIL_OUT = { tail0: -280, tail1: 0, tail2: -10, tail3: 12, tail4: 8, tail5: 6 };
+const preStride = (a, dx, times) => Object.fromEntries(Object.entries(times).map(([leg, [t0, t1, lf]]) =>
+  [leg, [[t0, t1, [a.legs[leg].paw[0] + dx, a.legs[leg].paw[1]], lf]]]));
+const delayPlan = (plan, dt) => Object.fromEntries(Object.entries(plan).map(([leg, st]) =>
+  [leg, st.map(([t0, t1, to, lf]) => [t0 + dt, t1 + dt, to, lf])]));
+const joinPlans = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, [...a[k], ...b[k]]]));
+const shiftPlan = (plan, dx) => Object.fromEntries(Object.entries(plan).map(([leg, st]) =>
+  [leg, st.map(([t0, t1, to, lf]) => [t0, t1, [to[0] + dx, to[1]], lf])]));
+// giriş: bir adım geriden + açık kaptaki giriş + kumda bir adım daha (kalça ve kuyruk kapıyı tümüyle geçsin)
+const HIN = { T: 3.4, pre: 0.7 };
+const HIN_PLAN = (() => {
+  const lin = shiftPlan(LIN_PLAN, HOOD.pre), endA = { legs: Object.fromEntries(Object.entries(lin).map(([k, st]) => [k, { paw: st.at(-1)[2] }])) };
+  return joinPlans(joinPlans(
+    preStride(standIdlePose(0), HOOD.pre, { hn: [0.45, 0.8, 3], fn: [0.6, 0.95, 4], hf: [0.75, 1.1, 3], ff: [0.75, 1.1, 4] }),
+    delayPlan(lin, HIN.pre)),
+    preStride(endA, HOOD.pre, { fn: [3.3, 3.65, 4], hn: [3.45, 3.8, 3], ff: [3.5, 3.85, 4], hf: [3.6, 3.95, 3] }));
+})();
+const hinX = planX(standIdlePose(0), HIN_PLAN);
+const hinWalk = footWalk(standIdlePose(0), HIN_PLAN, hinX);
+const hinWin = (t) => Math.round(hinX(t) - standIdlePose(0).x);
+function hoodInPose(t) {
+  if (t <= 0) return standIdlePose(0);
+  const p = hinWalk(t);
+  const look = hump(t, 0, 0.3, 0.55, 0.9);                      // kapıya bakar
+  addAngles(p, { neck: 8 * look, head: 10 * look });
+  const u = phase(t, 1.2, 2.4);
+  for (const k of TAIL_KEYS) p.angles[k] = lerpN(p.angles[k], HOOD_TAIL[k], u);
+  const w = hinWin(t);
+  return { ...shiftPose(p, -w), clip: [HOOD.doorIn - w, 1] };
+}
+// Çıkış: içeride bir adım geriden (HOOD.pre) başlar, sonra açık kaptaki çıkışla aynı adımlar.
+// off: çıkış boyunca kedi karede OFF px sağda çizilir (geride yatık kuyruk sol kenara taşmasın), pencere aynı kadar
+// solda (dx telafi eder → dünyada konum aynı); sonda, kedi dururken, 0'a iner.
+export const HOUT = { T: 5.0, pre: 0.7, tail: [4.0, 4.6], off: 10, curl: 60 };
+const HOUT_START = shiftPose(structuredClone(BOX_STAND), -HOOD.pre);
+const HOUT_PLAN = joinPlans(
+  preStride(HOUT_START, HOOD.pre, { fn: [0.15, 0.5, 3], hn: [0.3, 0.65, 3], ff: [0.4, 0.75, 3], hf: [0.55, 0.9, 3] }),
+  delayPlan(LOUT_PLAN, HOUT.pre));
+// dışarıda bir adım daha: kuyruk da kapıdan çıksın
+for (const [leg, t0, t1] of [["fn", 3.3, 3.65], ["hn", 3.45, 3.8], ["ff", 3.5, 3.85], ["hf", 3.6, 3.95]]) {
+  const last = HOUT_PLAN[leg].at(-1)[2];
+  HOUT_PLAN[leg].push([t0, t1, [last[0] + HOOD.pre + 4, last[1]], leg[0] === "h" ? 3 : 4]);   // +4: kuyruk ucu da kapıdan çıksın
+}
+const houtX = planX(HOUT_START, HOUT_PLAN);
+const houtWalk = footWalk(HOUT_START, HOUT_PLAN, houtX);
+const houtWin = (t) => Math.round(houtX(t) - BOX_STAND.x) - Math.round(HOUT.off * (1 - phase(t, HOUT.T - 0.25, HOUT.T - 0.05)));
+function hoodOutPose(t) {
+  if (t >= HOUT.T) return standIdlePose(0);
+  const p = houtWalk(t);
+  const u = phase(t, ...HOUT.tail);                                // kuyruk kapıyı geçince ayaktaki kuyruğa
+  for (const k of TAIL_KEYS) p.angles[k] = lerpN(HOOD_TAIL_OUT[k], p.angles[k], u);
+  addAngles(p, { tail1: HOUT.curl * Math.sin(Math.PI * u), tail2: HOUT.curl * Math.sin(Math.PI * u) });   // kalkarken kıvrılır (geride yatay geçmesin)
+  const w = houtWin(t);
+  return { ...shiftPose(p, -w), clip: [HOOD.doorOut - w, -1] };
+}
+const hoodAnim = (name, T, fn, win) => procFrames({ name, loop: false, duration: T, fps: HOOD.fps, fn,
+  dx: (i) => { const n = Math.round(T * HOOD.fps), at = (k) => (k / n) * T; return win(at(i + 1)) - win(at(i)); } });
+
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -1464,6 +1539,8 @@ export const anims = {
   litter_squat: () => procFrames({ name: "litter_squat", loop: true, duration: SQUAT_T, fps: 10, fn: squatPose }),
   litter_cover: () => procFrames({ name: "litter_cover", loop: false, duration: COVER.T, fps: LITTER.fps, fn: coverPose }),
   litter_out: () => worldAnim("litter_out", LOUT.T, LITTER.fps, loutWalk, loutWin, BOX_STAND, standIdlePose(0)),
+  litter_hooded_in: () => hoodAnim("litter_hooded_in", HIN.T, hoodInPose, hinWin),
+  litter_hooded_out: () => hoodAnim("litter_hooded_out", HOUT.T, hoodOutPose, houtWin),
   scruff_land: () => worldAnim("scruff_land", SCRUFF_LAND.T, SCRUFF_LAND.fps, scruffLandWorld, scruffLandWin, scruffPose(0, 0), standIdlePose(0)),
   run: () => runFrames("run", RUN.N, (f) => f),
   run_hop: () => runFrames("run_hop", HOP.N, hopPhi, hopLift),

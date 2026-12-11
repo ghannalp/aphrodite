@@ -363,6 +363,147 @@ def color_litter(state, pal):
     return back, front
 
 
+
+# --------------------------------------------------------------------------- kapaklı kum kabı (C2, önerilen)
+# Kum kabı paletleri (kap paletlerinden bağımsız; 2026-12-11 önerisi): 5 ton, 0 en açık.
+LITTER_PALETTES = {
+    "gri": {"name": "Açık gri", "box": ["#E6E7E9", "#CDCFD3", "#B0B3B9", "#8D9097", "#666970"]},
+    "bej": {"name": "Bej", "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"]},
+    "nane": {"name": "Nane (pastel)", "box": ["#E4F4EA", "#C9E8D4", "#A8D4B8", "#86B396", "#63866F"]},
+}
+DEFAULT_LITTER_PALETTE = "gri"
+DOOR_DARK = ["#5C5257", "#4B4246"]      # kapı ağzının içi (sıcak koyu; kedi içeride bunun arkasında)
+HW, HH = 100, 88
+HGR = 87                 # zemin satırı
+H_RIM = HGR - 13         # tepsi duvarının üst satırı (açık kaptaki F_TOP ile aynı yükseklik: 14 px)
+H_TOP = HGR - 82         # kapağın tepe satırı (kedinin kulakları zeminden ~66 px; kum +13)
+H_X0, H_X1 = 6, 93       # kapağın sol/sağ dış sütunları
+H_R = 16.0               # tepe köşe yarıçapı
+DOOR_X1 = 12             # kapı şeridi: sol uç x H_X0..DOOR_X1 (kapı düzlemi = sol duvarın dış yüzü, x 5)
+DOOR_TOP = HGR - 73      # kapı kemerinin tepesi (geçişte kedinin en yüksek pikseli zeminden 72 px)
+WOBBLE = [0, 1.5, 0, -1.5]
+
+
+def hood_labels(state):
+    raw = np.empty((HH, HW), dtype=object)
+    # tepsi: açık kabın ön duvar şekli, 12 px uzatılmış
+    for y in range(H_RIM, HGR + 1):
+        d = y - H_RIM
+        x0, x1 = (6, 93) if d == 0 else (5, 94) if d <= 6 else (6, 93) if d <= 11 else (7, 92) if d == 12 else (9, 90)
+        for x in range(x0, x1 + 1):
+            raw[y, x] = ("back", "wall")
+    # kapak: köşeleri yuvarlak dikdörtgen (tepsi dudağına oturur)
+    for y in range(H_TOP, H_RIM):
+        for x in range(H_X0, H_X1 + 1):
+            cy = H_TOP + H_R
+            ok = True
+            for cx in (H_X0 + H_R, H_X1 + 1 - H_R):
+                if y + 0.5 < cy and ((x < cx and cx == H_X0 + H_R) or (x + 1 > cx and cx != H_X0 + H_R)):
+                    ok = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= H_R ** 2
+            if ok:
+                raw[y, x] = ("back", "seam" if y >= H_RIM - 2 else "hood")
+    # tutamak: tepede küçük kulp
+    for y in range(H_TOP - 3, H_TOP):
+        for x in range(42, 58):
+            if y == H_TOP - 3 or x in (42, 43, 56, 57):
+                raw[y, x] = ("back", "handle")
+    # havalandırma yarıkları (sağ üstte)
+    for i, y in enumerate((H_TOP + 14, H_TOP + 18, H_TOP + 22)):
+        for x in range(70, 81 - i):
+            raw[y, x] = ("back", "vent")
+    # kapı: sol uçta kemerli koyu açıklık (kedi bunun içinden geçer)
+    for y in range(DOOR_TOP, H_RIM + 1):
+        for x in range(H_X0, DOOR_X1 + 1):
+            ry = y - (DOOR_TOP + 4)
+            if ry < 0 and (x + 0.5 - (H_X0 + DOOR_X1 + 1) / 2) ** 2 / 3.6 ** 2 + (ry / 4.5) ** 2 > 1:
+                continue
+            raw[y, x] = ("back", "door")
+    if state == "used":
+        pass
+    return raw, outline_ring(raw)
+
+
+def color_hood(state, pal):
+    raw, ring = hood_labels(state)
+    P = [hexc(c) for c in pal["box"]]
+    D = [hexc(c) for c in DOOR_DARK]
+    h, w = raw.shape
+    im = np.zeros((h, w, 4), np.uint8)
+    cx = (H_X0 + H_X1 + 1) / 2
+    for y in range(h):
+        for x in range(w):
+            v = raw[y, x]
+            if v is None:
+                if ring[y, x]:
+                    im[y, x] = (*LINE, 255)
+                continue
+            part = v[1]
+            u = (x + 0.5 - cx) / ((H_X1 - H_X0 + 1) / 2)
+            if part == "hood":
+                c = P[1] if u < 0.6 else P[2]
+                if u > 0.9:
+                    c = P[3]
+                if -0.84 < u < -0.76 and y > H_TOP + 6:
+                    c = P[0]                       # sol parlama
+                if y < H_TOP + 2:
+                    c = P[0]                       # tepe ışık alır
+            elif part == "seam":
+                c = P[3] if y == H_RIM - 1 else P[2]
+            elif part == "wall":
+                d = y - H_RIM
+                c = P[0] if d < 1.5 else (P[2] if d < 2.5 else (P[3] if y >= HGR else (P[1] if u < 0.6 else P[2])))
+                if d >= 2.5 and y < HGR and u > 0.9:
+                    c = P[3]
+            elif part == "handle":
+                c = P[2]
+            elif part == "vent":
+                c = P[4]
+            elif part == "door":
+                c = D[0] if x > H_X0 else D[1]
+                if x == DOOR_X1:
+                    c = P[3]                       # kapı ağzının kalınlığı (iç kenar)
+            im[y, x] = (*c, 255)
+    if state == "used":
+        S = [hexc(c) for c in SAND]
+        for gx in (1, 3, 96, 98):
+            im[HGR, gx] = (*S[3], 255)
+    return im
+
+
+def wobble_of(im, a):
+    """Kapağı tabandan sabit, tepeden ±a px eğer (sallanma). Tepsi kıpırdamaz."""
+    out = np.zeros_like(im)
+    out[H_RIM:] = im[H_RIM:]
+    for y in range(0, H_RIM):
+        k = int(round(a * (H_RIM - y) / (H_RIM - H_TOP + 3)))
+        out[y] = np.roll(im[y], k, axis=0)
+    return out
+
+
+def build_litter(lp=DEFAULT_LITTER_PALETTE):
+    """İki tip kum kabı, kum kabı paletiyle: open (açık, mevcut) ve hooded (kapaklı)."""
+    pal = LITTER_PALETTES[lp]
+    frames, states = [], {}
+    for state in ("clean", "used"):
+        b, fr = color_litter(state, pal)
+        states[state] = {"back": [len(frames)], "front": [len(frames) + 1]}
+        frames += [b, fr]
+    out = {"prop_litter_box": dict(w=LW, h=LH, ax=44, ay=GROUND, frames=frames, states=states, ms=None,
+                                   floor=[int(SAND_TOP + 0.5), int(F_TOP)])}
+    empty = np.zeros((HH, HW, 4), np.uint8)
+    frames, states = [empty], {}
+    for state in ("clean", "used"):
+        frames.append(color_hood(state, pal))
+        states[state] = {"back": [len(frames) - 1], "front": [0]}
+    base = color_hood("clean", pal)
+    states["wobble"] = {"back": [], "front": [0] * len(WOBBLE)}
+    for a in WOBBLE:
+        states["wobble"]["back"].append(len(frames)); frames.append(wobble_of(base, a))
+    out["prop_litter_hooded"] = dict(w=HW, h=HH, ax=44, ay=HGR, frames=frames, states=states, ms=None,
+                                     state_ms={"wobble": 160}, door=[5, DOOR_TOP])
+    return out
+
+
 # --------------------------------------------------------------------------- tanımlar
 def build(palette=DEFAULT_PALETTE):
     pal = PALETTES[palette]
@@ -508,6 +649,52 @@ def preview():
     print("yazıldı", out / "props-paletler.png", im.size)
 
 
+def preview_litter():
+    """kum-kaplari.png: 2 tip × 3 kum kabı paleti, masaüstünde ayakta kediyle (2×); altta kapaklının sallanma kareleri 3×."""
+    from PIL import ImageDraw, ImageFont
+    out = LOCAL / "onizleme"
+    out.mkdir(parents=True, exist_ok=True)
+    cat = Image.open(ASSETS / "stand_idle.png").convert("RGBA").crop((0, 0, 112, 112))
+    desk = Image.open(LOCAL / "desktop.jpg").convert("RGB")
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
+    except OSError:
+        font = ImageFont.load_default()
+    sw, sh, Z, pad, lab = 250, 124, 2, 12, 18
+    cells = []
+    for lp in LITTER_PALETTES:
+        L = build_litter(lp)
+        for kind, name in (("prop_litter_box", "Açık"), ("prop_litter_hooded", "Kapaklı")):
+            sc = desk.crop((900, desk.height - sh, 900 + sw, desk.height)).convert("RGBA")
+            gy = sh - 8
+            p = L[kind]
+            sc.alpha_composite(cat, (60 - 48, gy - 109))
+            sc.alpha_composite(Image.fromarray(composite(p, "clean"), "RGBA"), (170 - p["ax"], gy - p["ay"]))
+            cells.append((f"{name} · {LITTER_PALETTES[lp]['name']} ({lp})", sc.resize((sw * Z, sh * Z), Image.NEAREST)))
+    cols = 2
+    rows = (len(cells) + 1) // cols
+    cw, ch = sw * Z, sh * Z
+    H = L["prop_litter_hooded"]
+    wob = [Image.fromarray(H["frames"][i], "RGBA") for i in H["states"]["wobble"]["back"]]
+    wz = 3
+    wh = H["h"] * wz + lab + pad
+    im = Image.new("RGB", (cols * (cw + pad) + pad, rows * (ch + lab + pad) + pad + wh), (236, 234, 228))
+    d = ImageDraw.Draw(im)
+    for i, (t, sc) in enumerate(cells):
+        x = pad + (i % cols) * (cw + pad); y = pad + (i // cols) * (ch + lab + pad)
+        d.text((x, y), t, fill=(30, 30, 30), font=font)
+        im.paste(sc.convert("RGB"), (x, y + lab))
+    y0 = pad + rows * (ch + lab + pad)
+    d.text((pad, y0), "Kapaklı · sallanma kareleri (160 ms, ±1–2 px) — " + lp, fill=(30, 30, 30), font=font)
+    x = pad
+    for w in wob:
+        big = w.resize((w.width * wz, w.height * wz), Image.NEAREST)
+        im.paste(big, (x, y0 + lab), big)
+        x += big.width + pad
+    im.save(out / "kum-kaplari.png")
+    print("yazıldı", out / "kum-kaplari.png", im.size)
+
+
 def export():
     """Her palet için ayrı şerit: prop_<ad>_<palet>.png; geometri/durumlar ortak: prop_<ad>.json (eki-4)."""
     names = None
@@ -529,4 +716,4 @@ def export():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "ascii"
     arg = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_PALETTE
-    {"ascii": lambda: ascii_dump(arg), "preview": preview, "export": export}[cmd]()
+    {"ascii": lambda: ascii_dump(arg), "preview": preview, "litter": preview_litter, "export": export}[cmd]()

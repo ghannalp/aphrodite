@@ -41,6 +41,16 @@ export function renderFrame(model, pose) {
   // Model başka modelin pozunu tanırsa (önden animasyonda yandan oturuş kareleri) onu o modelle çiz
   const dm = model.delegate?.(pose);
   if (dm) return renderFrame(dm, pose);
+  // pose.clip = [c, dir]: kapaklı kum kabının kapı düzlemi. dir +1 → x ≥ c sütunları silinir (kedi kapıdan içeri
+  // girdi), dir −1 → x ≤ c silinir (içeriden çıkıyor). Kapağın arkası kedinin karesine işlenir (eki-4).
+  if (pose.clip) {
+    const { clip: [c, dir], ...rest } = pose;
+    const out = renderFrame(model, rest);
+    for (let y = 0; y < out.height; y++)
+      for (let x = 0; x < out.width; x++)
+        if (dir > 0 ? x >= c : x <= c) out.data.fill(0, (y * out.width + x) * 4, (y * out.width + x) * 4 + 4);
+    return out;
+  }
   // pose.pixMirror = c: kare piksel düzeyinde aynalanır (sütun i ← c − i). Uygulamanın sola bakış aynasıyla
   // (zemin noktası çevresinde) birebir aynı sonuç verir; dönüşün ikinci yarısı bununla çizilir ki dikiş tutsun.
   if (pose.pixMirror != null) {
