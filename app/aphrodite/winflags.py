@@ -93,6 +93,38 @@ def _apply_x(win_id: int) -> None:
         log.warning("X ayarı yapılamadı: %s", e)
 
 
+_xd: list = []
+
+
+def x_raise(win_id: int) -> None:
+    """Pencereyi tüm pencerelerin üstüne alır (EWMH _NET_RESTACK_WINDOW, kaynak=pager). GNOME 42/XWayland, bu
+    pencerelerde Qt'nin raise_() (ConfigureRequest/XRaiseWindow) isteğini yok sayıyor; bu mesaj kabul ediliyor
+    (2026-12-11 xprop denemesi). Pencere odak almaz."""
+    try:
+        if not _xd:
+            x11 = ctypes.CDLL(ctypes.util.find_library("X11"))
+            x11.XOpenDisplay.restype = ctypes.c_void_p
+            x11.XInternAtom.restype = ctypes.c_ulong
+            x11.XDefaultRootWindow.restype = ctypes.c_ulong
+            d = x11.XOpenDisplay(None)
+            if not d:
+                return
+            _xd.extend([x11, ctypes.c_void_p(d), x11.XInternAtom(ctypes.c_void_p(d), b"_NET_RESTACK_WINDOW", 0),
+                        x11.XDefaultRootWindow(ctypes.c_void_p(d))])
+        x11, dp, atom, root = _xd
+
+        class _Msg(ctypes.Structure):
+            _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+                        ("display", ctypes.c_void_p), ("window", ctypes.c_ulong), ("message_type", ctypes.c_ulong),
+                        ("format", ctypes.c_int), ("data", ctypes.c_long * 5), ("pad", ctypes.c_long * 5)]
+        m = _Msg(type=33, send_event=1, display=dp.value, window=win_id, message_type=atom, format=32)
+        m.data[0], m.data[1], m.data[2] = 2, 0, 0   # kaynak=pager, kardeş yok, Above
+        x11.XSendEvent(dp, ctypes.c_ulong(root), 0, ctypes.c_long(0x180000), ctypes.byref(m))
+        x11.XFlush(dp)
+    except Exception as e:  # noqa: BLE001
+        log.warning("raise başarısız: %s", e)
+
+
 _counts: dict[str, int] = {}
 _last = [0.0]
 

@@ -6,7 +6,7 @@ from PySide6.QtGui import QPainter, QRegion
 from PySide6.QtWidgets import QWidget
 
 from .sprites import Frame, frame_bbox, mask_from_frame
-from .winflags import ab, count, make_sticky, no_focus_attrs, overlay_flags, skip_raise
+from .winflags import ab, count, make_sticky, no_focus_attrs, overlay_flags, skip_raise, x_raise
 from .xshape import set_input_region
 
 _DRAG_THRESHOLD = 4  # piksel: bundan az oynarsa tıklama sayılır
@@ -115,6 +115,7 @@ class CatWindow(QWidget):
         count("cat.raise")
         if not skip_raise():
             super().raise_()
+            x_raise(int(self.winId()))
 
     def set_click_through(self, on: bool) -> None:
         """Açıkken pencere hiç tıklama/fare odağı almaz (görünüm aynı kalır)."""

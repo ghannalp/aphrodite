@@ -38,6 +38,17 @@ SAVE_EVERY_MS = 60_000
 DEMO_RATE = 40.0   # --demo: açlık/susuzluk bu kat hızlı artar (≈1 dk içinde kaba gider)
 
 
+EAT_KIND = {"stand_to_eat": "food", "eat": "food", "eat_to_stand": "food",
+            "stand_to_drink": "water", "drink": "water", "drink_to_stand": "water"}
+
+def layer_mode_for(anim: str):
+    """Sandviç (arka < kedi < ön): yalnız kapta yeme/içme ve kum kabı kullanımında; aksi hâlde kedi kapların arkasından geçer."""
+    if anim.startswith("litter") and anim != "litter_hooded_wait":
+        return ("litter", None)
+    kind = EAT_KIND.get(anim)
+    return ("eat", kind) if kind else ("behind", None)
+
+
 def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "") -> int:
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)   # gizliyken kapanmasın
@@ -97,18 +108,33 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
 
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
 
-    EAT_KIND = {"stand_to_eat": "food", "eat": "food", "eat_to_stand": "food",
-                "stand_to_drink": "water", "drink": "water", "drink_to_stand": "water"}
+    layer_mode: list = [None]
 
     def apply_layers(anim: str) -> None:
-        """Kedi yalnız kapta yeme/içme duruşundayken sandviçte (arka < kedi < ön); aksi hâlde tüm kap pencerelerinin üstünde."""
+        mode = layer_mode_for(anim)
+        views.set_active(mode[1])
+        if mode == layer_mode[0]:
+            return   # aynı kip: yeniden dizme yok (titreme/öne alma yok)
+        layer_mode[0] = mode
+        if mode[0] == "behind":
+            window.raise_()
+            lview.raise_all()
+            views.raise_all()
+            return
         window.raise_()
-        if anim.startswith("litter") and anim != "litter_hooded_wait":   # kedi kum kabının arka ve ön katmanı arasında
+        if mode[0] == "litter":
             lview.raise_front()
-        kind = EAT_KIND.get(anim)
-        views.set_active(kind)
-        if kind:
+        else:
             views.raise_front()
+
+    def restack() -> None:
+        """Pencereler eşlendikten sonra (raise eşlenmemiş pencerede etkisiz) sırayı yeniden kur."""
+        layer_mode[0] = None
+        apply_layers(cat.action.anim if cat.action else "")
+
+    def restack_soon() -> None:
+        for ms in (500, 1500):
+            QTimer.singleShot(ms, restack)
 
     def on_action(act, _x) -> None:
         panel.set_current_anim(act.anim)
@@ -144,7 +170,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             cat.resume()
             views.show_front()
             lview.show_front()
-            apply_layers(cat.action.anim if cat.action else "")
+            restack()
+            restack_soon()
         else:
             cat.pause()
             refill.enabled = False
@@ -168,7 +195,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     refill = RefillViews(ASSETS, bowls, litter, world.floor_y, fill_now)
     if "noprops" in ab():   # teşhis (APHRODITE_AB): yalnız kedi penceresi
         for o in (views, lview):
-            o.show = o.show_front = o.refresh = o.raise_front = lambda *a, **k: None
+            o.show = o.show_front = o.refresh = o.raise_front = o.raise_all = lambda *a, **k: None
         refill.play = lambda *a, **k: None
 
     def feed(kind: str) -> None:
@@ -276,6 +303,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     views.show_front()
     lview.show_front()
     apply_layers(cat.action.anim if cat.action else "")
+    restack_soon()
     idle.start()
     if game in ("food", "water", "litter"):   # --game: açılışta sahneyi aç (deneme)
         QTimer.singleShot(1500, lambda: play_game(game))

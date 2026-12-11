@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QWidget
 
 from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop, refill_names
 from .sprites import mask_from_frame
-from .winflags import count, make_sticky, no_focus_attrs, overlay_flags, skip_raise
+from .winflags import count, make_sticky, no_focus_attrs, overlay_flags, skip_raise, x_raise
 from .xshape import set_input_region
 
 BAR_W, BAR_H, BAR_GAP = 20, 3, 5   # seviye çubuğu: içi 20×3 px, 1 px koyu çerçeve, kabın üstünde
@@ -43,6 +43,7 @@ class _Layer(QWidget):
         count("prop.raise")
         if not skip_raise():
             super().raise_()
+            x_raise(int(self.winId()))
 
     def apply_input(self) -> None:
         """Ön katman ve çubuk hiç girdi almaz; arka katman (hover=True) yalnız kabın opak pikselleri üstünde fare girişi alır."""
@@ -72,6 +73,12 @@ class _Layer(QWidget):
 
 class _Bar(QWidget):
     """Kabın üstünde küçük piksel seviye çubuğu (girdi almaz)."""
+
+    def raise_(self) -> None:
+        count("bar.raise")
+        if not skip_raise():
+            super().raise_()
+            x_raise(int(self.winId()))
 
     def __init__(self) -> None:
         super().__init__(None, overlay_flags(True))
@@ -156,6 +163,14 @@ class BowlViews:
         for k in KINDS:
             if self.front[k].isVisible():
                 self.front[k].raise_()
+        self._raise_bars()
+
+    def raise_all(self) -> None:
+        """Kedi kapların ARKASINDAN geçer: arka+ön katmanlar kedinin üstüne çıkar (arka önce, ön sonra)."""
+        for layers in (self.back, self.front):
+            for k in KINDS:
+                if layers[k].isVisible():
+                    layers[k].raise_()
         self._raise_bars()
 
     def _raise_bars(self) -> None:
@@ -264,6 +279,12 @@ class LitterView:
     def raise_front(self) -> None:
         if self.front.isVisible():
             self.front.raise_()
+
+    def raise_all(self) -> None:
+        """Kedi kum kabının arkasından geçer: arka+ön katman kedinin üstünde."""
+        for w in (self.back, self.front):
+            if w.isVisible():
+                w.raise_()
 
     def hide(self) -> None:
         self.visible = False
