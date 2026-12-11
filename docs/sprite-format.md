@@ -369,7 +369,7 @@ kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağ
   kaldırılır. Döngü değildir.
 - Kapaklı kum kabında (`hooded`) dolum için çizim yok: uygulama kabı yalnız `used` → `clean` yapar (yönetici, 2026-12-11).
 
-## Eki-5: Balonlar (D grubu, ÖNERİLEN — kullanıcı onayı bekliyor, henüz app/assets'te YOK)
+## Eki-5: Balonlar (D grubu, onaylı, app/assets'te)
 Kedinin başının üstünde kısa süre beliren küçük piksel simgeler (KARARLAR 2026-12-11: küçük, nadir, kısa).
 Paletsiz, tek dosya: `balloon_<ad>.png` (şerit) + `balloon_<ad>.json`. Uygulama balonu **aynalamaz** (sola bakan
 kedide de simge okunur kalır).

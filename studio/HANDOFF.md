@@ -69,14 +69,13 @@ commit mesajları projenin mevcut biçimini korur.
   hedefe iniyor, eşya kabın üstünde kalıyor. Sözleşme eki-4 "Hızlı dolum (ÖNERİLEN)". Kapaklı kapta dolum çizimi yok:
   yalnız `used`→`clean` (yönetici onayladı). Onaydan sonra: `export()` `prop_refill_*` yazsın, `meta_of`
   `state_ms`/`fill_at`/`target` alanlarını yazsın.
-- **D (balonlar, eki-5) — ONAY BEKLİYOR** (`6f4a034`, dışa AKTARILMADI). `studio/tools/balloons.py`: 7 balon
+- **D (balonlar, eki-5) — ONAYLI ve DIŞA AKTARILDI** (öneri `6f4a034`; `app/assets/balloon_*`, manifest `balloons`; `check_assets` balon denetimi ekli). `studio/tools/balloons.py`: 7 balon
   (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`), simgeler elle piksel haritası (`ICONS`), kare 21×20,
   çapa = kuyruk ucu (4,18); intro [0] küçük baloncuk, loop [1,2] (simge 1 px oynar), zzz baloncuksuz 4 kare.
   `HEAD_TOP` = 19 döngünün kulak ucu (kafa ekleminin ±10 sütunu, `app/assets` karelerinden betikle; çakışma 0).
   Komutlar: `balloons.py preview` → `local/onizleme/balonlar.png`, `balonlar.gif`; `balloons.py scene` →
   `balon-sahne.gif` (gerçek kedi kareleriyle); `balloons.py export` (onaydan sonra; manifest `balloons`).
-  Onaydan sonra `check_assets.py`'ye balon denetimi ekle.
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✅ → D balonlar ✏️ (onay bekliyor) → **hızlı dolum
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✅ → D balonlar ✅ → **mini oyun çizimleri (şimdi: önce önizleme sayfası önerisi)** → **hızlı dolum
   animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar
