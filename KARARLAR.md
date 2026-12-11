@@ -82,3 +82,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Kap doluluk çubuğu: kedi o kaptan yerken/içerken gizlenir — çubuk kedinin yüzünü kapatıyordu (kullanıcı ekran görüntüsü).
 - 2026-12-11 · Durum paneli: sürüklenir (konum kayıtta); minimal kip = sağ kenarda şerit, imleçle açılır. Kapanma: XWayland'de imleç Wayland pencerelerine geçince QCursor donuyor ve Leave gelmiyor → "imleç 2,5 sn kıpırdamadı" yoluyla kapanır (Uygulama `f2ca8ae`, kullanıcı ekranında GEÇTİ).
 - 2026-12-11 · Tepsi menüsü tıklanınca kapanır (GNOME çizer, değiştirilemez) → "Hızlı doldur" içine "Hepsini doldur" eklendi.
+- 2026-12-11 · Depo adı: `aphrodite` (ghannalp/aphrodite, herkese açık) — kullanıcı seçimi; geçmişteki e-posta noreply ile değiştirildi
