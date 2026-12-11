@@ -383,3 +383,63 @@ def test_debug_log_off_by_default_and_writes_when_on(qapp, tmp_path, monkeypatch
     monkeypatch.setattr(pm, "DEBUG_PANEL", True)
     pm.dbg("window-leave", a=1)
     assert "window-leave a=1" in (tmp_path / "aphrodite" / "panel-debug.log").read_text()
+
+
+def _edge_panel(monkeypatch):
+    from aphrodite import panel as pm
+    monkeypatch.setattr(pm, "edge_heuristic_enabled", lambda: True)
+    p = _minimal_open_panel()
+    p._opened_at -= 10.0
+    return p
+
+
+def test_edge_freeze_near_left_edge_collapses(qapp, monkeypatch):
+    from PySide6.QtCore import QEvent, QPoint
+    p = _edge_panel(monkeypatch)
+    g = p.frameGeometry()
+    pos = QPoint(g.left() + 21, g.center().y())               # gerçek günlük: x=1641, geo.x=1620
+    p._cursor_pos = lambda: pos
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))           # hover=True, Leave hiç gelmiyor
+    p._poll()
+    assert p.isVisible()                                       # henüz 0,4 sn dolmadı
+    p._still_since -= 0.5
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_edge_freeze_center_stays_and_moving_stays(qapp, monkeypatch):
+    from PySide6.QtCore import QPoint
+    p = _edge_panel(monkeypatch)
+    g = p.frameGeometry()
+    c = g.center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._still_since -= 30.0                                     # panelin ortasında hiç kıpırdamıyor: okuyor
+    p._poll()
+    assert p.isVisible()
+    edge = [QPoint(g.left() + 5, c.y())]
+    p._cursor_pos = lambda: edge[0]
+    p._poll()
+    edge[0] = QPoint(g.left() + 6, c.y())                      # kenara yakın ama hareket ediyor
+    p._poll()
+    assert p.isVisible()
+    p._tab.close()
+
+
+def test_edge_freeze_disabled_off_xcb(qapp):
+    from aphrodite import panel as pm
+    assert pm.edge_heuristic_enabled() == (pm.QGuiApplication.platformName() == "xcb")
+
+
+def test_tuck_button_only_in_minimal_and_tucks(qapp):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    assert p.btn_tuck.isHidden() and p.btn_min.text() == "-"   # normal kipte `-` hâlâ küçültür
+    p.btn_min.click()
+    assert p.minimal and not p.btn_tuck.isHidden() and p.btn_min.text() == "[]"
+    p.show()
+    p.btn_tuck.click()
+    assert not p.isVisible() and p.minimal and p._tab.isVisible()   # şerit kalır, kip açık
+    p._tab.close()

@@ -54,6 +54,11 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
 
 log = logging.getLogger(__name__)
 
+
+def edge_heuristic_enabled() -> bool:
+    """Donma sezgisi yalnızca xcb/XWayland yolunda (orada Leave düğme basılı değilken hiç gelmiyor)."""
+    return QGuiApplication.platformName() == "xcb"
+
 DEBUG_PANEL = os.environ.get("APHRODITE_DEBUG_PANEL") == "1"   # kapalı varsayılan; açıkken her poll/olay bir satır yazar
 
 
@@ -77,6 +82,8 @@ TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
 HIDE_DELAY_MS = 150
 FROZEN_S = 0.8     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
+EDGE_BAND = 40      # XWayland: imleç panelden çıkınca konum kenara yakın bir noktada donar (Leave gelmez)
+EDGE_FREEZE_S = 0.4
 HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
 
 
@@ -151,10 +158,12 @@ class StatusPanel(QWidget):
         self.btn_water.clicked.connect(lambda: self.feed_requested.emit("water"))
         self.btn_litter.clicked.connect(lambda: self.litter_requested.emit())
         lay.addLayout(self._row)
+        self.btn_tuck = QPushButton("-")   # yalnız açılmış (kenardan kayan) panelde: hemen şeride geri yasla
+        self.btn_tuck.clicked.connect(self.tuck)
         self.btn_min, self.btn_close = QPushButton("-"), QPushButton("x")   # başlık sağ üst: küçült/geri getir, kapat
         self.btn_min.clicked.connect(self._on_min_clicked)
         self.btn_close.clicked.connect(self.close_panel)
-        for b in (self.btn_min, self.btn_close):
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
             b.setFixedSize(18, 15)
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
@@ -182,18 +191,12 @@ class StatusPanel(QWidget):
         self._lay.insertWidget(0, self.view)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
             b.setStyleSheet(self.view.btn_css)
-        for b in (self.btn_min, self.btn_close):
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
             b.setStyleSheet(self.view.btn_css + "QPushButton{padding:0px;font-size:10px}")
             b.setParent(self)
-            b.move(300 - (18 if b is self.btn_close else 40), 4)
             b.raise_()
             b.show()
-        for i, c in enumerate(("tr", "en")):
-            fb = self.flag_btns[c]
-            fb.setParent(self)
-            fb.move(300 - 40 - 6 - 2 * (20 + 3) + i * 23, 5)
-            fb.raise_()
-            fb.show()
+        self._layout_header()
         self.retranslate()
         self._lay.activate()
         self.adjustSize()
@@ -201,6 +204,30 @@ class StatusPanel(QWidget):
         if self.isVisible():
             self.view.show()
             self.update_view()
+
+    def _layout_header(self) -> None:
+        """Başlık sağ üst: [bayraklar] [-]? [küçült/geri getir] [x]. `-` (btn_tuck) yalnız minimal kipte."""
+        self.btn_close.move(300 - 18, 4)
+        self.btn_min.move(300 - 40, 4)
+        self.btn_tuck.move(300 - 62, 4)
+        self.btn_tuck.setVisible(self.minimal)
+        right = 300 - (62 if self.minimal else 40) - 6
+        for i, c in enumerate(("tr", "en")):
+            fb = self.flag_btns[c]
+            fb.setParent(self)
+            fb.move(right - 2 * 23 + i * 23, 5)
+            fb.raise_()
+            fb.show()
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
+            b.setParent(self)
+            b.raise_()
+        self.btn_tuck.setVisible(self.minimal)
+
+    def tuck(self) -> None:
+        """Açılmış paneli hemen kenar şeridine geri yasla (kip açık kalır)."""
+        if self.minimal:
+            dbg("tuck")
+            self.hide()
 
     def retranslate(self) -> None:
         """Dil değişince tüm sabit metinler ve araç ipuçları yeniden yazılır; veri çizimi update_view ile tazelenir."""
@@ -219,6 +246,7 @@ class StatusPanel(QWidget):
         self.btn_min.setText("[]" if self.minimal else "-")
         self.btn_min.setToolTip(tr("tip.restore") if self.minimal else tr("tip.minimize"))
         self.btn_close.setToolTip(tr("tip.close"))
+        self.btn_tuck.setToolTip(tr("tip.tuck"))
 
     # ---- konum / sürükleme ----
     @staticmethod
@@ -266,6 +294,7 @@ class StatusPanel(QWidget):
     def set_minimal(self, on: bool) -> None:
         self.minimal = on
         self._set_min_texts()
+        self._layout_header()
         self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
         self._hide_timer.stop()
         if on:
@@ -341,8 +370,13 @@ class StatusPanel(QWidget):
             dbg("poll", pos=pos.toTuple(), geo=self.frameGeometry().getRect(), hover=self._hover, left=self._left,
                 under=self.underMouse(), inside=inside, strict=strict, busy=busy, grace=grace, keep=keep,
                 leave=self._leave_since, outside=self._outside_since, still=self._still_since)
-        if keep:
-            self._outside_since, self._still_since = None, now
+        g = self.frameGeometry()
+        edge_frozen = (strict and not self._left and edge_heuristic_enabled() and now - self._still_since >= EDGE_FREEZE_S
+                       and (pos.x() - g.left() < EDGE_BAND or pos.y() - g.top() < EDGE_BAND or g.bottom() - pos.y() < EDGE_BAND))
+        if keep and not (edge_frozen and not busy and not grace):
+            self._outside_since = None
+            if not strict:
+                self._still_since = now
             return
         if busy or grace:
             self._outside_since = None
@@ -355,7 +389,9 @@ class StatusPanel(QWidget):
         elif self._outside_since is None:
             self._outside_since = now
         why = ""
-        if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
+        if edge_frozen:
+            why = "edge-freeze"   # imleç panelin sol/üst/alt kenarında donmuş: Leave gelmedi ama işaretçi dışarı çıkmıştır
+        elif self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
             why = "leave"
         elif not self.frameGeometry().contains(pos) and now - self._still_since >= FROZEN_S:   # panelin üstünde duran imleç "donmuş" sayılmaz
             why = "frozen"

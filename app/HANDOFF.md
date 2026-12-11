@@ -359,3 +359,9 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Hypothesis fixed: on Wayland the pointer leaves onto a native surface, `QCursor.pos` freezes on the panel edge (inside `frameGeometry`) and `underMouse()` stays sticky, so the keep-open check never failed. Now keep-open = no Leave since last Enter AND (`_hover` or pos strictly inside). `underMouse()` is no longer used. Window Leave sets `_hover=False, _left=True` and starts the 150 ms timer even if pos is frozen inside; moving the cursor inside the panel afterwards clears `_left`.
 - Debug: `APHRODITE_DEBUG_PANEL=1` writes every poll and window/widget Enter/Leave to `~/.config/aphrodite/panel-debug.log` (off by default; `panel.dbg`).
 - Tests: Leave with frozen-inside pos collapses; sticky underMouse doesn't keep open; debug log on/off.
+
+## Minimal panel: edge-freeze heuristic + tuck button
+- Debug log showed: on GNOME Wayland/XWayland leaving the panel without a button held sends NO window Leave and `QCursor.pos` freezes inside the panel near the crossed edge. So no event fix exists.
+- Heuristic (xcb only, `edge_heuristic_enabled()`): cursor unchanged ≥ `EDGE_FREEZE_S`=0.4 s and strictly inside the panel within `EDGE_BAND`=40 px of its left/top/bottom edge → collapse (`why=edge-freeze`). Frozen deeper inside = keep open; moving = keep open. Leave path (button held) unchanged. Skipped while a button is held / grace.
+- `btn_tuck` (`-`, header, only in minimal mode, left of `[]`): `tuck()` hides the panel back to the strip immediately. In normal mode `-` still minimizes. Header layout is in `_layout_header()`.
+- Debug log (`APHRODITE_DEBUG_PANEL=1`) kept.

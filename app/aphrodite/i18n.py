@@ -10,7 +10,7 @@ STRINGS: dict[str, dict[str, str]] = {
         # durum paneli
         "bar.hunger": "Hunger", "bar.thirst": "Thirst", "bar.energy": "Energy", "bar.mood": "Mood", "bar.toilet": "Toilet", "bar.claws": "Claws",
         "btn.food": "Give food", "btn.water": "Give water", "btn.litter": "Clean litter",
-        "tip.minimize": "Minimize to edge", "tip.restore": "Restore panel", "tip.close": "Close",
+        "tip.minimize": "Minimize to edge", "tip.tuck": "Tuck back into the edge", "tip.restore": "Restore panel", "tip.close": "Close",
         "tip.lang.en": "English", "tip.lang.tr": "Türkçe",
         "retro.title": "AFRODIT      DAY {n}", "retro.hunt": "HUNT", "retro.totals": "FOOD {m}  WATER {d}  LITTER {l}",
         "diary.title": "Afrodit's day",
@@ -45,7 +45,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "tr": {
         "bar.hunger": "Açlık", "bar.thirst": "Susuzluk", "bar.energy": "Enerji", "bar.mood": "Keyif", "bar.toilet": "Tuvalet", "bar.claws": "Tırnak",
         "btn.food": "Mama ver", "btn.water": "Su ver", "btn.litter": "Kumu temizle",
-        "tip.minimize": "Kenara küçült", "tip.restore": "Paneli geri getir", "tip.close": "Kapat",
+        "tip.minimize": "Kenara küçült", "tip.tuck": "Kenara geri yasla", "tip.restore": "Paneli geri getir", "tip.close": "Kapat",
         "tip.lang.en": "English", "tip.lang.tr": "Türkçe",
         "retro.title": "AFRODİT      GÜN {n}", "retro.hunt": "AV", "retro.totals": "MAMA {m}  SU {d}  KUM {l}",
         "diary.title": "Afrodit'in günü",
