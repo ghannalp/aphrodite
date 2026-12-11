@@ -63,8 +63,9 @@ def test_most_urgent_priority_and_feature_flags():
     assert most_urgent(Needs(hunger=0.7, energy=0.5), on) == "food"
     assert most_urgent(Needs(hunger=0.5, energy=0.5), on) is None        # yalnız hafif: harekete geçmez
     assert most_urgent(Needs(toilet=0.9, energy=0.05), on) == "sleep"    # enerji < %10: uyku hepsinden önce
-    # kum kabı çizimi yokken (litter kapalı) tuvalet etkilemez; kaplar açık
-    assert most_urgent(both) == "water"
+    # varsayılan: kum kabı da açık (tuvalet en önde); litter kapalıysa tuvalet etkilemez
+    assert most_urgent(both) == "toilet"
+    assert most_urgent(both, {"bowls": True}) == "water"
     assert most_urgent(both, {}) is None
     assert most_urgent(Needs(energy=0.05)) == "sleep"
 

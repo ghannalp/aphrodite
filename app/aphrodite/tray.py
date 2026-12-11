@@ -37,9 +37,13 @@ class Tray(QObject):
     status_requested = Signal()
     feed_requested = Signal(str)     # "food" | "water"
     palette_changed = Signal(str)    # palet kimliği
+    litter_type_changed = Signal(str)      # "open" | "hooded"
+    litter_palette_changed = Signal(str)   # kum kabı paleti
+    litter_clean_requested = Signal()
 
     def __init__(self, autostart_on: bool, parent: QObject | None = None,
-                 palettes: list[dict] | None = None, palette: str = "") -> None:
+                 palettes: list[dict] | None = None, palette: str = "",
+                 litter: dict | None = None, litter_type: str = "", litter_palette: str = "") -> None:
         super().__init__(parent)
         self.icon = QSystemTrayIcon(placeholder_icon(), self)
         self.icon.setToolTip("Afrodit")
@@ -56,6 +60,8 @@ class Tray(QObject):
         self.menu.addAction(self.act_status)
         self.menu.addAction(self.act_food)
         self.menu.addAction(self.act_water)
+        self.act_litter_clean = QAction("Kum temizle", self.menu)
+        self.menu.addAction(self.act_litter_clean)
         self.palette_menu = self.menu.addMenu("Kap rengi")
         self.palette_group = QActionGroup(self.palette_menu)
         self.palette_actions: dict[str, QAction] = {}
@@ -68,6 +74,25 @@ class Tray(QObject):
             self.palette_actions[p["id"]] = a
             a.triggered.connect(lambda _=False, pid=p["id"]: self.palette_changed.emit(pid))
         self.palette_menu.setEnabled(bool(palettes))
+        info = litter or {"types": [], "palettes": []}
+        self.litter_menu = self.menu.addMenu("Kum kabı")
+        self.litter_actions: dict[str, QAction] = {}
+        self.litter_palette_actions: dict[str, QAction] = {}
+        for items, cur, sig, store in ((info["types"], litter_type, self.litter_type_changed, self.litter_actions),
+                                       (info["palettes"], litter_palette, self.litter_palette_changed, self.litter_palette_actions)):
+            if store is self.litter_palette_actions:
+                self.litter_menu.addSeparator()
+            group = QActionGroup(self.litter_menu)
+            for it in items:
+                a = QAction(it.get("name", it["id"]), self.litter_menu)
+                a.setCheckable(True)
+                a.setChecked(it["id"] == cur)
+                group.addAction(a)
+                self.litter_menu.addAction(a)
+                store[it["id"]] = a
+                a.triggered.connect(lambda _=False, i=it["id"], s=sig: s.emit(i))
+            setattr(self, "_grp%d" % len(store), group)   # grup nesneleri yaşasın
+        self.litter_menu.setEnabled(bool(info["types"]))
         self.menu.addSeparator()
         for a in (self.act_visible, self.act_sleep, self.act_auto):
             self.menu.addAction(a)
@@ -81,6 +106,7 @@ class Tray(QObject):
         self.act_status.triggered.connect(self.status_requested)
         self.act_food.triggered.connect(lambda: self.feed_requested.emit("food"))
         self.act_water.triggered.connect(lambda: self.feed_requested.emit("water"))
+        self.act_litter_clean.triggered.connect(self.litter_clean_requested)
         self.icon.setContextMenu(self.menu)
 
     def _on_visible(self) -> None:

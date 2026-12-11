@@ -43,7 +43,7 @@ IDLE_ANIM = {"walk": "walk", "stand": "stand_idle", "sit": "sit_idle", "loaf": "
              "sleep_curl": "sleep_curl", "sleep_side": "sleep_side",
              "sit_corner": "sit_corner", "loaf_front": "loaf_front", "sleep_front": "sleep_front",
              "kneading": "knead_loop", "stalk": "stalk", "crouch": "crouch", "run": "run", "eat": "eat", "drink": "drink",
-             "litter": "litter_squat", "litter_up": "litter_squat", "litter_hood": "litter_squat"}
+             "litter": "litter_squat", "litter_up": "litter_squat", "litter_hood": "litter_hooded_wait"}
 
 # Mikro hareketler: durum → (kısa animasyon, ağırlık). Uyku ve yürüme döngüsünde nefes/adım zaten sürer.
 MICRO: dict[str, list[tuple[str, float]]] = {
@@ -107,6 +107,7 @@ ANIM_STATES: dict[str, tuple[str, str]] = {
     "sit_wait_bowl": ("sit", "sit"),
     "drag_scruff": ("stand", "stand"), "scruff_land": ("stand", "stand"),
     "litter_squat": ("litter", "litter"),
+    "litter_hooded_wait": ("litter_hood", "litter_hood"),
 }
 for _st in ("sit_corner", "loaf_front", "sleep_front", "stalk", "crouch", "run", "eat", "drink"):
     ANIM_STATES[_st] = (_st, _st)

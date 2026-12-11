@@ -149,6 +149,11 @@ def load_library(assets_dir: Path) -> Library:
                 ok = [n for n in opts if n in lib]
                 if len(ok) > 1 or (ok and ok[0] != base):
                     lib.variants[base] = ok
+    hi = lib.get("litter_hooded_in")
+    if hi is not None and hi.frames:   # kapaklı kap: kedi içeride, gizli bekleme = girişin son (boş) karesi döngüde
+        from dataclasses import replace
+        lib["litter_hooded_wait"] = replace(hi, name="litter_hooded_wait", loop=True, _mirror=None,
+                                            frames=[replace(hi.frames[-1], dx=0, ms=500)])
     _trim_heap()
     return lib
 

@@ -51,7 +51,7 @@ def test_panel_updates_only_while_visible_and_fills_bars(qapp):
     pan.show()
     assert pan._timer.isActive() and pan.bars["hunger"].value == pytest.approx(0.9)
     assert "Bugünkü avlar" in pan.hunts.text() and "1. gün" in pan.days.text()
-    assert not pan.btn_litter.isEnabled()
+    assert pan.btn_litter.isEnabled()
     got = []
     pan.feed_requested.connect(got.append)
     pan.btn_food.click(); pan.btn_water.click()

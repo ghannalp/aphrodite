@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import states
+from .props import HOODED_OUT_DX
 from .hunt import (CursorTracker, GIVEUP_PX, HUNT_MIN_ENERGY, POUNCE_REACH, BODY_HEIGHT_PX, dist, is_caught)
 from .needs import DRINK_FALL, EAT_FALL, FEATURES, Needs, bump_mood, drain_energy, level, most_urgent, reset_claws
 
@@ -50,6 +51,9 @@ IDLE_TARGETS = ("sit", "loaf", "loaf_front", "sleep", "stand")
 SATED = 0.10                 # yerken/içerken bu seviyeye inince doyar
 MEAL_CHUNK_S = 6.0           # yeme/içme döngüsü bu uzunlukta parçalarla oynar (kap yavaş yavaş boşalır)
 WAIT_ROUNDS = 3              # boş kabın başında bekleme turu; sonra vazgeçer
+HOODED_WAIT_S = (2.0, 3.0)   # kapaklı kap: kedi içeride, kap bu kadar sallanır
+SQUAT_S = (2.4, 4.8)         # çömelme döngüsü 2,4 sn: bir ya da iki tur
+LITTER_RELIEF = 0.05         # kullanım sonrası tuvalet ihtiyacı
 GIVEUP_S = (900.0, 1500.0)   # vazgeçince bu kadar süre kaba gitmez (kullanıcı doldurursa hemen gider)
 MEAL_ANIMS = {"food": ("stand_to_eat", "eat", "eat_to_stand", "eat"), "water": ("stand_to_drink", "drink", "drink_to_stand", "drink")}
 
@@ -60,6 +64,7 @@ class Action:
     duration_s: float | None       # döngüler için süre; tek seferlik animasyonda None
     move_to_x: int | None = None   # yürüyüşte hedef (zemin noktası x'i)
     facing_left: bool = False      # bu eylem sırasında kedinin baktığı yön
+    teleport_x: int | None = None  # eylem başlarken kedinin zemin noktası bu x'e alınır (kapaklı kum kabından çıkış)
 
 
 class Brain:
@@ -91,6 +96,7 @@ class Brain:
         self._next_run_at = 0.0
         self.stats = {"hunts": 0, "caught": 0, "missed": 0, "runs": 0, "meals": 0}
         self.bowls = None                  # props.Bowls (yoksa kaplar kapalı)
+        self.litter = None                 # props.Litter (yoksa kum kabı kapalı)
         self._meal: dict | None = None     # {"kind", "phase": "eat"|"wait", "n"}
         self._giveup_until: dict[str, float] = {}
 
@@ -182,7 +188,10 @@ class Brain:
 
     # --- iç işler ---
     def _emit(self, act: Action) -> Action:
+        if act.anim == "litter_hooded_out":
+            self.facing_left = not self.facing_left   # kabın içinden ters yöne çıkar
         act.facing_left = self.facing_left
+        self._litter_effects(act)
         if act.anim == "turn":
             self.facing_left = not self.facing_left   # dönüş bittiğinde yön değişmiş olur
         if act.anim == "wall_scratch":
@@ -193,6 +202,18 @@ class Brain:
             self.x = act.move_to_x
         return act
 
+    def _litter_effects(self, act: Action) -> None:
+        """Kum kabı durumu ve tuvalet ihtiyacı: açık tipte `litter_cover` başlarken, kapaklıda çıkışta kap `used` olur."""
+        L = self.litter
+        if L is None:
+            return
+        if act.anim == "litter_hooded_wait":
+            L.state = "wobble"
+        elif act.anim in ("litter_cover", "litter_hooded_out"):
+            L.state = "used"
+            self.needs = replace(self.needs, toilet=min(self.needs.toilet, LITTER_RELIEF))
+            self.stats["litter"] = self.stats.get("litter", 0) + 1
+
     def on_grabbed(self) -> None:
         """Kullanıcı kediyi tuttu: sürüyen eylem zinciri, av, yemek planı ve bekleyen kesinti hepsi geçersiz.
         (Eski hedef x'ler artık yanlış yeri gösterir; kedi bırakılınca yeniden karar verir.)"""
@@ -201,6 +222,10 @@ class Brain:
         self._hunt = self._meal = None
         self._hunt_request = None
         self.interrupt_pending = False
+        if self.state.startswith("litter"):   # çömelmişken tutuldu: kum kabına dönmez
+            self.state = "stand"
+            if self.litter is not None and self.litter.state == "wobble":
+                self.litter.state = "used"
         self.tracker.consume()
         if self.state in ("crouch", "stalk", "pounced", "hunt"):
             self.state = "stand"
@@ -212,6 +237,8 @@ class Brain:
         self.interrupt_pending = True
 
     def _on_interrupt(self) -> None:
+        if self.state.startswith("litter"):   # kum kabındaki zincir yarıda kesilmez (kedi kapta gizli olabilir)
+            return
         self._queue.clear()
         self._pending_dwell = None
         self._dwell_state = None
@@ -352,7 +379,9 @@ class Brain:
         if most_urgent(self.needs) == "sleep":   # enerji < %10: olduğu yerde uyur
             self._plan_sleep(for_idle=False)
             return
-        for kind in ("water", "food"):   # öncelik: su > yemek (tuvalet kum kabıyla gelecek)
+        if most_urgent(self.needs) == "toilet" and self._plan_litter(now_s):
+            return
+        for kind in ("water", "food"):   # öncelik: tuvalet > su > yemek
             if self._meal_wanted(kind) and self._plan_meal(kind, now_s):
                 return
         if FEATURES.get("claws") and level(self.needs.claws) >= 2 and self._ok("wall_scratch", "turn") and self.state != "sit_corner":
@@ -406,6 +435,38 @@ class Brain:
         q += self._transition_actions(st, "sit" if empty else "stand")
         self._queue = q
         self._meal = {"kind": kind, "phase": "wait" if empty else "eat", "n": 0, "face_left": face_left, "x": sx}
+        return True
+
+    def _plan_litter(self, now_s: float) -> bool:
+        """Kum kabına yürür (kedi hangi yandaysa o yandan), girer, işini görür, çıkar. Kap kirliyse/çizim eksikse False."""
+        L = self.litter
+        hooded = L is not None and L.type == "hooded"
+        anims = ("litter_hooded_in", "litter_hooded_wait", "litter_hooded_out") if hooded else \
+                ("litter_in", "litter_squat", "litter_cover", "litter_out")
+        if L is None or L.state != "clean" or not self._ok("turn", "stand_idle", *anims):
+            return False
+        sx, face_left = L.stand_spot(self.x)
+        lo, hi = self.bounds
+        if not lo <= sx <= hi:
+            return False
+        L.flip = hooded and face_left
+        q: list[Action] = []
+        st, facing = self.state, self.facing_left
+        if abs(self.x - sx) > 3:
+            st, facing = self._walk_to(st, facing, self.x, sx, q)
+        if facing != face_left:
+            q += self._turn_actions(st)
+            st = "stand"
+        q += self._transition_actions(st, "stand")
+        if hooded:
+            # kare 0 çıkışta: girdiği yönün tersinde, kabın ax'ından 33 px ötede
+            out_x = L.x - HOODED_OUT_DX if face_left else L.x + HOODED_OUT_DX
+            q += [Action("litter_hooded_in", None), Action("litter_hooded_wait", self.rng.uniform(*HOODED_WAIT_S)),
+                  Action("litter_hooded_out", None, teleport_x=out_x)]
+        else:
+            q += [Action("litter_in", None), Action("litter_squat", self.rng.uniform(*SQUAT_S)),
+                  Action("litter_cover", None), Action("litter_out", None)]
+        self._queue = q
         return True
 
     def _meal_step(self, now_s: float) -> Action | None:

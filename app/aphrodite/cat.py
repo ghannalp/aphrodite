@@ -115,6 +115,8 @@ class Cat(QObject):
         if self.on_action is not None:
             self.on_action(act, self.x)
         self.facing_left = act.facing_left
+        if act.teleport_x is not None:   # kapaklı kum kabı: kedi gizliyken çıkış noktasına geçer
+            self.x = act.teleport_x
         self._action_elapsed = 0.0
         self._action_done = False
         self._play(act)

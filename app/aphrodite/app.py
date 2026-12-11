@@ -18,8 +18,8 @@ from .cat import Cat
 from .idle import IdleWatcher
 from .journal import Journal
 from .panel import StatusPanel
-from .props import Bowls, palettes
-from .propwin import BowlViews
+from .props import Bowls, Litter, litter_info, palettes
+from .propwin import BowlViews, LitterView
 from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
@@ -65,7 +65,14 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     if demo:
         brain.dwell_scale = 0.1
         bowls.food, bowls.water = 0.0, 1.0   # mama kabı boş: sit_wait_bowl görünsün, sonra tepsiden "Mama koy"
+    linfo = litter_info(ASSETS)
+    litter = Litter.from_dict(state.get("litter"), bowls.x - 260, linfo)
+    litter.clamp(world.left + 56, world.right - 56)
+    brain.litter = litter
+    if demo:
+        brain.needs.toilet = 0.7
     views = BowlViews(ASSETS, bowls, world.floor_y)
+    lview = LitterView(ASSETS, litter, world.floor_y)
     journal = Journal(state.get("first_run"), state.get("daily"))
 
     def on_tick(dt: float, st: str) -> None:
@@ -85,6 +92,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     def apply_layers(anim: str) -> None:
         """Kedi yalnız kapta yeme/içme duruşundayken sandviçte (arka < kedi < ön); aksi hâlde tüm kap pencerelerinin üstünde."""
         window.raise_()
+        if anim.startswith("litter") and anim != "litter_hooded_wait":   # kedi kum kabının arka ve ön katmanı arasında
+            lview.raise_front()
         kind = EAT_KIND.get(anim)
         views.set_active(kind)
         if kind:
@@ -96,6 +105,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         apply_layers(act.anim)
         if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):
             views.refresh()   # kap doluluğu değişti (az sayıda eylemde; her karede değil)
+        if act.anim.startswith("litter"):
+            lview.refresh()   # kum kabı: flip/used/wobble
 
     cat.on_action = on_action
 
@@ -106,21 +117,25 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
 
-    tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette)
+    tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette,
+                litter=linfo, litter_type=litter.type, litter_palette=litter.palette)
     def toggle_visible(show: bool) -> None:
         if show:
             views.show()
+            lview.show()
             cat.resume()
             views.show_front()
+            lview.show_front()
             apply_layers(cat.action.anim if cat.action else "")
         else:
             cat.pause()
             views.hide()
+            lview.hide()
 
     tray.toggle_visible.connect(toggle_visible)
     tray.toggle_sleep.connect(brain.set_manual_sleep)
@@ -135,6 +150,16 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         views.refresh()
         save()
 
+    def litter_cfg(**kw) -> None:
+        for k, v in kw.items():
+            setattr(litter, k, v)
+        lview.refresh()
+        save()
+
+    def clean_litter() -> None:
+        litter.clean()
+        lview.refresh()
+
     def show_status() -> None:
         if panel.isVisible():
             panel.hide()
@@ -148,6 +173,10 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     panel.feed_requested.connect(feed)
     tray.palette_changed.connect(set_palette)
     tray.status_requested.connect(show_status)
+    tray.litter_type_changed.connect(lambda t: litter_cfg(type=t))
+    tray.litter_palette_changed.connect(lambda p: litter_cfg(palette=p))
+    tray.litter_clean_requested.connect(clean_litter)
+    panel.litter_requested.connect(clean_litter)
 
     def set_autostart(on: bool) -> None:
         autostart.enable(RUN_SH) if on else autostart.disable()
@@ -172,9 +201,11 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     if seconds:
         QTimer.singleShot(seconds * 1000, quit_app)
 
+    lview.show()
     views.show()          # sıra: arka katman → kedi → ön katman (kedinin burnu kaseye girer)
     cat.start()
     views.show_front()
+    lview.show_front()
     apply_layers(cat.action.anim if cat.action else "")
     idle.start()
     code = app.exec()

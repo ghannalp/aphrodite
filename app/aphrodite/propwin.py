@@ -5,10 +5,10 @@ Dizilim: kap arka → kedi → kap ön. Pencereler odak almaz, tıklama almaz (g
 from __future__ import annotations
 
 from PySide6.QtCore import QObject, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QRegion
+from PySide6.QtGui import QColor, QPainter, QRegion, QTransform
 from PySide6.QtWidgets import QWidget
 
-from .props import KINDS, PROP_NAME, Bowls, Prop, load_prop
+from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop
 from .sprites import mask_from_frame
 from .xshape import set_input_region
 
@@ -213,6 +213,76 @@ class BowlViews:
                 self._timer.start(700)
         else:
             self._timer.stop()
+
+    def _tick(self) -> None:
+        self._frame += 1
+        self.refresh()
+
+
+class LitterView:
+    """Kum kabı: arka katman kedinin altında, ön katman üstünde (kapaklıda ön boş). `refresh()` model değişince çağrılır."""
+
+    def __init__(self, assets_dir, litter: Litter, floor_y: int) -> None:
+        self.assets, self.litter, self.floor_y = assets_dir, litter, floor_y
+        self.info = litter_info(assets_dir)
+        self.prop: Prop | None = None
+        self._key: tuple | None = None
+        self.back, self.front = _Layer(), _Layer()
+        self._frame = 0
+        self._timer = QTimer()
+        self._timer.timeout.connect(self._tick)
+        self.visible = False
+
+    def _load(self) -> None:
+        key = (self.litter.type, self.litter.palette)
+        if key != self._key:
+            self._key = key
+            name = LITTER_NAME.get(self.litter.type, "")
+            self.prop = load_prop(self.assets, name, self.litter.palette, self.info["default_palette"]) if name else None
+
+    def show(self) -> None:
+        self.visible = True
+        self.refresh()
+        if self.prop:
+            self.back.show()
+
+    def show_front(self) -> None:
+        if self.prop and self.visible:
+            self.front.show()
+
+    def raise_front(self) -> None:
+        if self.front.isVisible():
+            self.front.raise_()
+
+    def hide(self) -> None:
+        self.visible = False
+        self.back.hide()
+        self.front.hide()
+        self._timer.stop()
+
+    def refresh(self) -> None:
+        self._load()
+        prop = self.prop
+        st = prop.states.get(self.litter.state) if prop else None
+        if not st:
+            return
+        flip = self.litter.flip and self.litter.type == "hooded"
+        ax = prop.fw - 1 - prop.ax if flip else prop.ax   # ayna: ax sütunu sabit kalır
+        x, y = self.litter.x - ax, self.floor_y - 1 - prop.ay
+        multi = False
+        for side, win in (("back", self.back), ("front", self.front)):
+            frames = st[side].frames
+            multi = multi or len(frames) > 1
+            img = frames[self._frame % len(frames)] if frames else None
+            if img is not None and flip:
+                img = img.transformed(QTransform().scale(-1, 1))
+            win.setGeometry(x, y, prop.fw, prop.fh)
+            win.set_image(img)
+        if multi and self.visible:
+            self._timer.start(max(40, st["back"].ms))
+        else:
+            self._timer.stop()
+            self._frame = 0
 
     def _tick(self) -> None:
         self._frame += 1

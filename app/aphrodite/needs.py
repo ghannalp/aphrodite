@@ -27,7 +27,7 @@ SLEEP_NOW_ENERGY = 0.10             # bunun altında kedi olduğu yerde uyur
 CATCH_UP_MAX_S = 3 * 24 * 3600      # kapalı kalma süresi en çok bu kadar işlenir (zaten acilde takılır)
 
 # Kaplar/kum kabı çizimleri gelene kadar bu davranışlar kapalı: ihtiyaç modeli işler, ama kedi özel bir şey yapmaz.
-FEATURES = {"bowls": True, "litter": False, "claws": True}
+FEATURES = {"bowls": True, "litter": True, "claws": True}
 
 
 
@@ -56,7 +56,7 @@ def tick(needs: Needs, dt_s: float, activity: str, claws_speed: float = 1.0) -> 
     energy = needs.energy + (ENERGY_RESTING if sleeping else -ENERGY_DRAIN) * dt_s
     hunger = needs.hunger + HUNGER_RISE * dt_s - (EAT_FALL * dt_s if activity == "eat" else 0)
     thirst = needs.thirst + THIRST_RISE * dt_s - (DRINK_FALL * dt_s if activity == "drink" else 0)
-    toilet = needs.toilet + TOILET_RISE * dt_s - (TOILET_FALL * dt_s if activity == "litter" else 0)
+    toilet = needs.toilet + TOILET_RISE * dt_s - (TOILET_FALL * dt_s if activity.startswith("litter") else 0)
     claws = needs.claws + CLAWS_RISE * claws_speed * dt_s
     mood = needs.mood - MOOD_FALL * dt_s
     if activity == "pet":

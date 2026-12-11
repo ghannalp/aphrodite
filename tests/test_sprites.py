@@ -14,7 +14,7 @@ def _manifest_names(assets: Path) -> list[str]:
 def test_load_library_reads_placeholders(assets_dir):
     lib = load_library(assets_dir)
     names = _manifest_names(assets_dir)
-    assert set(lib) == set(names)
+    assert set(lib) - {"litter_hooded_wait"} == set(names)   # litter_hooded_wait: yazılımla türetilir
     for name in names:
         meta = json.loads((assets_dir / f"{name}.json").read_text())
         anim = lib[name]

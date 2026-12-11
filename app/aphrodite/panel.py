@@ -18,6 +18,7 @@ ACTIVITY_TR = {
     "loaf_front": "sana bakıyor", "kneading": "yoğuruyor", "run": "koşuyor", "eat": "mama yiyor", "drink": "su içiyor",
     "sleep": "uyuyor", "sleep_curl": "kıvrılıp uyuyor", "sleep_front": "uyuyor", "stalk": "av peşinde", "crouch": "pusuda",
     "pounce": "atılıyor", "pounced": "avını yakaladı", "hunt": "avlanıyor",
+    "litter": "kum kabında", "litter_up": "kum kabında", "litter_hood": "kum kabının içinde",
 }
 SPECIAL_TR = {"sit_wait_bowl": "boş kabın başında bekliyor", "wall_scratch": "tırnağını törpülüyor", "walk_to_run": "koşmaya başlıyor"}
 
@@ -115,9 +116,7 @@ class StatusPanel(QWidget):
         self.hunts.setStyleSheet("color:#d8d0e4;font-size:12px")
         lay.addWidget(self.hunts)
         row = QHBoxLayout()
-        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Mama koy"), QPushButton("Su koy"), QPushButton("Kumu değiştir")
-        self.btn_litter.setEnabled(False)
-        self.btn_litter.setToolTip("Kum kabı çizimi gelince açılır")
+        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Mama koy"), QPushButton("Su koy"), QPushButton("Kum temizle")
         for b in (self.btn_food, self.btn_water, self.btn_litter):
             b.setStyleSheet("QPushButton{background:rgba(255,255,255,30);color:#f3eef8;border:1px solid rgba(255,255,255,50);"
                             "border-radius:6px;padding:4px 8px}QPushButton:disabled{color:#8a8298}QPushButton:hover:enabled{background:rgba(255,255,255,60)}")
