@@ -203,14 +203,24 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         win.start()
 
     def game_done(sc) -> None:
+        """Sahne nasıl kapanırsa kapansın yapılan ilerleme korunur (kap seviyesi, alınan topaklar, kullanılan paket)."""
         win = mg_win.pop() if mg_win else None
         if win is not None:
             win.deleteLater()
-        if sc.completed:
-            if sc.kind == "litter":
-                litter.sand = sc.level
-            fill_now(sc.kind)   # kap dolar / kum temizlenir (görsel yenilenir, beyin haberdar olur)
-            save()
+        sc.apply_inventory()
+        if sc.kind == "litter":
+            litter.sand = sc.level
+            if not sc.clumps:        # tüm topaklar alındı (küreğe yüklü olan da)
+                fill_now("litter")
+            lview.refresh()
+        elif sc.level > sc.level0 + 1e-6:
+            if sc.level >= 1.0:
+                fill_now(sc.kind)
+            else:
+                setattr(bowls, sc.kind, sc.level)
+                views.refresh()
+                brain.on_refill(sc.kind)
+        save()
 
     def show_status() -> None:
         if panel.isVisible():

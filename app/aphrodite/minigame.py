@@ -313,10 +313,14 @@ class Scene:
             self.tear_t = None
 
     def cancel(self) -> None:
+        """Kapatma (Esc / dışarı tık / ×): yapılan ilerleme KORUNUR; atma yolu yok."""
         self.cancelled = True
 
     def _complete(self) -> None:
         self.completed = True
+
+    def apply_inventory(self) -> None:
+        """Paketten dökülen her şey sayılır: bir kullanım düşer (iptalde de)."""
         if self.is_bag and self.used_bag:
             self.inv.set_left(self.kind, max(0, self.left_start - 1))
 
@@ -368,7 +372,7 @@ class Scene:
                     if self.kind == "litter":
                         self._finish()
                     else:
-                        self.phase = "return"
+                        self._finish()
         if self.sift_t is not None:
             self.sift_t += dt
             if self.sift_t >= SIFT_S and not self.loaded:

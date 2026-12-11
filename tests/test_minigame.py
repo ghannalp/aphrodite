@@ -75,19 +75,30 @@ def test_food_full_flow(parts):
     run(sc, 1.5)                               # eğilir ve dökülür
     assert sc.pouring and sc.ang <= -60 and 0.0 < sc.level < 1.0
     run(sc, 2.5)
-    assert sc.phase == "return" and sc.level == 1.0 and not sc.completed
-    sc.press(36, 56)
-    sc.move(70, 60)
-    sc.release(70, 60)
-    assert sc.completed and inv.food == 4      # 5 kullanımlık paketten 1
+    assert sc.phase == "finish" and sc.level == 1.0 and sc.hint() == "full" and not sc.completed
+    run(sc, 1.5)                               # ~1 sn sonra kendiliğinden kapanır
+    assert sc.completed
+    sc.apply_inventory()
+    assert inv.food == 4                       # 5 kullanımlık paketten 1
 
 
-def test_cancel_changes_nothing(parts):
+def test_cancel_before_pouring_changes_nothing(parts):
     inv = Inventory()
     sc = _scene(parts, "food", inv=inv)
     sc.press(*REST["food"]); run(sc, 1.5)
-    sc.cancel()
-    assert sc.cancelled and not sc.completed and inv.food == 0
+    sc.cancel(); sc.apply_inventory()
+    assert sc.cancelled and sc.level == 0.0 and inv.food == 0
+
+
+def test_cancel_keeps_partial_progress(parts):
+    inv = Inventory(food=3)
+    sc = _scene(parts, "food", inv=inv)
+    drag_to_pour(sc)
+    run(sc, 1.5)
+    assert 0 < sc.level < 1
+    lvl = sc.level
+    sc.cancel(); sc.apply_inventory()
+    assert sc.level == lvl and inv.food == 2   # dökülen sayılır
 
 
 def test_open_bag_continues_and_runs_out(parts):
@@ -96,7 +107,7 @@ def test_open_bag_continues_and_runs_out(parts):
     assert sc.bag_open and sc.hint() == "drag"
     drag_to_pour(sc)
     run(sc, 5)
-    sc.press(36, 56); sc.move(80, 60); sc.release(80, 60)
+    run(sc, 2); sc.apply_inventory()
     assert sc.completed and inv.food == 0       # bitti: sonraki oyunda yeni kapalı paket
 
 
@@ -116,8 +127,8 @@ def test_water_unlimited_and_no_overflow(parts):
     assert sc.bag_open and sc.phase == "play"
     drag_to_pour(sc)
     run(sc, 6)
-    assert sc.level == 1.0 and sc.phase == "return"
-    sc.press(36, 56); sc.move(36, 80); sc.release(36, 80)
+    assert sc.level == 1.0 and sc.phase == "finish"
+    run(sc, 1.5); sc.apply_inventory()
     assert sc.completed and inv == Inventory()
 
 
@@ -174,6 +185,7 @@ def test_litter_low_sand_needs_bag(parts):
     run(sc, 6)
     assert sc.level == 1.0 and sc.phase == "finish"
     run(sc, 2)
+    sc.apply_inventory()
     assert sc.completed and inv.litter == 3     # 4 kullanımlık paket
 
 
@@ -226,3 +238,13 @@ def test_tray_has_game_and_quick_actions(qapp):
     t.game_requested.connect(got.append); t.feed_requested.connect(got.append)
     t.act_game_food.trigger(); t.act_game_litter.trigger(); t.act_water.trigger()
     assert got == ["food", "litter", "water"]
+
+
+def test_litter_cancel_keeps_removed_clumps(parts):
+    sc = _scene(parts, "litter", used=True, sand=1.0)
+    n = len(sc.clumps)
+    c = sc.clumps[0]
+    sc.press(*sc.scoop); sc.move(c["x"], c["y"]); run(sc, 1.0)
+    assert sc.loaded and len(sc.clumps) == n - 1
+    sc.cancel()
+    assert len(sc.clumps) == n - 1 and sc.level == pytest.approx(0.9)
