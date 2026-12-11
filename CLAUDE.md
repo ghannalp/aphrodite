@@ -99,7 +99,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [x] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
 - [x] **Adım 9. Mama, su, kum + durum paneli:** kaplar, yeme/içme, tuvalet, balonlar, panel
-- [~] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
+- [x] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
 - [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
 - [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma
 - [~] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
@@ -130,3 +130,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-11 (5): Adım 8 bitti — geçmişteki e-posta noreply ile değiştirildi (196 commit), README İngilizce + tanıtım GIF'i (`tools/make_readme_gif.py`), depo herkese açık: https://github.com/ghannalp/aphrodite (yalnız main). Kural: GitHub'a çıkan her şey İngilizce. Sıradaki: Adım 9 kalanı (durum paneli) ya da Adım 10.
 - 2026-12-11 (6): Arayüz İngilizce (kullanıcı doğruladı), yol haritasına Adım 14 (Ubuntu paketi) ve 15 (Windows) eklendi. Sıradaki: kapları sürüklenebilir yapıp Adım 9'u kapatmak, Adım 10 çizimleri (mırlama, kafa sürtme).
 - 2026-12-12: Adım 9 bitti — kaplar yatay sürüklenir, birbirinin üstünden geçer, konum kayıtlı (kullanıcıda GEÇTİ). Adım 10 çizimleri onaylandı. İkisi main'de (`29d1658`), README'ye "şimdilik yalnız Ubuntu" kutusu + rakam tablosu. deskloaf karşılaştırması yerel (`docs/fikirler/karsilastirma-deskloaf.md`, git dışı); önerilerin hepsi onaylandı. Sıradaki: Uygulama → tanıtım kipi + sevme kodu; Paketleme oturumu → Adım 14 (sonra 15); README'ye masaüstü ekran görüntüsü.
+- 2026-12-12 (2): Ekran görüntüleri README'de (`aac2f2a`). Uygulama dalı main'e birleştirildi (`27f107a`): vitrin kipi, sevme (Adım 10 bitti), panel küçült/kapat + kenar kuralı (Wayland'de tuşsuz çıkışta Leave gelmiyor), TR/EN bayraklar. 238 test, kullanıcıda GEÇTİ. Sıradaki: Paketleme (`30ea280`) doğrulama → Adım 14, sonra 15.

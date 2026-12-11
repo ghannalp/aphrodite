@@ -32,6 +32,9 @@ This project brings her back to life on my desktop.
 - She has food and water bowls and a litter box: she gets hungry, thirsty and uses the litter box. You take care
   of her needs from the status panel or the tray menu.
 - When you step away from the computer, she goes to sleep too.
+- Click her to pet her: she sits, leans in and purrs. Rest your cursor near her and she may rub her head on it.
+- "Show all animations" in the tray menu plays every animation once, so you can see them all.
+- The interface is available in English and Turkish (flag buttons in the status panel).
 - You can pick her up by the scruff and drag her around, and slide her bowls and litter box anywhere along the
   bottom of the screen; clicks pass through to the windows below everywhere else.
 
@@ -44,7 +47,7 @@ This project brings her back to life on my desktop.
 | CPU | about 1.5% while resting, about 5% while she walks |
 | Memory | about 140 MB |
 | Network / AI | none — no network connection is ever opened |
-| Tests | 202 app tests + 42 studio tests |
+| Tests | 238 app tests + 42 studio tests |
 
 ## Screenshots
 
@@ -80,7 +83,8 @@ Open the menu from the tray icon; "Start on login" makes her start automatically
 The tray icon needs the AppIndicator extension in GNOME (enabled by default on Ubuntu).
 
 **Wayland note:** the app runs through XWayland. On Wayland the cursor position can only be read while the
-cursor is over an XWayland window, so cursor games and the edge-hidden panel may sometimes react late.
+cursor is over an XWayland window, so cursor games may sometimes react late. The edge-hidden panel closes when the cursor leaves it (or
+press its `-` button).
 
 ## How it was made
 
