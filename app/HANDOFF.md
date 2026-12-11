@@ -186,3 +186,6 @@ Sonuç (freeze/noraise/freeze,noshape hepsi aynı: ~3 sn engel sonra serbest) �
 ## Katman sırası: kedi kapların arkasından geçer (2026-12-11)
 Varsayılan kip "behind": kedi en altta, kap/kum kabı pencereleri (arka sonra ön, sonra seviye çubukları) üstünde. Yeme/içme (`EAT_KIND`) ve kum kabı kullanımı (`litter_*`, `litter_hooded_wait` hariç) "sandviç": arka < kedi < ön. `app.layer_mode_for(anim)` bunu seçer (test: tests/test_layers.py); kip değişmedikçe yeniden dizme yok. Önemli bulgu: GNOME 42/XWayland Qt `raise_()`'i bu pencerelerde YOK SAYIYOR (yığın sırası hep oluşturma sırası kalıyordu; sandviç de bu yüzden tesadüfen vardı). Çözüm: `winflags.x_raise` = EWMH `_NET_RESTACK_WINDOW` (kaynak=pager), kalıcı X bağlantısı, odak çalmaz. Pencereler eşlendikten sonra sıra 0,5 ve 1,5 sn'de yeniden kurulur (açılışta/gösterimde). Doğrulama: `_NET_CLIENT_LIST_STACKING` ile (behind: kedi ilk; yeme/litter: kedi ortada).
 Demo: cd app && QT_QPA_PLATFORM=xcb ../../../Desktop/claude/projects/Aphrodite/.venv/bin/python -m aphrodite --demo
+
+## main'e birleşti (2026-12-11)
+Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e birleştirildi (68c706b, çakışma yok; 160 pytest, 42 node, check_assets TAMAM). Bir sonraki görevden önce `git merge main`.
