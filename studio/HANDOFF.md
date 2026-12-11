@@ -75,7 +75,14 @@ commit mesajları projenin mevcut biçimini korur.
   `HEAD_TOP` = 19 döngünün kulak ucu (kafa ekleminin ±10 sütunu, `app/assets` karelerinden betikle; çakışma 0).
   Komutlar: `balloons.py preview` → `local/onizleme/balonlar.png`, `balonlar.gif`; `balloons.py scene` →
   `balon-sahne.gif` (gerçek kedi kareleriyle); `balloons.py export` (onaydan sonra; manifest `balloons`).
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✅ → D balonlar ✅ → **mini oyun çizimleri (şimdi: önce önizleme sayfası önerisi)** → **hızlı dolum
+- **Mini oyun çizimleri — İLK ÖNİZLEME SAYFASI, ONAY BEKLİYOR** (`studio/tools/minigame.py`, dışa aktarım yok).
+  Tarif: ana depo `docs/fikirler/mini-oyunlar.md` (yakın plan ekran ortasında, arka plan karartılmış). Panel 120×86
+  doğal piksel, ekranda 3×; kaplar 3/4 açıdan (seviye görünsün). `minigame.py preview` → `local/onizleme/mini-oyun-sahneler.png`
+  (mama/su/kum sahnesi, karartılmış masaüstünde) ve `mini-oyun-parcalar.png` (mama kabı 6 seviye, su kabı 4 seviye + dolu
+  çizgisi, sürahi, mama paketi kapalı/açık 5-3-1/5, kum torbası kapalı/açık, kum kabı temiz/topaklı, kürek, topaklı kürek,
+  kova kapalı/açık, tanecikler). Eğik paket/sürahinin içi yerçekimiyle en alta toplanır (`gravity_cut`).
+  Kullanıcıya sorulacak zevk soruları yöneticide (arka plan, açı, renkler).
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✅ → D balonlar ✅ → **mini oyun çizimleri (önizleme sayfası onay bekliyor)** → **hızlı dolum
   animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar
