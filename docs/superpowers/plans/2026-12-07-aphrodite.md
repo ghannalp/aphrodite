@@ -428,7 +428,7 @@ Adım 4 ve 6 bitmiş olmalı.
 - Kod: `states.py`'ye `front` durumu; beyin: `attention` yüksekken oturup öne döner, birkaç dk izler.
 - Testler: `test_front_only_entered_from_sit`, grafın bağlılık testi.
 
-## Adım 14. Kapanış
+## Adım 16. Kapanış
 
 **Kim yapar:** Ana oturum.
 

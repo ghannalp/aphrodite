@@ -103,7 +103,9 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [ ] **Adım 11. Enerji ve ek hareketler:** koşma, zıplama, yan yatma, uykuda seğirme, yüz yıkama, kuyruk sallama
 - [ ] **Adım 12. İmleçle oyun:** pusu, popo sallama, atılma, pati savurma
 - [~] **Adım 13. Önden görünüm:** kullanıcıyı izleme, yavaş göz kırpma, önden esneme
-- [ ] **Adım 14. Kapanış:** proje raporu, son README, devir notu
+- [ ] **Adım 14. Ubuntu'da tek tıkla açma:** uygulama menüsünde simge (Afrodit'i aramayla açma) + tek dosyalık paket (PyInstaller/AppImage), kodsuz kurulum
+- [ ] **Adım 15. Windows sürümü:** tıklama geçirme, boşta kalma, oturum açılınca başlat, `.exe` paketi; kullanıcı Windows'ta (dual boot) dener — tahmin 1–2 gün
+- [ ] **Adım 16. Kapanış:** proje raporu, son README, devir notu
 
 ---
 
