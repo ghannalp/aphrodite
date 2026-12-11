@@ -48,6 +48,7 @@ class Cat(QObject):
         self._x_rem = 0.0          # kesirli piksel birikimi (yumuşak hareket)
         self.lift = 0.0            # zeminden yükseklik (px): sürüklerken ve düşerken > 0
         self.dragging = False
+        self.pinned = False        # vitrin modu: yürüme yerinde sayar (x değişmez)
         self._grab_dx = 0
         self._grab_dy = 0
         self._fall_from = 0.0
@@ -269,7 +270,7 @@ class Cat(QObject):
         self.animator.tick(max(1, round(dt * 1000)))
         self.step_lift(dt)
         if not self.dragging and self.lift <= 0:
-            want = self.animator.smooth_dx() + self._x_rem
+            want = (0.0 if self.pinned else self.animator.smooth_dx()) + self._x_rem
             step = round(want)
             self._x_rem = want - step
             self.x = self.world.clamp_anchor(self.x + step, 112)

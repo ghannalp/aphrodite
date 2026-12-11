@@ -3,35 +3,32 @@ Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: 
 from __future__ import annotations
 
 import logging
+import os
 import time
+from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
+from .flags import FlagButton
+from .i18n import get_lang, tr
 from .panelthemes import DEFAULT_THEME, VIEWS, build_data
 
 from .needs import Needs
 from .winflags import make_sticky, overlay_flags
 from .states import ANIM_STATES
 
-# Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
-BARS = (("Hunger", "hunger", True), ("Thirst", "thirst", True), ("Energy", "energy", False),
-        ("Mood", "mood", False), ("Toilet", "toilet", True), ("Claws", "claws", True))
-
-ACTIVITY_TR = {
-    "walk": "walking", "stand": "standing", "sit": "sitting", "loaf": "loafing", "sit_corner": "sitting in the corner",
-    "loaf_front": "watching you", "kneading": "kneading", "run": "running", "eat": "eating", "drink": "drinking",
-    "sleep": "sleeping", "sleep_curl": "curled up asleep", "sleep_front": "sleeping", "stalk": "stalking", "crouch": "lying in ambush",
-    "pounce": "pouncing", "pounced": "caught her prey", "hunt": "hunting",
-    "litter": "in the litter box", "litter_up": "in the litter box", "litter_hood": "inside the litter box",
-}
-SPECIAL_TR = {"sit_wait_bowl": "waiting by the empty bowl", "wall_scratch": "sharpening her claws", "walk_to_run": "starting to run"}
+ACTIVITY_KEYS = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run", "eat", "drink", "sleep", "sleep_curl",
+                 "sleep_front", "stalk", "crouch", "pounce", "pounced", "hunt", "pet", "litter", "litter_up", "litter_hood")
+SPECIAL_KEYS = ("sit_wait_bowl", "wall_scratch", "walk_to_run")
 
 
 def activity_text(anim: str, state: str) -> str:
-    return SPECIAL_TR.get(anim) or ACTIVITY_TR.get(state, "relaxing")
+    if anim in SPECIAL_KEYS:
+        return tr("act.sp." + anim)
+    return tr("act." + state) if state in ACTIVITY_KEYS else tr("act.relaxing")
 
 
 def mood_band(n: Needs) -> str:
@@ -57,10 +54,36 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
 
 log = logging.getLogger(__name__)
 
+
+def edge_heuristic_enabled() -> bool:
+    """Donma sezgisi yalnızca xcb/XWayland yolunda (orada Leave düğme basılı değilken hiç gelmiyor)."""
+    return QGuiApplication.platformName() == "xcb"
+
+DEBUG_PANEL = os.environ.get("APHRODITE_DEBUG_PANEL") == "1"   # kapalı varsayılan; açıkken her poll/olay bir satır yazar
+
+
+def _debug_path() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "aphrodite" / "panel-debug.log"
+
+
+def dbg(kind: str, **kw) -> None:
+    """Hata ayıklama günlüğü (yalnızca APHRODITE_DEBUG_PANEL=1)."""
+    if not DEBUG_PANEL:
+        return
+    try:
+        path = _debug_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"{time.monotonic():.3f} {kind} " + " ".join(f"{k}={v}" for k, v in kw.items()) + "\n")
+    except OSError:
+        pass
+
 TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
-HIDE_DELAY_MS = 600
-FROZEN_S = 2.5     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
+HIDE_DELAY_MS = 150
+FROZEN_S = 0.8     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
+EDGE_BAND = 40      # XWayland: imleç panelden çıkınca konum kenara yakın bir noktada donar (Leave gelmez)
+EDGE_FREEZE_S = 0.4
 HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
 
 
@@ -94,7 +117,9 @@ class _Tab(QWidget):
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
+    language_requested = Signal(str)   # bayrak tıklandı ("en" | "tr")
     moved = Signal()                 # kullanıcı paneli sürükleyip bıraktı (konum kaydedilsin)
+    minimal_changed = Signal(bool)   # panelin kendi düğmesi kipi değiştirdi (tepsi onay kutusu + kayıt güncellensin)
 
     def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
         super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
@@ -106,13 +131,15 @@ class StatusPanel(QWidget):
         self._tab = _Tab()
         self._tab.entered.connect(self.open_panel)
         self._hide_timer = QTimer(self)
-        self._hide_timer.setInterval(200)
+        self._hide_timer.setInterval(100)
         self._hide_timer.timeout.connect(self._poll)
         self._outside_since: float | None = None
         self._seen_inside, self._opened_at = False, 0.0
         self._leave_since: float | None = None
         self._still_since, self._last_cursor = 0.0, None
         self._filtered = None
+        self._left = False    # Leave geldi ve ondan sonra Enter/imleç içeri gelmedi: panelin içinde donmuş konum açık tutmaz
+        self._hover = False   # pencere Enter/Leave olayları: imleç panelin üstünde mi (QCursor.pos'tan bağımsız, güvenilir)
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -122,7 +149,7 @@ class StatusPanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         self._lay = lay
-        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Give food"), QPushButton("Give water"), QPushButton("Clean litter")
+        self.btn_food, self.btn_water, self.btn_litter = QPushButton(), QPushButton(), QPushButton()
         self._row = QHBoxLayout()
         self._row.setContentsMargins(14, 4, 14, 14)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
@@ -131,6 +158,18 @@ class StatusPanel(QWidget):
         self.btn_water.clicked.connect(lambda: self.feed_requested.emit("water"))
         self.btn_litter.clicked.connect(lambda: self.litter_requested.emit())
         lay.addLayout(self._row)
+        self.btn_tuck = QPushButton("-")   # yalnız açılmış (kenardan kayan) panelde: hemen şeride geri yasla
+        self.btn_tuck.clicked.connect(self.tuck)
+        self.btn_min, self.btn_close = QPushButton("-"), QPushButton("x")   # başlık sağ üst: küçült/geri getir, kapat
+        self.btn_min.clicked.connect(self._on_min_clicked)
+        self.btn_close.clicked.connect(self.close_panel)
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
+            b.setFixedSize(18, 15)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
+        self.flag_btns = {c: FlagButton(c, self) for c in ("tr", "en")}   # başlık sağ üst, küçült düğmesinin solu
+        for c, fb in self.flag_btns.items():
+            fb.clicked.connect(self.language_requested)
         self.setFixedWidth(300)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.update_view)
@@ -152,12 +191,62 @@ class StatusPanel(QWidget):
         self._lay.insertWidget(0, self.view)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
             b.setStyleSheet(self.view.btn_css)
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
+            b.setStyleSheet(self.view.btn_css + "QPushButton{padding:0px;font-size:10px}")
+            b.setParent(self)
+            b.raise_()
+            b.show()
+        self._layout_header()
+        self.retranslate()
         self._lay.activate()
         self.adjustSize()
         self.update()
         if self.isVisible():
             self.view.show()
             self.update_view()
+
+    def _layout_header(self) -> None:
+        """Başlık sağ üst: [bayraklar] [-]? [küçült/geri getir] [x]. `-` (btn_tuck) yalnız minimal kipte."""
+        self.btn_close.move(300 - 18, 4)
+        self.btn_min.move(300 - 40, 4)
+        self.btn_tuck.move(300 - 62, 4)
+        self.btn_tuck.setVisible(self.minimal)
+        right = 300 - (62 if self.minimal else 40) - 6
+        for i, c in enumerate(("tr", "en")):
+            fb = self.flag_btns[c]
+            fb.setParent(self)
+            fb.move(right - 2 * 23 + i * 23, 5)
+            fb.raise_()
+            fb.show()
+        for b in (self.btn_tuck, self.btn_min, self.btn_close):
+            b.setParent(self)
+            b.raise_()
+        self.btn_tuck.setVisible(self.minimal)
+
+    def tuck(self) -> None:
+        """Açılmış paneli hemen kenar şeridine geri yasla (kip açık kalır)."""
+        if self.minimal:
+            dbg("tuck")
+            self.hide()
+
+    def retranslate(self) -> None:
+        """Dil değişince tüm sabit metinler ve araç ipuçları yeniden yazılır; veri çizimi update_view ile tazelenir."""
+        self.btn_food.setText(tr("btn.food"))
+        self.btn_water.setText(tr("btn.water"))
+        self.btn_litter.setText(tr("btn.litter"))
+        for c, fb in self.flag_btns.items():
+            fb.set_active(c == get_lang())
+            fb.setToolTip(tr("tip.lang." + c))
+        self._set_min_texts()
+        if self.view is not None and self.isVisible():
+            self.update_view()
+        self.update()
+
+    def _set_min_texts(self) -> None:
+        self.btn_min.setText("[]" if self.minimal else "-")
+        self.btn_min.setToolTip(tr("tip.restore") if self.minimal else tr("tip.minimize"))
+        self.btn_close.setToolTip(tr("tip.close"))
+        self.btn_tuck.setToolTip(tr("tip.tuck"))
 
     # ---- konum / sürükleme ----
     @staticmethod
@@ -185,11 +274,27 @@ class StatusPanel(QWidget):
         if self.minimal:
             self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
             self._leave_since, self._last_cursor, self._still_since = None, None, self._opened_at
+            self._hover, self._left = False, False
             self._hide_timer.start()
 
     # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
+    def _on_min_clicked(self) -> None:
+        """Başlıktaki küçült düğmesi: tam panel → kenar şeridi; şeritten açılmış panelde "geri getir" (şerit kalkar)."""
+        self.set_minimal(not self.minimal)
+        self.minimal_changed.emit(self.minimal)
+
+    def close_panel(self) -> None:
+        """Kapat: panel de şerit de yok (kip kapanır). Tepsi tıklaması yeniden tam paneli açar."""
+        was = self.minimal
+        self.set_minimal(False)
+        self.hide()
+        if was:
+            self.minimal_changed.emit(False)
+
     def set_minimal(self, on: bool) -> None:
         self.minimal = on
+        self._set_min_texts()
+        self._layout_header()
         self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
         self._hide_timer.stop()
         if on:
@@ -198,6 +303,8 @@ class StatusPanel(QWidget):
             self._tab.show()
         else:
             self._tab.hide()
+            if self.isVisible():                       # şeritten açılmış panel geri getirildi: kayıtlı yerine dön
+                self.move(*self.target_pos())
 
     def _place_tab(self) -> None:
         g = self._screen()
@@ -212,23 +319,37 @@ class StatusPanel(QWidget):
         return QCursor.pos()
 
     def eventFilter(self, obj, e) -> bool:
-        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir."""
+        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir.
+        Yalnızca panelin kendi penceresi dinlenir: düğme/bayrak gibi çocuk widget'ların Leave'i buraya gelmez."""
         if self.minimal and obj is self._filtered:
             if e.type() == QEvent.Leave:
+                self._hover, self._left = False, True
                 self._leave_since = time.monotonic()
+                dbg("window-leave", pos=self._cursor_pos().toTuple(), geo=self.frameGeometry().getRect())
             elif e.type() == QEvent.Enter:
+                self._hover, self._left = True, False
                 self._leave_since = None
+                dbg("window-enter", pos=self._cursor_pos().toTuple(), geo=self.frameGeometry().getRect())
         return False
 
+    def enterEvent(self, e) -> None:
+        dbg("widget-enter", under=self.underMouse())
+        super().enterEvent(e)
+
+    def leaveEvent(self, e) -> None:
+        dbg("widget-leave", under=self.underMouse())
+        super().leaveEvent(e)
+
     def _poll(self) -> None:
-        """Minimal kipte panel açıkken 200 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
-        "leave" = pencere Leave olayından ≥600 ms; "frozen" = QCursor.pos ≥2,5 sn değişmedi (imleç XWayland dışına çıkınca donar);
-        "outside" = imleç panelin (+12 px) dışında ≥600 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
+        """Minimal kipte panel açıkken 100 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
+        "leave" = pencere Leave olayından ≥150 ms; "frozen" = QCursor.pos ≥0,8 sn değişmedi (imleç XWayland dışına çıkınca donar);
+        "outside" = imleç panelin (+12 px) dışında ≥150 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
         if not self.minimal or not self.isVisible():
             self._hide_timer.stop()
             return
         now = time.monotonic()
         pos = self._cursor_pos()
+        prev_pos = self._last_cursor
         if pos != self._last_cursor:
             self._last_cursor, self._still_since = pos, now
         busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
@@ -236,6 +357,27 @@ class StatusPanel(QWidget):
         if inside:
             self._seen_inside = True
         grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
+        strict = self.frameGeometry().contains(pos)
+        if pos != prev_pos and strict:
+            self._left = False                    # imleç panelin içinde hareket ediyor: Leave'den sonra geri girmiş sayılır
+        if self._hover and not strict:
+            # Enter bayrağı takılı kalmış (Leave hiç gelmedi) ama imleç panelin dışında: bayrağa güvenme.
+            self._hover = False
+            self._leave_since = self._leave_since or now
+        # underMouse() KULLANILMAZ: XWayland'de takılı kalır. Açık tutan tek şey: Leave gelmedi VE (Enter bayrağı ya da imleç panelin içinde).
+        keep = not self._left and (self._hover or strict)
+        if DEBUG_PANEL:
+            dbg("poll", pos=pos.toTuple(), geo=self.frameGeometry().getRect(), hover=self._hover, left=self._left,
+                under=self.underMouse(), inside=inside, strict=strict, busy=busy, grace=grace, keep=keep,
+                leave=self._leave_since, outside=self._outside_since, still=self._still_since)
+        g = self.frameGeometry()
+        edge_frozen = (strict and not self._left and edge_heuristic_enabled() and now - self._still_since >= EDGE_FREEZE_S
+                       and (pos.x() - g.left() < EDGE_BAND or pos.y() - g.top() < EDGE_BAND or g.bottom() - pos.y() < EDGE_BAND))
+        if keep and not (edge_frozen and not busy and not grace):
+            self._outside_since = None
+            if not strict:
+                self._still_since = now
+            return
         if busy or grace:
             self._outside_since = None
             self._still_since = now
@@ -247,14 +389,17 @@ class StatusPanel(QWidget):
         elif self._outside_since is None:
             self._outside_since = now
         why = ""
-        if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
+        if edge_frozen:
+            why = "edge-freeze"   # imleç panelin sol/üst/alt kenarında donmuş: Leave gelmedi ama işaretçi dışarı çıkmıştır
+        elif self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
             why = "leave"
-        elif now - self._still_since >= FROZEN_S:
+        elif not self.frameGeometry().contains(pos) and now - self._still_since >= FROZEN_S:   # panelin üstünde duran imleç "donmuş" sayılmaz
             why = "frozen"
         elif self._outside_since is not None and now - self._outside_since >= HIDE_DELAY_MS / 1000:
             why = "outside"
         if why:
             log.info("panel: minimal kip, gizlendi (%s)", why)
+            dbg("hide", why=why)
             self.hide()
 
     def mousePressEvent(self, e) -> None:

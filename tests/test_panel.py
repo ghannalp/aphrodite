@@ -226,8 +226,10 @@ def test_minimal_closes_on_window_leave_and_enter_cancels(qapp):
 def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
     from PySide6.QtCore import Qt
     p = _minimal_open_panel()
-    c = p.frameGeometry().center()
+    g = p._screen()
+    c = g.topLeft()                                            # imleç panelin dışında (XWayland dışında donmuş olabilir)
     p._cursor_pos = lambda: c
+    p._opened_at -= 10.0                                       # tepsiden açılış ek süresi doldu
     p._poll()
     p._still_since -= 3.0                                      # imleç 3 sn kıpırdamadı
     p._drag = p.frameGeometry().topLeft()                      # sürükleme sürüyor
@@ -237,4 +239,207 @@ def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
     p._still_since -= 3.0
     p._poll()
     assert not p.isVisible()
+    p._tab.close()
+
+
+def test_minimal_stays_open_while_cursor_rests_over_panel(qapp):
+    from PySide6.QtCore import QEvent
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c                                  # imleç panelin içinde, hiç kıpırdamıyor
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    p._still_since -= 10.0
+    p._opened_at -= 10.0
+    p._poll()
+    assert p.isVisible()                                       # eskiden 2,5 sn sonra kapanıyordu
+    p._still_since -= 10.0
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))           # panelin üstünde değilken (içeride görünse de) kapanır
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_frozen_cursor_inside_panel_does_not_close_without_enter_event(qapp):
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._opened_at -= 10.0
+    p._still_since -= 10.0
+    p._poll()
+    assert p.isVisible()
+    p._tab.close()
+
+
+def test_minimize_and_close_buttons(qapp):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    for theme in ("retro", "diary", "card"):
+        p = StatusPanel(b, Journal(None, None), lib, theme)
+        got = []
+        p.minimal_changed.connect(got.append)
+        p.show_panel()                                         # tepsi tıklaması: yalnız tam panel
+        assert p.isVisible() and not p.minimal and not p._tab.isVisible()
+        assert p.btn_min.isVisible() and p.btn_close.isVisible()
+        p.btn_min.click()                                      # küçült: panel gider, şerit gelir
+        assert p.minimal and not p.isVisible() and p._tab.isVisible() and got == [True]
+        p._tab.entered.emit()                                  # imleç şeride değdi: panel kayar
+        assert p.isVisible() and p.btn_min.text() == "[]"
+        p.btn_min.click()                                      # geri getir: şerit kalkar, panel açık kalır
+        assert not p.minimal and p.isVisible() and not p._tab.isVisible() and got == [True, False]
+        p.btn_close.click()                                    # kapat: ne panel ne şerit
+        assert not p.isVisible() and not p._tab.isVisible() and not p.minimal
+        p.show_panel(); p.set_minimal(True); p._tab.entered.emit()
+        p.btn_close.click()                                    # şeritten açıkken kapatma: şerit de kalkar
+        assert not p.minimal and not p._tab.isVisible() and not p.isVisible() and got[-1] is False
+        p._tab.close()
+
+
+def test_minimal_closes_when_enter_seen_but_leave_never_delivered(qapp):
+    """Regresyon: Enter geldi, Leave hiç gelmedi (hover bayrağı takılı); imleç panelin dışında → ~0,6 sn sonra kapanmalı."""
+    from PySide6.QtCore import QEvent, QPoint
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    p._cursor_pos = lambda: g.center()
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    assert p._hover and p.isVisible()                          # içindeyken açık kalır
+    p._cursor_pos = lambda: QPoint(g.left() - 300, g.top())    # imleç uzaklaştı, Leave yok
+    p._poll()
+    assert not p._hover and p._leave_since is not None
+    assert p.isVisible()                                       # 600 ms dolmadı
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_minimal_snappy_timings_and_child_leave_ignored(qapp):
+    from PySide6.QtCore import QEvent
+    from aphrodite import panel as pm
+    assert pm.HIDE_DELAY_MS <= 150 and pm.FROZEN_S <= 0.8
+    p = _minimal_open_panel()
+    assert p._hide_timer.interval() <= 100
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    # imleç düğmelere/bayraklara geçerken çocuk widget'lardan gelen Leave panel penceresinin Leave'i değildir: yok sayılır
+    p.eventFilter(p.btn_food, QEvent(QEvent.Leave))
+    p.eventFilter(p.flag_btns["tr"], QEvent(QEvent.Leave))
+    assert p._hover and p._leave_since is None
+    p._poll()
+    assert p.isVisible()
+    # pencere Leave'i (imleç konumu donmuş, panelin kenarında): ~150 ms sonra kapanır
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._leave_since -= 0.2
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_minimal_leave_with_cursor_frozen_inside_panel_collapses(qapp):
+    """Gerçek Wayland durumu: imleç yerli pencereye geçti, QCursor.pos panelin kenar pikselinde donuk; yalnız pencere Leave'i gelir."""
+    from PySide6.QtCore import QEvent
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    edge = g.center()
+    p._cursor_pos = lambda: edge                               # hiç değişmeyecek, panelin içinde
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    assert p.isVisible()
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._poll()
+    assert p.isVisible()                                       # 150 ms dolmadı
+    p._leave_since -= 0.2
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_minimal_sticky_under_mouse_does_not_keep_panel_open(qapp):
+    from PySide6.QtCore import QPoint
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    far = QPoint(g.left() - 300, g.top())
+    p._cursor_pos = lambda: far
+    p.underMouse = lambda: True                                # WA_UnderMouse takılı
+    p._opened_at -= 10.0
+    p._poll()                                                  # imleç dışarıda: sayaç başlar
+    assert p.isVisible()
+    p._outside_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_debug_log_off_by_default_and_writes_when_on(qapp, tmp_path, monkeypatch):
+    from aphrodite import panel as pm
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    pm.dbg("x", a=1)
+    assert not (tmp_path / "aphrodite" / "panel-debug.log").exists()
+    monkeypatch.setattr(pm, "DEBUG_PANEL", True)
+    pm.dbg("window-leave", a=1)
+    assert "window-leave a=1" in (tmp_path / "aphrodite" / "panel-debug.log").read_text()
+
+
+def _edge_panel(monkeypatch):
+    from aphrodite import panel as pm
+    monkeypatch.setattr(pm, "edge_heuristic_enabled", lambda: True)
+    p = _minimal_open_panel()
+    p._opened_at -= 10.0
+    return p
+
+
+def test_edge_freeze_near_left_edge_collapses(qapp, monkeypatch):
+    from PySide6.QtCore import QEvent, QPoint
+    p = _edge_panel(monkeypatch)
+    g = p.frameGeometry()
+    pos = QPoint(g.left() + 21, g.center().y())               # gerçek günlük: x=1641, geo.x=1620
+    p._cursor_pos = lambda: pos
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))           # hover=True, Leave hiç gelmiyor
+    p._poll()
+    assert p.isVisible()                                       # henüz 0,4 sn dolmadı
+    p._still_since -= 0.5
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_edge_freeze_center_stays_and_moving_stays(qapp, monkeypatch):
+    from PySide6.QtCore import QPoint
+    p = _edge_panel(monkeypatch)
+    g = p.frameGeometry()
+    c = g.center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._still_since -= 30.0                                     # panelin ortasında hiç kıpırdamıyor: okuyor
+    p._poll()
+    assert p.isVisible()
+    edge = [QPoint(g.left() + 5, c.y())]
+    p._cursor_pos = lambda: edge[0]
+    p._poll()
+    edge[0] = QPoint(g.left() + 6, c.y())                      # kenara yakın ama hareket ediyor
+    p._poll()
+    assert p.isVisible()
+    p._tab.close()
+
+
+def test_edge_freeze_disabled_off_xcb(qapp):
+    from aphrodite import panel as pm
+    assert pm.edge_heuristic_enabled() == (pm.QGuiApplication.platformName() == "xcb")
+
+
+def test_tuck_button_only_in_minimal_and_tucks(qapp):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    assert p.btn_tuck.isHidden() and p.btn_min.text() == "-"   # normal kipte `-` hâlâ küçültür
+    p.btn_min.click()
+    assert p.minimal and not p.btn_tuck.isHidden() and p.btn_min.text() == "[]"
+    p.show()
+    p.btn_tuck.click()
+    assert not p.isVisible() and p.minimal and p._tab.isVisible()   # şerit kalır, kip açık
     p._tab.close()

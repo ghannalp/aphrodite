@@ -319,3 +319,49 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - On release `snap_free` keeps the spot if free, else snaps to the nearest free x (the side closer to the drop point; other side if no room; start x if nothing fits). Any order of food/water/litter is reachable (negative `water_dx` = water left of food; `stand_spot` already handles the sides).
 - New test flag: `python -m aphrodite --hungry` (works with or without `--demo`): very hungry + energetic, bowls full, cat starts at the left edge, so she walks to the food bowl immediately. Use it to test "move the bowl while she walks to it".
 - Tests: 13 in `tests/test_prop_drag.py`, 202 total.
+
+## Showcase mode (2026-12-12)
+
+- Tray: "Show all animations" / "Stop showcase". `app/aphrodite/showcase.py`: `build_order` (groups: walking/running, sitting, lying/sleeping, grooming, front view, eating/litter, hunting, petting, then "other"; every manifest animation exactly once, tracked ones skipped), `ShowcasePolicy` (Cat's policy; inserts state-graph transitions between poses; loops play 3 s; calls `on_finished` at the end), `Showcase` (start/stop: swaps `cat.policy`, `cat.pinned`, re-syncs the brain on stop).
+- Cat stays in place: `Cat.pinned` zeroes the walk displacement (treadmill). Needs frozen (`on_tick` guard), journal not fed, brain untouched. Current name: tray tooltip + log + status panel.
+- Ends on: cat click, grab, tray item, hide/sleep, or after the last animation.
+- Tests: `tests/test_showcase.py` (6).
+
+## Step 10 petting (2026-12-12)
+
+- States: new `pet` state; `sit -> pet` = `sit_to_pet`, `pet -> sit` = `pet_to_sit`, loop `pet_purr` (`IDLE_ANIM["pet"]`); `head_rub` is a special sit micro (`SPECIAL_MICROS`). `pending_step10` skip removed from `tests/test_states.py`.
+- Brain: `on_pet(now_s)` (called from `on_cat_clicked` in app.py, not during showcase; heart balloon unchanged). Standing/walking/sitting/loaf/corner -> `_plan_pet`: path to sit + `sit_to_pet`, then `pet_purr` for 4-8 s, then `_choose` queues `pet_to_sit`. Repeated clicks add 2-4 s, capped at 20 s total. Sleeping -> normal slow wake chain (no instant pet). eat/drink/litter/run/hunt/ambush -> ignored. Grab cancels. Activity `pet` raises mood (needs.tick); panel says "being petted".
+- `head_rub`: while sitting with the cursor resting within 140 px for 3 s; cooldown 3-7 min, 50 % chance -> a few times an hour at most. Checked before the hunt trigger.
+- Tests: `tests/test_petting.py` (12). Total 220 passed. Idle CPU (isolated offscreen --demo, settled): ~1.0 %.
+
+## Status panel: minimize button + stay-open fix (2026-12-12)
+
+- Tray click now opens only the full panel (`show_status`: if the edge strip exists it is removed first; click again closes). Two small buttons in the panel's top-right corner (themed with `view.btn_css`): `-` minimize (panel hides, strip appears; `minimal_changed` syncs the tray checkbox + state.json) and `x` close (`close_panel`: no panel, no strip, minimal off). When the panel is slid out from the strip the first button shows `[]` = restore (strip removed, panel stays). Tray menu item "Panel: tuck into edge" still works.
+- Slide-out collapse bug: the "frozen cursor" rule (QCursor.pos unchanged 2.5 s) closed the panel while the cursor merely rested on it. Now `_hover` (window Enter/Leave, plus `underMouse()`) keeps it open, and a frozen position inside the panel's own geometry never counts; the panel closes ~0.6 s after the real Leave event (or when the cursor is outside / frozen outside).
+- Tests: 3 new + 1 adjusted in `tests/test_panel.py`; 223 total.
+
+## Language switch (TR / EN)
+- `app/aphrodite/i18n.py`: `STRINGS["en"|"tr"]`, `tr(key, **fmt)`, `trn` (plural), `upper` (Turkish-aware), `set_lang/get_lang`. English is default and fallback; missing key → key itself.
+- Two 16x11 pixel flags (`app/aphrodite/flags.py`, drawn in code) at the top-right of the panel header, left of `-`/`x`; active one framed, other dimmed. 4x preview: `docs/flags-preview-4x.png`.
+- Switching: `StatusPanel.language_requested` → `app.change_language` → `tray.retranslate()` + `panel.retranslate()` + save (`lang` in state.json). Theme names/FIELDS/THEMES hold i18n keys now.
+- Not translated (data from manifest / ids): bowl colors, litter box names, showcase animation names, tray tooltip "Afrodit".
+- Tests: `tests/test_i18n.py` (key parity, tray switch, panel switch, persistence). Suite: 229 passing.
+
+## Minimal panel not collapsing (fix)
+- Root cause: `_poll` returned early whenever `_hover` (set by window Enter) or `underMouse()` was true. If Enter arrived but Leave never did (XWayland / widget swap under the cursor), the flag stayed stuck and the panel never closed.
+- Fix: if the flag says hovered but `QCursor.pos()` is outside `frameGeometry()`, the flag is cleared and the 600 ms leave timer starts. A frozen cursor (stuck *inside* the geometry) still counts as hovering, so the panel stays open while the cursor really is over it. Test: `test_minimal_closes_when_enter_seen_but_leave_never_delivered`.
+
+## Snappy minimal-panel collapse
+- Timings: window Leave → collapse after `HIDE_DELAY_MS`=150 ms (cancelled by Enter); outside-geometry rule 150 ms; frozen-cursor rule `FROZEN_S`=0.8 s but only when the frozen position is outside `frameGeometry()` (resting on the panel keeps it open); poll interval 100 ms (worst case ≈ 250 ms after Leave).
+- Leave events from child widgets (buttons/flags) are ignored: the filter only reacts to the panel's own QWindow. Test: `test_minimal_snappy_timings_and_child_leave_ignored`.
+
+## Minimal panel: underMouse removed + debug log
+- Hypothesis fixed: on Wayland the pointer leaves onto a native surface, `QCursor.pos` freezes on the panel edge (inside `frameGeometry`) and `underMouse()` stays sticky, so the keep-open check never failed. Now keep-open = no Leave since last Enter AND (`_hover` or pos strictly inside). `underMouse()` is no longer used. Window Leave sets `_hover=False, _left=True` and starts the 150 ms timer even if pos is frozen inside; moving the cursor inside the panel afterwards clears `_left`.
+- Debug: `APHRODITE_DEBUG_PANEL=1` writes every poll and window/widget Enter/Leave to `~/.config/aphrodite/panel-debug.log` (off by default; `panel.dbg`).
+- Tests: Leave with frozen-inside pos collapses; sticky underMouse doesn't keep open; debug log on/off.
+
+## Minimal panel: edge-freeze heuristic + tuck button
+- Debug log showed: on GNOME Wayland/XWayland leaving the panel without a button held sends NO window Leave and `QCursor.pos` freezes inside the panel near the crossed edge. So no event fix exists.
+- Heuristic (xcb only, `edge_heuristic_enabled()`): cursor unchanged ≥ `EDGE_FREEZE_S`=0.4 s and strictly inside the panel within `EDGE_BAND`=40 px of its left/top/bottom edge → collapse (`why=edge-freeze`). Frozen deeper inside = keep open; moving = keep open. Leave path (button held) unchanged. Skipped while a button is held / grace.
+- `btn_tuck` (`-`, header, only in minimal mode, left of `[]`): `tuck()` hides the panel back to the strip immediately. In normal mode `-` still minimizes. Header layout is in `_layout_header()`.
+- Debug log (`APHRODITE_DEBUG_PANEL=1`) kept.
