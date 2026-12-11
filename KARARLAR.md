@@ -78,3 +78,7 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Koşma eşikleri (ilk karar güncellendi): boş kabı kullanıcı doldurunca açlık/susuzluk ≥ %40 ise "!" balonu + KOŞARAK gelir (%60 öğün eşiğinin altında da gider). Kap zaten doluyken kendiliğinden giderken ≥ %80 ise koşar, altında yürür. Neden: eski eşik %85'ti, panel %60'ta kırmızı gösterdiği için kullanıcı "kırmızıyken yürüdü" gördü.
 - 2026-12-11 · Kaba koşma kullanıcı ekranında GEÇTİ (Uygulama `6f9eca3`): doldurma sesi tuvaletin ve öbür kabın önüne geçer; yoldayken de koşuya geçer.
 - 2026-12-11 · Av sonucu düzeltmesi (Uygulama `f7f592b`: sonuç atılış bitince canlı imleçle) kullanıcı ekranında GEÇTİ.
+- 2026-12-11 · Yürüme akıcılığı: yürürken pencere güncellemesi 25 Hz (eskisi ~30) — kullanıcı 20'yi biraz kesik, 25'i akıcı buldu; 20 Hz'te CPU %5,6→%3,9, 15 Hz ek kazanç vermiyor. Dinlenirken CPU zaten <%2.
+- 2026-12-11 · Kap doluluk çubuğu: kedi o kaptan yerken/içerken gizlenir — çubuk kedinin yüzünü kapatıyordu (kullanıcı ekran görüntüsü).
+- 2026-12-11 · Durum paneli: sürüklenir (konum kayıtta); minimal kip = sağ kenarda şerit, imleçle açılır. Kapanma: XWayland'de imleç Wayland pencerelerine geçince QCursor donuyor ve Leave gelmiyor → "imleç 2,5 sn kıpırdamadı" yoluyla kapanır (Uygulama `f2ca8ae`, kullanıcı ekranında GEÇTİ).
+- 2026-12-11 · Tepsi menüsü tıklanınca kapanır (GNOME çizer, değiştirilemez) → "Hızlı doldur" içine "Hepsini doldur" eklendi.

@@ -96,7 +96,7 @@ Durum: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti
 - [x] **Adım 4. v1 animasyonları:** yürüme, oturma, yatma, uyku (nefes), göz kırpma, uyanma zinciri, gerinme, pati yalama
 - [x] **Adım 5. Uygulama iskeleti:** şeffaf pencere, tıklama geçirme, kare yükleme, oynatıcı (yer tutucularla; 2–4 ile paralel)
 - [x] **Adım 6. Davranış beyni:** ihtiyaçlar, durum grafı + geçişler, seçim, mikro hareketler, kullanıcıyla birlikte uyuma
-- [~] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
+- [x] **Adım 7. v1 birleştirme:** gerçek kareler, tepsi menüsü, kayıt dosyası, oturum açılınca başlat, CPU < %2
 - [ ] **Adım 8. GitHub'da yayın:** README, GIF, lisanslar, herkese açık depo (ad: kullanıcı seçer)
 - [~] **Adım 9. Mama, su, kum + durum paneli:** kaplar, yeme/içme, tuvalet, balonlar, panel
 - [ ] **Adım 10. Sevme ve sürükleme:** mırlama, kafa sürtme, sarkma, konma
@@ -124,3 +124,4 @@ Her oturum sonunda 1–2 satır: tarih, ne yapıldı, sıradaki iş.
 - 2026-12-11: Adım 9 çizimleri ilerledi — kaplar+renkler, yeme/içme, ense tutuşu, açık/kapaklı kum kabı + kum renkleri, hızlı doldurma, balonlar onaylandı ve dışa aktarıldı (Stüdyo `ee5233e`). Panel 3 tarz (A/B/C), mini oyun ortada + hızlı doldurma ikisi birden. Uygulama `f377068` (ense tutuşu bağlı). Tüm oturumlar handoff + clear. Sıradaki: mini oyun çizimleri (Stüdyo), Uygulama 5 iş raporu.
 - 2026-12-11 (2): Mini oyun çizimleri + dışa aktarım (Stüdyo `445d882`) ve kodu (Uygulama `0c9e724`), balonlar (`24e09fe`) onaylandı. Ekran değiştirme hatası çözüldü (`cd5b08d`: her çalışma alanında, dikkat işareti temizlenir), kedi kapların arkasından geçer (`3c9aee0`, 160 test). Kullanıcı denemesi geçti. Sıradaki: dalları main'e birleştirme (onayla), eski prop_litter_box temizliği, Adım 7 kapanışı → Adım 8.
 - 2026-12-11 (3): Kullanıcı geri bildirimi düzeltildi ve ekranda geçti — kaba koşma (boş kap doldurulunca ≥%40, dolu kaba ≥%80; doldurma sesi tuvaletin önünde; Uygulama `6f9eca3`) ve av yakalama sonucu (`f7f592b`). 182 test. Sıradaki: Uygulama dalını main'e birleştirme (onayla), Adım 7 kapanışı.
+- 2026-12-11 (4): Adım 7 bitti, main'e birleştirildi — eski kum kabı PNG'leri silindi, 82 animasyon gerçek, boşta CPU ~%1,5 (yürürken 25 Hz, ~%5), doluluk çubuğu yüzü kapatmıyor, tepside "Hepsini doldur", panel sürüklenir + minimal kip (sağ kenar şeridi). 189 test. Sıradaki: Adım 8 (GitHub yayını, depo adı kullanıcıdan).
