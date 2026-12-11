@@ -51,6 +51,8 @@ class Cat(QObject):
         self._fall_from = 0.0
         self._fall_t = 0.0
         self.on_landed = None
+        self.on_grab = None
+        self.balloons = None   # balloons.BalloonPlayer (yoksa balon yok)
         self._pending: list[Action] = []   # sıradaki zorunlu eylemler (scruff_land → stand_idle), beyinden önce
         self._vx = 0.0                     # yumuşatılmış yatay sürükleme hızı (px/sn)
         self._prev_x = self.x
@@ -79,6 +81,8 @@ class Cat(QObject):
     def pause(self) -> None:
         """Gizlenince: pencereyi gizle, zamanlayıcıyı durdur (işlemci harcama)."""
         self._timer.stop()
+        if self.balloons is not None:
+            self.balloons.clear()
         self.window.hide()
 
     def resume(self) -> None:
@@ -157,6 +161,8 @@ class Cat(QObject):
     # --- sürükleme (basit hâli; sevme Adım 10'da) ---
     def begin_drag(self, cx: int, cy: int) -> None:
         self.dragging = True
+        if self.on_grab is not None:
+            self.on_grab()
         if hasattr(self.policy, "on_grabbed"):
             self.policy.on_grabbed()
         self._pending.clear()
@@ -282,17 +288,36 @@ class Cat(QObject):
             self.animator.set_track_target(track_index(self.x, self.world.floor_y, pos, self.facing_left,
                                                        trk["levels"], trk["step"], trk["back"]))
 
+    def _balloon_arg(self):
+        """(kare, sol, üst) ya da None: balon çapası (kuyruk ucu) başın üstünde, ekran koordinatında; aynalanmaz."""
+        bp = self.balloons
+        if bp is None:
+            return None
+        bf = bp.current()
+        if bf is None:
+            return None
+        anim = self.animator.animation
+        dx, dy = bp.head_point(anim.name if anim else "", self.facing_left, anim.view if anim else "side")
+        ax = self.x + dx
+        ay = self.world.floor_y - 1 - round(self.lift) + dy
+        return bf, ax - (bf.ax - bf.ox), ay - (bf.ay - bf.oy)
+
     def _render(self) -> None:
         # av/koşu sırasında pencere tıklama almaz: pencere duran imlecin üstüne binerse Mutter imleç odağını
         # eski pencerede tutabiliyor (bkz. HANDOFF 2e)
         self.window.set_click_through(bool(getattr(self.policy, "passive", False)))
-        self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y - round(self.lift))
+        self.window.show_frame(self.animator.current_frame, self.x, self.world.floor_y - round(self.lift),
+                               self._balloon_arg())
 
     def _schedule(self) -> None:
         act = self.action
         wait = self.animator.ms_to_next()
         if act is not None and act.duration_s is not None:
             wait = min(wait, max(1, int((act.duration_s - self._action_elapsed) * 1000)))
+        if self.balloons is not None:
+            b = self.balloons.ms_to_next()
+            if b is not None:
+                wait = min(wait, b)
         # policy kesinti isteyebilir (kullanıcı döndü vb.): en geç 250 ms'de bir bak
         if self.dragging or self.lift > 0:
             wait = min(wait, 16)

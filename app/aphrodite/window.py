@@ -35,24 +35,55 @@ class CatWindow(QWidget):
         self._region = QRegion()
         self._bbox_cache: dict[int, tuple[QRect, QRegion]] = {}
         self._applied_size = None
+        self._last_keys = (0, 0)
+        self._balloon: tuple | None = None   # (görüntü, çizim konumu, bölge, bölge konumu) — pencere koordinatında
+        self._cat_off = QPoint(0, 0)
+        self._cat_origin = QPoint(0, 0)
+        self._win_origin = QPoint(0, 0)
         self._click_through = False
         self._frame: Frame | None = None
         self._press_global: QPoint | None = None
         self._dragging = False
 
     # --- çizim ---
-    def show_frame(self, frame: Frame, x: int, floor_y: int) -> None:
+    def show_frame(self, frame: Frame, x: int, floor_y: int, balloon: tuple[Frame, int, int] | None = None) -> None:
         """Pencereyi karenin opak piksellerinin sınır kutusuna kadar daraltır ve zemin noktası (x, floor_y-1) olacak
         şekilde yerleştirir (tek `setGeometry`). Sola bakış için çağıran taraf aynalanmış animasyonu verir.
 
         Sıkı pencere: GNOME/XWayland, bir kez tıklanan pencerenin dikdörtgeni içinde input şeklini görmezden
         gelebiliyor (2026-12-07 denemesi); pencere kediden büyük olmazsa kaybedilecek tıklama alanı kalmaz.
+
+        `balloon = (kare, sol, üst)`: balon (ekran koordinatında kırpılmış görüntünün sol-üstü). Pencere balonu da
+        kapsar; görünüm şekli kedi ∪ balon, tıklama şekli yalnızca kedi (balon tıklamayı geçirir).
         """
         self._frame = frame
         key = frame.image.cacheKey()
+        bbox, region = self._shape(key, frame.image)
+        # GNOME pencereyi ekranın altından taşırmaz; kutunun alt kenarı zeminin altına inmesin
+        oy = min(floor_y - 1 - frame.ay, floor_y - (frame.oy + bbox.y() + bbox.height()))
+        cat_rect = QRect(x - frame.ax + frame.ox + bbox.x(), oy + frame.oy + bbox.y(), bbox.width(), bbox.height())
+        self._bbox, self._region = bbox, region
+        self._cat_origin = cat_rect.topLeft() - bbox.topLeft()   # kedi görüntüsünün sol-üstü (ekran)
+        rect, bkey = cat_rect, 0
+        self._balloon = None
+        if balloon is not None:
+            bf, bx, by = balloon
+            bb, br = self._shape(bf.image.cacheKey(), bf.image)
+            brect = QRect(bx + bb.x(), by + bb.y(), bb.width(), bb.height())
+            rect = cat_rect.united(brect)
+            bkey = hash((bf.image.cacheKey(), brect.x() - cat_rect.x(), brect.y() - cat_rect.y()))
+            self._balloon = (bf.image, QPoint(bx, by) - rect.topLeft(), br, brect.topLeft() - rect.topLeft())
+        self._win_origin = rect.topLeft()
+        self._cat_off = cat_rect.topLeft() - rect.topLeft()
+        self.setGeometry(rect)
+        self._apply_mask(key, bkey)
+        self.update()
+
+    def _shape(self, key: int, img) -> tuple[QRect, QRegion]:
+        """Görüntünün opak sınır kutusu ve (kutuya göre kaydırılmış) bölgesi; önbellekli."""
         cached = self._bbox_cache.get(key)
         if cached is None:
-            region = mask_from_frame(frame.image)
+            region = mask_from_frame(img)
             bbox = region.boundingRect()
             if bbox.isEmpty():
                 bbox = QRect(0, 0, 1, 1)
@@ -60,45 +91,47 @@ class CatWindow(QWidget):
             if len(self._bbox_cache) > 512:
                 self._bbox_cache.clear()
             self._bbox_cache[key] = cached
-        bbox, region = cached
-        self._bbox, self._region = bbox, region
-        # GNOME pencereyi ekranın altından taşırmaz; kutunun alt kenarı zeminin altına inmesin
-        oy = min(floor_y - 1 - frame.ay, floor_y - (frame.oy + bbox.y() + bbox.height()))
-        self.setGeometry(x - frame.ax + frame.ox + bbox.x(), oy + frame.oy + bbox.y(), bbox.width(), bbox.height())
-        self._apply_mask(key)
-        self.update()
+        return cached
 
-    def _apply_mask(self, key: int, force: bool = False) -> None:
-        sig = (key, self.width(), self.height(), self._click_through)
+    def _apply_mask(self, key: int, bkey: int = 0, force: bool = False) -> None:
+        sig = (key, bkey, self.width(), self.height(), self._click_through)
         if sig == self._applied_size and not force:
             return
         self._applied_size = sig
+        self._last_keys = (key, bkey)
         if self.isVisible():
-            self.setMask(self._region)
-            set_input_region(int(self.winId()), QRegion() if self._click_through else self._region)
+            cat_region = self._region.translated(self._cat_off)
+            shape = cat_region
+            if self._balloon is not None:
+                shape = cat_region.united(self._balloon[2].translated(self._balloon[3]))
+            self.setMask(shape)
+            set_input_region(int(self.winId()), QRegion() if self._click_through else cat_region)
 
     def set_click_through(self, on: bool) -> None:
         """Açıkken pencere hiç tıklama/fare odağı almaz (görünüm aynı kalır)."""
         if on != self._click_through:
             self._click_through = on
             if self._frame is not None:
-                self._apply_mask(self._frame.image.cacheKey())
+                self._apply_mask(*self._last_keys)
 
     def reapply_input_region(self) -> None:
         if self._frame is not None:
-            self._apply_mask(self._frame.image.cacheKey(), force=True)
+            self._apply_mask(*self._last_keys, force=True)
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
         if self._frame is not None:
-            self._apply_mask(self._frame.image.cacheKey(), force=True)
+            self._apply_mask(*self._last_keys, force=True)
 
     def paintEvent(self, _e) -> None:
         if self._frame is None:
             return
         p = QPainter(self)
         p.setCompositionMode(QPainter.CompositionMode_Source)
-        p.drawImage(-self._bbox.x(), -self._bbox.y(), self._frame.image)
+        o = self._cat_origin - self._win_origin
+        p.drawImage(o.x(), o.y(), self._frame.image)
+        if self._balloon is not None:
+            p.drawImage(self._balloon[1], self._balloon[0])
 
     # --- fare ---
     def mousePressEvent(self, e) -> None:

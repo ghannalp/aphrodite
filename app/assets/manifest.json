@@ -166,5 +166,95 @@
    "water": "prop_refill_water",
    "litter": "prop_refill_litter"
   }
+ },
+ "balloons": {
+  "names": [
+   "balloon_angry",
+   "balloon_heart",
+   "balloon_drop",
+   "balloon_food",
+   "balloon_zzz",
+   "balloon_exclaim",
+   "balloon_question"
+  ],
+  "head_top": {
+   "stand_idle": [
+    26,
+    -68
+   ],
+   "walk": [
+    29,
+    -66
+   ],
+   "walk_sniff": [
+    29,
+    -66
+   ],
+   "run": [
+    28,
+    -69
+   ],
+   "run_hop": [
+    28,
+    -74
+   ],
+   "sit_idle": [
+    15,
+    -67
+   ],
+   "loaf_idle": [
+    28,
+    -46
+   ],
+   "sleep": [
+    33,
+    -39
+   ],
+   "sleep_curl": [
+    21,
+    -32
+   ],
+   "sleep_side": [
+    35,
+    -34
+   ],
+   "stalk": [
+    34,
+    -54
+   ],
+   "crouch": [
+    35,
+    -43
+   ],
+   "eat": [
+    41,
+    -39
+   ],
+   "drink": [
+    39,
+    -36
+   ],
+   "litter_squat": [
+    26,
+    -77
+   ],
+   "loaf_front": [
+    6,
+    -43
+   ],
+   "sleep_front": [
+    6,
+    -32
+   ],
+   "knead_loop": [
+    6,
+    -43
+   ],
+   "sit_corner": [
+    -2,
+    -81
+   ]
+  },
+  "gap": 2
  }
 }

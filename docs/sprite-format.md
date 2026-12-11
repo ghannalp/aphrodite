@@ -369,5 +369,33 @@ kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağ
   kaldırılır. Döngü değildir.
 - Kapaklı kum kabında (`hooded`) dolum için çizim yok: uygulama kabı yalnız `used` → `clean` yapar (yönetici, 2026-12-11).
 
-## Ayrılan adlar (D grubu, çizilince kesinleşir)
-- Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).
+## Eki-5: Balonlar (D grubu, onaylı, app/assets'te)
+Kedinin başının üstünde kısa süre beliren küçük piksel simgeler (KARARLAR 2026-12-11: küçük, nadir, kısa).
+Paletsiz, tek dosya: `balloon_<ad>.png` (şerit) + `balloon_<ad>.json`. Uygulama balonu **aynalamaz** (sola bakan
+kedide de simge okunur kalır).
+
+| Ad | Ne zaman (öneri) | Görünüş |
+|---|---|---|
+| `balloon_angry` | kum kabı dolu | kırmızı sinir işareti |
+| `balloon_heart` | oyun / yakalama / sevme (1–2 kez) | kırmızı kalp |
+| `balloon_drop` | su kabı boş | mavi damla |
+| `balloon_food` | mama kabı boş | turuncu balık |
+| `balloon_zzz` | uykuda (nadir) | baloncuksuz, beyaz dış çizgili üç Z yukarı süzülür |
+| `balloon_exclaim` | imleci fark etti | turuncu ünlem |
+| `balloon_question` | av kaçtı | mor soru işareti |
+
+- Kare 21×20. Beyaz baloncuk (kedinin dış çizgi rengi `#3B3236`), alt satırlar hafif gölgeli, kuyruk sol altta.
+  `ax`, `ay` = **kuyruğun uç pikseli** (4, 18).
+- JSON: `{"name", "kind": "balloon", "frame_w", "frame_h", "ax", "ay", "frames": 3, "intro": [0], "loop": [1, 2],
+  "outro": [0], "ms": {"intro": 90, "loop": 450, "outro": 90}}`. Kare 0 küçük boş baloncuk (beliriş/kayboluş),
+  1–2 simgeli baloncuk (simge 1 px aşağı-yukarı). `balloon_zzz`: 4 kare, `intro`/`outro` boş, `loop` [0,1,2,3],
+  `ms.loop` 500.
+- Öneri süre: intro → loop 2–4 sn → outro (zzz uyku boyunca değil, ara ara 4–6 sn).
+- **Baş noktası:** manifest `"balloons": {"names": [...], "head_top": {<döngü>: [dx, dy]}, "gap": 2}`. `head_top`
+  kedinin o döngüdeki kulak ucunun, **kare-0 zemin noktasına** göre yeri (sağa bakarken; sola bakınca dx ters
+  işaretli), döngü boyunca en yüksek değer. Balonun çapası (kuyruk ucu) `zemin + (dx·yön, dy − gap)` noktasına konur.
+  Mikrolar ve `sit_wait_bowl` kendi döngüsünün noktasını kullanır; listede olmayan anda balon gösterilmez (ya da
+  son nokta kullanılır). Ölçüm: 19 döngünün hiçbir karesinde balon kediyle çakışmıyor.
+- Not: uygulama penceresi kedinin opak sınır kutusu kadar; balon görünürken pencere balonu da kapsamalı (balon
+  kedinin üstüne ~20 px, sağa ~17 px taşar).
+

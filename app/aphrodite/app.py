@@ -13,6 +13,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from . import autostart, persist
+from .balloons import BalloonDirector, BalloonPlayer, load_balloons
 from .brain import Brain
 from .cat import Cat
 from .idle import IdleWatcher
@@ -83,6 +84,10 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
             n.thirst = min(0.95, n.thirst + (DEMO_RATE - 1) * THIRST_RISE * dt)
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
+    cat.balloons = BalloonPlayer(load_balloons(ASSETS))
+    director = BalloonDirector(cat.balloons)
+    cat.on_grab = director.on_grabbed
+    window.clicked.connect(director.on_clicked)
 
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
 
@@ -101,6 +106,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
 
     def on_action(act, _x) -> None:
         panel.set_current_anim(act.anim)
+        director.on_action(act.anim, brain.needs, brain.stats)
         journal.on_anim(act.anim)
         apply_layers(act.anim)
         if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):

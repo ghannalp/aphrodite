@@ -140,6 +140,30 @@ def main() -> int:
         if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}: boyut")
         if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}: yarı saydam piksel")
         if not (0 <= meta.get("fill_at", -1) <= max(idx)): errs.append(f"{n}: fill_at")
+    bal = man.get("balloons") or {}
+    for n in bal.get("names", []):
+        pnames = pnames + [n]
+        pj, pp = ASSETS / f"{n}.json", ASSETS / f"{n}.png"
+        if not (pj.exists() and pp.exists()):
+            errs.append(f"{n}: JSON/PNG eksik"); continue
+        meta = json.loads(pj.read_text())
+        im = np.asarray(Image.open(pp).convert("RGBA")); total += pj.stat().st_size + pp.stat().st_size
+        fw, fh, fr = meta["frame_w"], meta["frame_h"], meta["frames"]
+        if meta.get("name") != n or meta.get("kind") != "balloon": errs.append(f"{n}: name/kind")
+        if im.shape[:2] != (fh, fw * fr): errs.append(f"{n}: boyut")
+        if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}: yarı saydam piksel")
+        if not (0 <= meta["ax"] < fw and 0 <= meta["ay"] < fh): errs.append(f"{n}: ax/ay")
+        for k in ("intro", "loop", "outro"):
+            if any(not (0 <= i < fr) for i in meta.get(k, [])): errs.append(f"{n}: {k} sırası")
+            if meta.get(k) and not (20 <= meta["ms"].get(k, 0) <= 2000): errs.append(f"{n}: ms {k}")
+        if not meta.get("loop"): errs.append(f"{n}: loop yok")
+        if any(not (im[:, i * fw:(i + 1) * fw, 3] > 0).any() for i in range(fr)): errs.append(f"{n}: boş kare")
+    if bal:
+        loops = {a for a in names}
+        for k, v in (bal.get("head_top") or {}).items():
+            if k not in loops: errs.append(f"balloons.head_top: bilinmeyen anim {k}")
+            if not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, int) for x in v)): errs.append(f"balloons.head_top[{k}]")
+        if not isinstance(bal.get("gap"), int): errs.append("balloons.gap")
     extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - set(pnames) - {"manifest"})
     if extra: warns.append(f"manifestte olmayan dosyalar: {extra}")
 

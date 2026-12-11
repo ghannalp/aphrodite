@@ -1,3 +1,10 @@
+# DEVİR (2026-12-11, balon görevi bitti)
+**Dal** `claude/uygulama-d8677c`. **133 test geçiyor.** Görev 5 (balonlar) BİTTİ; yarım iş yok.
+- `balloons.py`: `load_balloons` (manifest `balloons`), `BalloonPlayer` (intro/loop/outro zamanı, `head_point`: sola bakışta dx ters, önden görünümde ters değil, listede olmayan animasyonda son nokta), `BalloonDirector` (nadir: genel bekleme 90 sn, kullanıcı olayı 6 sn, tür başına 2–15 dk).
+- `window.py`: `show_frame(..., balloon=(kare, sol, üst))`: pencere kedi ∪ balon; görünüm şekli ikisi, **tıklama şekli yalnız kedi**; balon kalkınca sıkı kutuya döner. `cat.py`: `balloons`, `on_grab`, `_balloon_arg`, zamanlayıcı balon karesine uyanır; gizlenince balon silinir.
+- Tetikler: food/drop (hunger/thirst ≥ 0,60, eylem sınırında %50), zzz (uyku eylemi, %35), heart (av yakalandı / kediye tıklama), angry (ense tutma), exclaim (sinsi yaklaşma başladı), question (av kaçtı).
+- Ölçüm (gerçek ekran, XWayland): normal mod CPU ≈ %1,8, RSS 139 MB; aynı sürümün balonsuz tabanı aynı koşuda %3,6 (kedi yürüyüşteyse artıyor; balon etkisi yok). Demo %2, 145 MB. Balonlar gerçek ekranda gözle görülmedi, yalnız testlerde (pencere büyümesi, zaman çizelgesi, yönetmen).
+
 # DEVİR (2026-12-11, yönetici isteğiyle bağlam temizliği öncesi)
 **Dal** `claude/uygulama-d8677c`, son kod commit'i `7457418` (+ bu devir notu). **125 test geçiyor.** Yarım iş yok, çalışma ağacı temiz.
 
