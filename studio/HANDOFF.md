@@ -42,25 +42,33 @@ commit mesajları projenin mevcut biçimini korur.
   stand_idle). `drag_scruff` 60 kare = 5 yatma düzeyi (`order` [0,1,2,-1,-2], 9°/düzey) × 12 kare salınma (10 fps),
   `nape` [45,21], `lean` alanı; `scruff_land` 1,5 sn, dx 24. Sözleşme eki-4 "Sürükleme: ense tutma (onaylı)".
   GIF: `local/onizleme/anim-drag_scruff.gif`, `ense-tutma-inis.gif`.
-- **C (kum kabı) — ONAY BEKLİYOR** (`f00220a`, dışa AKTARILMADI). `anims_side.js` "Adım 9 C" bölümü (`LITTER`):
-  `litter_in` (3,6 sn, dx 69: kaba bakar, ön patiler duvarı aşar, kumda durup çömelir) → `litter_squat` (döngü 2,4 sn,
-  iki ıkınma + kuyruk ucu titrer) → `litter_cover` (4,6 sn: 3 kez kumu geriye çeker, koklar, doğrulur) → `litter_out`
-  (3,2 sn, dx 70) → `stand_idle`. Kap çapası = başlangıç zemin x + 69 (`LITTER_DX`), kumda patiler +13 px. Yeni
-  `footWalk`/`planX`: dünyada pati planı, gövde x = patilerin ortalaması, destek yüksekliği alçaktaki patiden (IK
-  kayması en çok 1–1,4 px, `local/olcum/reach3.mjs`); duvar geçişi `wall.mjs`; piksel kutuları çerçeve içinde
-  (kuyruk sol kenardan ≥ 1 px). `worldAnim` dx'i artık procFrames kare zamanıyla (T·fps tam sayı olmayan süreler
-  için; eski animasyonların dx'i birebir aynı — betikle). Test 42/42. Sözleşme eki-4 "Kum kabı (C grubu)" bölümü.
-  GIF'ler (kap mercan, arka→kedi→ön, `used` litter_cover başında): `local/onizleme/kum-kabi-zincir.gif`,
-  `kum-litter_in/squat/cover/out.gif` (`local/olcum/litter_chain.py`).
-  Onaydan sonra: dışa aktar, manifest, `check_assets.py` EDGES: `("litter_in", STAND, "litter_squat")`,
-  `("litter_cover", "litter_squat", "litter_out")` (son kare = litter_out ilk kare), `("litter_out", None, STAND)`.
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense aktarımı ✅ → C onayı (gelince dışa aktar) → **hızlı dolum
-  animasyonları** (ŞİMDİ başlanıyor; yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
+- **C (kum kabı) — ONAYLI ve DIŞA AKTARILDI** (çizim `f00220a`, aktarım `b862195`: manifest 80 animasyon, `check_assets`
+  dikişleri TAMAM). `anims_side.js` "Adım 9 C" (`LITTER`): `litter_in` (3,6 sn, dx 69) → `litter_squat` (döngü 2,4 sn) →
+  `litter_cover` (4,6 sn) → `litter_out` (3,2 sn, dx 70). Kap çapası = başlangıç zemin x + 69, kumda patiler +13 px.
+  `footWalk`/`planX` (dünyada pati planı) burada. GIF: `local/onizleme/kum-kabi-zincir.gif` (`local/olcum/litter_chain.py`).
+- **C2 (kapaklı kum kabı + kum kabı paletleri) — ONAY BEKLİYOR** (`95ab208`, dışa AKTARILMADI). Yönetici isteği:
+  kum kabı 2 tip (açık = mevcut, kapaklı = kapıdan girip kaybolur, kap sallanır, ters yöne çıkar), tip başına basit
+  paletler, kap paletlerinden bağımsız. `props.py`: `LITTER_PALETTES` gri/bej/nane, `build_litter(lp)` (açık +
+  `prop_litter_hooded` 100×88 ax 44 ay 87; durumlar clean/used/wobble 4 kare 160 ms; hepsi `back`, `front` boş;
+  kapı sol uçta, zeminden 73 px), komut `props.py litter` → `local/onizleme/kum-kaplari.png`. `render.js`: `pose.clip`
+  ([c, dir] sütunları siler). `anims_side.js` "Adım 9 C2" (`HOOD`, `HIN`, `HOUT`): `litter_hooded_in` (3,4 sn, 41 kare,
+  dx 95, kap ax = kare-0 zemin + 92), `litter_hooded_out` (5 sn, 60 kare, dx 130, kanonik kare-0 zemin = aynalı kap
+  ax − 33; `HOUT.off` 10 kuyruk sol kenara taşmasın diye; kuyruk `HOOD_TAIL_OUT` −280 + kıvrılma 60). Ölçüm (betik):
+  kapı düzlemi ihlali 0, kapı sütununda kedi en çok 71 px (kapı 73), kare kenarına taşma yok (burun sağ sütunda 1 px).
+  GIF: `local/onizleme/kapakli-zincir.gif`, `kapakli-zincir-bej.gif` (`local/olcum/hood_chain.py`; ölçüm
+  `local/olcum/hood.js`). Sözleşme eki-4 "Kum kabı tipleri ve kum kabı paletleri (C2, ÖNERİLEN)".
+  Onaydan sonra: `export()` kum kabını `LITTER_PALETTES` ile yazsın (`prop_litter_box_<gri|bej|nane>`,
+  `prop_litter_hooded_*`, manifest `props.litter`), eski `prop_litter_box_<kap paleti>` dosyalarını kaldır (yöneticiye
+  sor: uygulama okuyor olabilir), `meta_of` `state_ms`/`door` alanlarını yazsın, `check_assets.py` EDGES:
+  `("litter_hooded_in", STAND, None)`, `("litter_hooded_out", None, STAND)`.
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → **C2 kapaklı kap onayı** (gelince dışa aktar) → **hızlı dolum
+  animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar
   (eki-5) → **dolum mini oyunu** çizimleri (ayrı, sonraki grup; yönetici spesifikasyon gönderecek). Kullanıcı İKİSİNİ
   de istiyor: hızlı dolum (kendiliğinden kısa animasyon) VE kullanıcının oynadığı mini oyun (yakın plan sahne: mama
-  poşetini aç, dök, kabı yerine koy; kum: topakları kürekle çöpe at, yeni kum dök).
+  poşetini aç, dök, kabı yerine koy; kum: topakları kürekle çöpe at, yeni kum dök). Mini oyun kararı: yakın plan **ekranın ortasında**, arka plan
+  karartılmış (spesifikasyon: ana depo `docs/fikirler/mini-oyunlar.md`).
 - (Aşağısı Adım 4 dönemi.)
 - **Önceki iş (2026-12-11): DIŞA AKTARIM BİTTİ** (`b9b9e2f`). Onaylı 67 animasyon (yandan 52, önden 15; 2390 kare,
   ~1,1 MB) `app/assets/`'te, manifest **v2** (`variants`: walk → walk_sniff, run → run_hop). Tepsi simgeleri
