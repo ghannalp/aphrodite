@@ -72,3 +72,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Mini oyun hareketli kareleri (Stüdyo `cf1c9bd`: yırtma, dökme/sıçrama döngüleri, kürek, topaklar, 7 ipucu simgesi, renk varyantları) ONAYLANDI — yırtma şeridi, çöp simgesi ve kapaklı kapta açık tepsi yakın çekimi olduğu gibi kalır.
 - 2026-12-11 · Kedi kapların (mama/su/kum) arkasından geçer; kaplar önde durur, içinden geçmez. Etkileşim (yeme/içme/kum) sırasında çizim neyi gerektiriyorsa o sıra.
 - 2026-12-11 · Kedi, kapları ve paneli tüm çalışma alanlarında görünür (kullanıcı sürekli ekran değiştiriyor). Ekran değiştirme engeli yalnız açılıştaki ~3 sn; sonrası serbest.
+- 2026-12-11 · Kullanıcı denemesi GEÇTİ: balonlar, mini oyun (Esc ilerlemeyi korur, hedefte otomatik kapanır), her çalışma alanında görünme, ekran değiştirme, kedinin kapların arkasından geçmesi (Uygulama `3c9aee0`) — "her şey istediğimiz gibi".
+- 2026-12-11 · Devir (handoff + yeni oturum) kararını yönetici kendisi verir, kullanıcıya sormaz.
