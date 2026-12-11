@@ -1,38 +1,38 @@
 # Aphrodite
 
-![Afrodit yürüyor, oturuyor, esniyor ve uyuyor](docs/afrodit.gif)
+![Afrodit walks, sits, yawns and falls asleep](docs/afrodit.gif)
 
-Masaüstünüzün alt kenarında kendi kendine yaşayan, küçük bir piksel sanat kedi.
-
-*[English below](#english)*
+A small pixel-art cat that lives on its own along the bottom edge of your desktop.
 
 ## Afrodit
 
-Afrodit, üniversite yıllarımda ev arkadaşım olan kedimdi. Onu daha iki yaşındayken kaybettim. Ondan sonra
-başka bir kediyi sahiplenmeye cesaret edemedim.
+Afrodit was my roommate during my university years. I lost her when she was only two years old, and since then
+I haven't found the courage to adopt another cat.
 
-Çok sakin bir kediydi. Belgesel izlemeyi ve benimle uyumayı çok severdi. Az oyuncağı vardı; genelde ipini
-ben oynatırdım. Keyfine çok düşkündü. Ne zaman yatağa geçsem yanıma uzanır, benimle birlikte telefonda dizi
-film izlerdi.
+She was a very calm cat. She loved watching documentaries and sleeping next to me. She had only a few toys;
+most of the time I played with her using a string. She loved her comfort: whenever I got into bed, she would lie
+down beside me and watch shows and movies on my phone with me.
 
-Bu proje, onu masaüstümde yeniden yaşatmak için yapıldı.
+This project brings her back to life on my desktop.
 
-## Neler yapar?
+## What she does
 
-- Ekranın alt kenarında dolaşır, oturur, yatar, uyur; gerinir, esner, patisini yalar.
-- Çoğu zaman dinlenir (yaklaşık %70), dikkatinizi dağıtmaz. Ara sıra koşar, hayali bir fareyi kovalar.
-- İmleciniz yakında durunca pusuya yatar ve üzerine atılabilir.
-- Bazen dönüp size bakar, yavaşça göz kırpar, yoğurur.
-- Mama ve su kapları ile kum kabı vardır: acıkır, susar, tuvalete gider. Durum panelinden ve sistem
-  tepsisindeki menüden ihtiyaçlarını karşılarsınız.
-- Siz bilgisayardan uzaklaşınca o da uyur.
-- Tutup ensesinden sürükleyebilirsiniz; tıklamalar kedinin olmadığı yerlerden alttaki pencerelere geçer.
+- Wanders along the bottom of the screen, sits, loafs and sleeps; stretches, yawns and licks her paw.
+- Rests most of the time (about 70%) so she doesn't distract you. Now and then she runs or chases an
+  imaginary mouse.
+- When your cursor rests nearby, she crouches, wiggles and may pounce on it.
+- Sometimes she turns to watch you, slow-blinks and kneads.
+- She has food and water bowls and a litter box: she gets hungry, thirsty and uses the litter box. You take care
+  of her needs from the status panel or the tray menu.
+- When you step away from the computer, she goes to sleep too.
+- You can pick her up by the scruff and drag her around; clicks pass through to the windows below everywhere
+  else.
 
-İnternete bağlanmaz, yapay zekâ kullanmaz. Boştayken işlemcinin yaklaşık %1,5'ini kullanır.
+No network connection and no AI. About 1.5% CPU while idle.
 
-## Kurulum
+## Installation
 
-Ubuntu 22.04 (GNOME) üzerinde geliştirildi ve denendi.
+Developed and tested on Ubuntu 22.04 (GNOME).
 
 ```bash
 sudo apt install python3.10-venv libxcb-cursor0
@@ -50,48 +50,26 @@ python3 -m venv .venv && .venv/bin/pip install -r app/requirements.txt
 ./run.sh
 ```
 
-Sistem tepsisindeki simgeden menüyü açabilir, "Oturum açılınca başlat" ile her açılışta kendiliğinden
-başlamasını sağlayabilirsiniz. Tepsi simgesi için GNOME'da AppIndicator eklentisi açık olmalıdır
-(Ubuntu'da varsayılan olarak açıktır).
+Open the menu from the tray icon; "Oturum açılınca başlat" (start on login) makes her start automatically.
+The tray icon needs the AppIndicator extension in GNOME (enabled by default on Ubuntu).
+The app's menus are currently in Turkish.
 
-**Wayland notu:** Uygulama XWayland üzerinden çalışır. Wayland'de imlecin konumu yalnızca imleç bir XWayland
-penceresinin üzerindeyken okunabildiği için imleçle oyunlar ve kenara gizlenen panel bazen geç tepki verebilir.
+**Wayland note:** the app runs through XWayland. On Wayland the cursor position can only be read while the
+cursor is over an XWayland window, so cursor games and the edge-hidden panel may sometimes react late.
 
-## Nasıl yapıldı?
+## How it was made
 
-- **Uygulama:** Python 3.10 + PySide6 (`app/`). Kedi, kendi boyunda şeffaf bir pencerede yaşar.
-  Davranışı ihtiyaçlara (enerji, açlık, susuzluk…) dayanan küçük bir "beyin" seçer.
-- **Çizim:** Tarayıcıda çalışan bir kukla stüdyosu (`studio/`). Kedi bezier eğrili parçalardan ve eklemlerden
-  kurulur, her kare 1:1 piksele indirilir. Kareler Afrodit'in fotoğraflarından ölçülerek çizildi; gözleri buz mavisi.
-- **Kare biçimi:** [`docs/sprite-format.md`](docs/sprite-format.md).
-- **Testler:** `.venv/bin/pip install -r app/requirements-dev.txt` ardından `.venv/bin/python -m pytest`;
-  stüdyo için `node --test studio/test`.
-- Proje, Claude Code ile birlikte geliştirildi.
+- **App:** Python 3.10 + PySide6 (`app/`). The cat lives in a transparent window of her own size. A small
+  "brain" picks her behavior from her needs (energy, hunger, thirst…).
+- **Drawing:** a browser-based puppet studio (`studio/`). The cat is built from bezier-shaped parts and joints,
+  and every frame is reduced 1:1 to pixels. The poses were measured from photos of Afrodit; her eyes are ice blue.
+- **Frame format:** [`docs/sprite-format.md`](docs/sprite-format.md).
+- **Demo GIF:** `.venv/bin/python tools/make_readme_gif.py`.
+- **Tests:** `.venv/bin/pip install -r app/requirements-dev.txt`, then `.venv/bin/python -m pytest`;
+  for the studio, `node --test studio/test`.
+- Built together with Claude Code.
 
-## Lisans
+## License
 
-- Kod: [MIT](LICENSE)
-- Çizimler (`app/assets/` ve `studio/js/cat/`): [CC BY 4.0](LICENSE-ART.md)
-
----
-
-## English
-
-A small pixel-art cat that lives on its own along the bottom edge of your desktop.
-
-**Afrodit** was my roommate during my university years. I lost her when she was only two, and I haven't had the
-heart to adopt another cat since. She was very calm. She loved watching documentaries and sleeping next to me.
-She had few toys; usually I played with her using a string. She loved her comfort: whenever I got into bed, she
-would lie down beside me and watch shows on my phone with me. This project brings her back to my desktop.
-
-**What she does:** walks, sits, loafs, sleeps, stretches, yawns and grooms; mostly rests (~70% of the time) so
-she isn't distracting; sometimes runs or chases an imaginary mouse; stalks and pounces at a resting cursor;
-turns to watch you and slow-blinks; eats, drinks and uses her litter box (fill them from the status panel or the
-tray menu); sleeps when you're away. You can drag her by the scruff; clicks pass through everywhere else.
-No network, no AI. About 1.5% CPU while idle.
-
-**Install** (developed on Ubuntu 22.04, GNOME): run the commands in [Kurulum](#kurulum) above. The app runs
-through XWayland; on Wayland the cursor position is only visible over XWayland windows, so cursor games and the
-edge-hidden panel may react late.
-
-**License:** code [MIT](LICENSE), artwork [CC BY 4.0](LICENSE-ART.md).
+- Code: [MIT](LICENSE)
+- Artwork (`app/assets/` and `studio/js/cat/`): [CC BY 4.0](LICENSE-ART.md)
