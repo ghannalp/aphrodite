@@ -84,4 +84,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Tepsi menüsü tıklanınca kapanır (GNOME çizer, değiştirilemez) → "Hızlı doldur" içine "Hepsini doldur" eklendi.
 - 2026-12-11 · Depo adı: `aphrodite` (ghannalp/aphrodite, herkese açık) — kullanıcı seçimi; geçmişteki e-posta noreply ile değiştirildi
 - 2026-12-11 · Yayın dili: GitHub'da yayınlanan her şey İngilizce (README çevrildi); genel kural ~/.claude/CLAUDE.md'ye eklendi — kullanıcı kararı
-- 2026-12-11 · Uygulama arayüzü İngilizce (`393512b`): menü, panel, mini oyun, manifest renk adları; kedinin adı arayüzde "Afrodit" kalır; log/yorumlar ve stüdyo Türkçe kaldı
+- 2026-12-11 · Uygulama arayüzü İngilizce (`393512b`): menü, panel, mini oyun, manifest renk adları; kedinin adı arayüzde "Afrodit" kalır; log/yorumlar ve stüdyo Türkçe kaldı — kullanıcı ekranda doğruladı
