@@ -4,7 +4,7 @@
 - Akış: **mama** kabı tamamen boş olmalı (değilse "bekle" ipucu); kapalı paket basılı tutunca yırtılır (~0,8 sn), sürükle, kabın üstüne gelince otomatik eğilir, ağız ≤ −60° ve kabın üstündeyken akar (~2,5 sn); dolunca kabı sürükle (≥18 px) → tamam. Paket 5 kullanımlık, seviye karesi kalanla değişir. **Su**: sürahi sınırsız, taşmaz. **Kum**: kürekle topağı elemek (0,8 sn) → kovaya (açık kova + dökme animasyonu); her topak kumu 0,1 düşürür (en az 0,2); kum < 0,7 ise kum paketi (4 kullanım) tepsiye dökülür; temiz+dolu tepside "tamam" ipucu ve kendiliğinden kapanır.
 - Tepsi menüsü: "Mama koy… / Su koy… / Kum temizle…" = mini oyun; **"Hızlı doldur"** alt menüsü = eski anında dolum (animasyonlu) korunur. Panel düğmeleri hâlâ hızlı. Varlık yüklenmezse mini oyun istenince hızlı doldurmaya düşer.
 - Kayıt: `bags` (açık paket kalanı), `litter.sand`. Açılışta deneme: `python -m aphrodite --game food|water|litter` (1,5 sn sonra sahne).
-- Ölçüm (gerçek ekran, XWayland): sahne açıkken CPU ≈ %4, RSS 148 MB (tam ekran yeniden çizimde %14 idi → yalnız panel bölgesi çiziliyor); sahne yokken boşta: aşağıdaki rapora bakın.
+- Ölçüm (gerçek ekran, XWayland): sahne açıkken CPU ≈ %4, RSS 148 MB (tam ekran yeniden çizimde %14 idi → yalnız panel bölgesi çiziliyor); sahne yokken boşta ≈ %2,4, 141 MB (kedi yürüyüşteyken; mini oyun kodu boşta hiçbir şey çalıştırmaz, önceki taban %1,8–3,6).
 - Yapılmadı / sonra: sahne dışında kedinin sahneyi izlemesi, ses yok, eğme için fare tekerleği (şimdilik yalnız otomatik eğilme), kumun kedi kullandıkça azalması.
 - Çalışma alanı hatası: kullanıcının A/B sonuçları gelmedi; gelince öncelik yine ondadır (aşağıdaki DEVİR).
 
