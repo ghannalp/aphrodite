@@ -223,3 +223,18 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - `6f9eca3`: acele edilen kap `_choose`'da ilk planlanır (kum ve öbür kaptan önce); mevcut öğün öbür türdense `on_refill` yine keser.
   Demoda görülen kök neden: tuvalet 0,7 olduğu için kedi önce kum kabına yürüyordu.
 - 182 test yeşil.
+
+## Adım 7 kapanışı: varlık temizliği ve performans (2026-12-11)
+- Silindi (kum kabı için kullanılmayan kap paleti PNG'leri): `prop_litter_box_{ahsap,hardal,klasik,koyu,lila,mercan,pastel}.png`.
+  Kalan: gri, bej, nane + `prop_litter_box.json`. `propwin.py` kum kabında kendi varsayılanını (`default_palette`=gri) verdiği için
+  eksik palet yedeği (props.py `load_prop`) hâlâ dosya buluyor.
+- Tamlık: manifestteki 82 animasyonun hepsinin PNG+JSON'u var; `tools/make_placeholders.py` çıktısıyla bayt bayt aynı olan
+  dosya yok (yer tutucu kalmadı); manifestte geçmeyen yetim yalnız `tray_icon(.png/_22.png)` (gerçek simge, kullanılıyor).
+- Performans (gerçek uygulama, `--demo` değil; XDG ayrı, 60 sn örnek, /proc CPU tikleri; 1 çekirdeğin yüzdesi):
+  uyuyan kedi %1,4–1,6 (ilk pencere %2,2, uykuya yatarken) · varsayılan açılış (kedi yürüyüp dinleniyor) %2,4–4,6 ·
+  `--demo` (koşu, yeme, kaplar, balonlar) %4,4–7,9. RSS 144–150 MB.
+- Profil (30 sn, varsayılan açılış, cProfile): ~20 Hz zamanlayıcı; en büyük Python kalemleri `xshape.set_input_region`
+  (298 çağrı, %39 cat tick'i), `QCursor.pos` (619 çağrı, 0,4 ms/çağrı X turu), `_apply_mask`, `_alpha_bbox`.
+  Yürürken/koşarken ~30 Hz kare akışı bütçeyi aşıyor; uyku/dinlenme hedefin (<%2) altında.
+  Öneri (davranışı değiştirmez, yapılmadı): set_input_region'ı yalnız şekil/konum değişince çağır (şu an her karede),
+  QCursor.pos'u yürürken 10 Hz'e seyrelt (av/izleme dışında).
