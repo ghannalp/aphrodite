@@ -61,3 +61,6 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Durum paneli kişiselleştirilebilir: 5 hazır tarz, kullanıcı seçer (kap renkleri gibi).
 - 2026-12-11 · drag_scruff + scruff_land (ense tutuşu sürükleme ve iniş) ONAYLANDI.
 - 2026-12-11 · Doldurmada İKİ seçenek: hızlı (1–2 sn otomatik torba/sürahi animasyonu, iptal edilmedi) ve mini oyun. Yakın plan yeri için masaüstü önizlemesi (kabın üstünde / ortada) kullanıcıya gösterildi.
+- 2026-12-11 · Adım 9 C (kum kabı: litter_in/squat/cover/out, Stüdyo `f00220a`) ONAYLANDI.
+- 2026-12-11 · Kum kabı kişiselleştirme: 2 tip — AÇIK (mevcut, eşeleme animasyonlu) ve KAPALI (kapaklı; animasyon yok: Afrodit içine girer, kap biraz sallanır, geri çıkar). Her iki tipte 2–3 basit renk seçeneği.
+- 2026-12-11 · Mini oyun yakın planı ekranın ORTASINDA, arka plan karartılmış (önizleme B). İleride değişebilir.

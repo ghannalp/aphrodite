@@ -29,5 +29,5 @@ kullanıcı küçük bir yakın plan sahnede kendisi yapsın. Kedi bu sırada sa
 - Uygulama (kod): sahne penceresi, sürükle/eğ fiziği (basit), paket envanteri (kayıt dosyasında), seviyeler.
 
 ## Açık sorular (kullanıcıya)
-- Yakın plan nerede açılsın: ekranın ortasında mı, kabın hemen üstünde mi?
+- KARAR (2026-12-11): yakın plan EKRANIN ORTASINDA, arka plan karartılmış (önizleme B); ileride değişebilir.
 - KARAR (2026-12-11): iki seçenek de olacak — "hızlı doldur" (1–2 sn otomatik animasyon) ve mini oyun.
