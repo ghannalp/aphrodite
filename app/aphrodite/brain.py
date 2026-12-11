@@ -420,7 +420,8 @@ class Brain:
             self._rush.add(kind)   # sesi duydu: eşik altı (%60) olsa da hemen ve koşarak gider
             if self.on_alert is not None:
                 self.on_alert()
-        if self._meal_wanted(kind) and self._meal is None:
+        if self._meal_wanted(kind) and (self._meal is None or (kind in self._rush and self._queue)):
+            # yoldayken de (boş kaba bekleme yürüyüşü) ses duyulunca yeniden planla: koşuya geçsin
             self.interrupt_pending = True
 
     def is_red(self, kind: str) -> bool:

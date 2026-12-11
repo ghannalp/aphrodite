@@ -134,3 +134,25 @@ def test_full_bowl_walks_below_80():
 
 def test_full_bowl_runs_at_80():
     assert "run" in _full_bowl_plan(0.85)
+
+
+def test_refill_while_walking_to_empty_bowl_switches_to_run():
+    """Gerçek deneme: aç kedi boş kaba bekleme için yürürken mama dolduruldu → yürümeye devam ediyordu."""
+    b, _ = _brain(3, hunger=0.65)
+    b.bowls.x, b.x = 1200, 300
+    b.bowls.food = 0.0
+    assert b._plan_meal("food", 0.0)
+    assert b._meal["phase"] == "wait" and "walk" in _anims(b) and "run" not in _anims(b)
+    walk = next(a for a in b._queue if a.anim == "walk")
+    b._queue = b._queue[b._queue.index(walk) + 1:]   # yürüyüşün ortası: kalan zincir kuyrukta
+    b.bowls.fill("food")
+    b.on_refill("food")
+    assert b.interrupt_pending
+    b.x = 500
+    seen = []
+    for _ in range(12):
+        a = b.next_action(0.0)
+        seen.append(a.anim)
+        if a.move_to_x is not None:
+            b.x = a.move_to_x
+    assert "run" in seen, seen
