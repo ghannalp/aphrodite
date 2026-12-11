@@ -339,3 +339,10 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Tray click now opens only the full panel (`show_status`: if the edge strip exists it is removed first; click again closes). Two small buttons in the panel's top-right corner (themed with `view.btn_css`): `-` minimize (panel hides, strip appears; `minimal_changed` syncs the tray checkbox + state.json) and `x` close (`close_panel`: no panel, no strip, minimal off). When the panel is slid out from the strip the first button shows `[]` = restore (strip removed, panel stays). Tray menu item "Panel: tuck into edge" still works.
 - Slide-out collapse bug: the "frozen cursor" rule (QCursor.pos unchanged 2.5 s) closed the panel while the cursor merely rested on it. Now `_hover` (window Enter/Leave, plus `underMouse()`) keeps it open, and a frozen position inside the panel's own geometry never counts; the panel closes ~0.6 s after the real Leave event (or when the cursor is outside / frozen outside).
 - Tests: 3 new + 1 adjusted in `tests/test_panel.py`; 223 total.
+
+## Language switch (TR / EN)
+- `app/aphrodite/i18n.py`: `STRINGS["en"|"tr"]`, `tr(key, **fmt)`, `trn` (plural), `upper` (Turkish-aware), `set_lang/get_lang`. English is default and fallback; missing key → key itself.
+- Two 16x11 pixel flags (`app/aphrodite/flags.py`, drawn in code) at the top-right of the panel header, left of `-`/`x`; active one framed, other dimmed. 4x preview: `docs/flags-preview-4x.png`.
+- Switching: `StatusPanel.language_requested` → `app.change_language` → `tray.retranslate()` + `panel.retranslate()` + save (`lang` in state.json). Theme names/FIELDS/THEMES hold i18n keys now.
+- Not translated (data from manifest / ids): bowl colors, litter box names, showcase animation names, tray tooltip "Afrodit".
+- Tests: `tests/test_i18n.py` (key parity, tray switch, panel switch, persistence). Suite: 229 passing.

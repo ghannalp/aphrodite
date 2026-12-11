@@ -12,7 +12,7 @@ from PySide6.QtCore import QLockFile, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
-from . import autostart, persist
+from . import autostart, i18n, persist
 from .balloons import BalloonDirector, BalloonPlayer, load_balloons
 from .brain import Brain
 from .cat import Cat
@@ -138,6 +138,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
 
     window.clicked.connect(on_cat_clicked)
 
+    i18n.set_lang(state.get("lang") if isinstance(state.get("lang"), str) else i18n.DEFAULT_LANG)
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
     pp = state.get("panel_pos")
     if isinstance(pp, list) and len(pp) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pp):
@@ -220,7 +221,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "panel_minimal": panel.minimal, "panel_pos": list(panel.saved_pos) if panel.saved_pos else None, "bags": bags.to_dict(), **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "lang": i18n.get_lang(), "panel_minimal": panel.minimal, "panel_pos": list(panel.saved_pos) if panel.saved_pos else None, "bags": bags.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
@@ -343,7 +344,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
 
     def showcase_label(name: str, group: str, n: int, total: int) -> None:
         logging.getLogger(__name__).info("showcase %d/%d [%s] %s", n, total, group, name)
-        tray.icon.setToolTip(f"Afrodit showcase {n}/{total}: {name} ({group})")
+        tray.icon.setToolTip(i18n.tr("tray.tip_showcase", n=n, total=total, name=name, group=group))
 
     showcase.on_name = showcase_label
     showcase.on_change = lambda on: (sc_active.__setitem__(0, on), tray.set_showcase(on))
@@ -355,6 +356,14 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         if panel.isVisible():
             panel.adjustSize()
     tray.panel_theme_changed.connect(panel_theme)
+
+    def change_language(code: str) -> None:
+        i18n.set_lang(code)
+        tray.retranslate()
+        panel.retranslate()
+        save()
+    panel.language_requested.connect(change_language)
+    tray.retranslate()   # kayıtlı dil tepsi menüsüne uygulansın
 
     def panel_minimal(on: bool) -> None:
         panel.set_minimal(on)

@@ -10,28 +10,23 @@ from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPain
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
+from .flags import FlagButton
+from .i18n import get_lang, tr
 from .panelthemes import DEFAULT_THEME, VIEWS, build_data
 
 from .needs import Needs
 from .winflags import make_sticky, overlay_flags
 from .states import ANIM_STATES
 
-# Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
-BARS = (("Hunger", "hunger", True), ("Thirst", "thirst", True), ("Energy", "energy", False),
-        ("Mood", "mood", False), ("Toilet", "toilet", True), ("Claws", "claws", True))
-
-ACTIVITY_TR = {
-    "walk": "walking", "stand": "standing", "sit": "sitting", "loaf": "loafing", "sit_corner": "sitting in the corner",
-    "loaf_front": "watching you", "kneading": "kneading", "run": "running", "eat": "eating", "drink": "drinking",
-    "sleep": "sleeping", "sleep_curl": "curled up asleep", "sleep_front": "sleeping", "stalk": "stalking", "crouch": "lying in ambush",
-    "pounce": "pouncing", "pounced": "caught her prey", "hunt": "hunting", "pet": "being petted",
-    "litter": "in the litter box", "litter_up": "in the litter box", "litter_hood": "inside the litter box",
-}
-SPECIAL_TR = {"sit_wait_bowl": "waiting by the empty bowl", "wall_scratch": "sharpening her claws", "walk_to_run": "starting to run"}
+ACTIVITY_KEYS = ("walk", "stand", "sit", "loaf", "sit_corner", "loaf_front", "kneading", "run", "eat", "drink", "sleep", "sleep_curl",
+                 "sleep_front", "stalk", "crouch", "pounce", "pounced", "hunt", "pet", "litter", "litter_up", "litter_hood")
+SPECIAL_KEYS = ("sit_wait_bowl", "wall_scratch", "walk_to_run")
 
 
 def activity_text(anim: str, state: str) -> str:
-    return SPECIAL_TR.get(anim) or ACTIVITY_TR.get(state, "relaxing")
+    if anim in SPECIAL_KEYS:
+        return tr("act.sp." + anim)
+    return tr("act." + state) if state in ACTIVITY_KEYS else tr("act.relaxing")
 
 
 def mood_band(n: Needs) -> str:
@@ -94,6 +89,7 @@ class _Tab(QWidget):
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
+    language_requested = Signal(str)   # bayrak tıklandı ("en" | "tr")
     moved = Signal()                 # kullanıcı paneli sürükleyip bıraktı (konum kaydedilsin)
     minimal_changed = Signal(bool)   # panelin kendi düğmesi kipi değiştirdi (tepsi onay kutusu + kayıt güncellensin)
 
@@ -124,7 +120,7 @@ class StatusPanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         self._lay = lay
-        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Give food"), QPushButton("Give water"), QPushButton("Clean litter")
+        self.btn_food, self.btn_water, self.btn_litter = QPushButton(), QPushButton(), QPushButton()
         self._row = QHBoxLayout()
         self._row.setContentsMargins(14, 4, 14, 14)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
@@ -140,6 +136,9 @@ class StatusPanel(QWidget):
             b.setFixedSize(18, 15)
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
+        self.flag_btns = {c: FlagButton(c, self) for c in ("tr", "en")}   # başlık sağ üst, küçült düğmesinin solu
+        for c, fb in self.flag_btns.items():
+            fb.clicked.connect(self.language_requested)
         self.setFixedWidth(300)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.update_view)
@@ -167,12 +166,37 @@ class StatusPanel(QWidget):
             b.move(300 - (18 if b is self.btn_close else 40), 4)
             b.raise_()
             b.show()
+        for i, c in enumerate(("tr", "en")):
+            fb = self.flag_btns[c]
+            fb.setParent(self)
+            fb.move(300 - 40 - 6 - 2 * (20 + 3) + i * 23, 5)
+            fb.raise_()
+            fb.show()
+        self.retranslate()
         self._lay.activate()
         self.adjustSize()
         self.update()
         if self.isVisible():
             self.view.show()
             self.update_view()
+
+    def retranslate(self) -> None:
+        """Dil değişince tüm sabit metinler ve araç ipuçları yeniden yazılır; veri çizimi update_view ile tazelenir."""
+        self.btn_food.setText(tr("btn.food"))
+        self.btn_water.setText(tr("btn.water"))
+        self.btn_litter.setText(tr("btn.litter"))
+        for c, fb in self.flag_btns.items():
+            fb.set_active(c == get_lang())
+            fb.setToolTip(tr("tip.lang." + c))
+        self._set_min_texts()
+        if self.view is not None and self.isVisible():
+            self.update_view()
+        self.update()
+
+    def _set_min_texts(self) -> None:
+        self.btn_min.setText("[]" if self.minimal else "-")
+        self.btn_min.setToolTip(tr("tip.restore") if self.minimal else tr("tip.minimize"))
+        self.btn_close.setToolTip(tr("tip.close"))
 
     # ---- konum / sürükleme ----
     @staticmethod
@@ -219,9 +243,7 @@ class StatusPanel(QWidget):
 
     def set_minimal(self, on: bool) -> None:
         self.minimal = on
-        self.btn_min.setText("[]" if on else "-")
-        self.btn_min.setToolTip("Restore panel" if on else "Minimize to edge")
-        self.btn_close.setToolTip("Close")
+        self._set_min_texts()
         self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
         self._hide_timer.stop()
         if on:

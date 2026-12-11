@@ -2,13 +2,14 @@
 `PanelData` okuyup çizer: "retro" (oyun), "diary" (anı defteri), "card" (karakter kartı)."""
 from __future__ import annotations
 
+from .i18n import tr, trn, upper
 from dataclasses import dataclass, field
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
-THEMES = (("retro", "Retro game"), ("diary", "Diary"), ("card", "Character card"))
+THEMES = (("retro", "theme.retro"), ("diary", "theme.diary"), ("card", "theme.card"))   # ikinci alan: i18n anahtarı
 DEFAULT_THEME = "retro"
 PANEL_W = 300
 
@@ -21,8 +22,8 @@ ICONS = {   # 7×7 piksel simgeler
     "claws": ["#.#.#..", "#.#.#..", "#####..", ".###...", ".###...", "..#....", "......."],
     "paw": [".#...#.", "#.#.#.#", ".#...#.", "..###..", ".#####.", ".#####.", "..#.#.."],
 }
-FIELDS = (("Hunger", "hunger", "food", True), ("Thirst", "thirst", "water", True), ("Energy", "energy", "energy", False),
-          ("Mood", "mood", "mood", False), ("Toilet", "toilet", "litter", True), ("Claws", "claws", "claws", True))
+FIELDS = (("bar.hunger", "hunger", "food", True), ("bar.thirst", "thirst", "water", True), ("bar.energy", "energy", "energy", False),
+          ("bar.mood", "mood", "mood", False), ("bar.toilet", "toilet", "litter", True), ("bar.claws", "claws", "claws", True))   # ilk alan: i18n anahtarı
 
 
 @dataclass
@@ -60,47 +61,44 @@ def diary_lines(d: PanelData) -> list[str]:
     """Anı defteri cümleleri (saf metin)."""
     parts = []
     if d.caught:
-        parts.append(f"hunted {d.caught} time{'s' if d.caught != 1 else ''}")
+        parts.append(trn("diary.hunted", d.caught))
     if d.meals:
-        parts.append(f"ate {d.meals} time{'s' if d.meals != 1 else ''}")
+        parts.append(trn("diary.ate", d.meals))
     if d.drinks:
-        parts.append(f"drank {d.drinks} time{'s' if d.drinks != 1 else ''}")
+        parts.append(trn("diary.drank", d.drinks))
     if d.litter:
-        parts.append(f"used the litter box {d.litter} time{'s' if d.litter != 1 else ''}")
-    lines = ["Today she " + ", ".join(parts) + "." if parts else "A quiet day so far."]
+        parts.append(trn("diary.litter", d.litter))
+    lines = [tr("diary.today", parts=", ".join(parts)) if parts else tr("diary.quiet")]
     if d.thirst >= 0.85:
-        lines.append("She looks very thirsty.")
+        lines.append(tr("diary.very_thirsty"))
     elif d.thirst >= 0.6:
-        lines.append("She looks a little thirsty.")
+        lines.append(tr("diary.thirsty"))
     elif d.hunger >= 0.6:
-        lines.append("She is hungry.")
+        lines.append(tr("diary.hungry"))
     elif d.toilet >= 0.6:
-        lines.append("She wants to use the litter box.")
+        lines.append(tr("diary.toilet"))
     elif d.energy < 0.3:
-        lines.append("She is sleepy.")
+        lines.append(tr("diary.sleepy"))
     elif d.mood >= 0.6:
-        lines.append("She is in a good mood.")
+        lines.append(tr("diary.good_mood"))
     else:
-        lines.append("She looks calm.")
-    lines.append(f"Right now she is {d.activity}.")
-    lines.append(f"Day {d.days} together.")
+        lines.append(tr("diary.calm"))
+    lines.append(tr("diary.now", activity=d.activity))
+    lines.append(tr("diary.days", n=d.days))
     return lines
 
 
 def card_badges(d: PanelData) -> list[str]:
-    b = [f"Day {d.days}"]
+    b = [tr("badge.day", n=d.days)]
     if d.caught:
-        b.append(f"Hunter ×{d.caught}")
+        b.append(tr("badge.hunter", n=d.caught))
     if d.hunger < 0.3 and d.thirst < 0.3:
-        b.append("Full")
+        b.append(tr("badge.full"))
     if d.toilet < 0.3:
-        b.append("Clean")
+        b.append(tr("badge.clean"))
     if d.energy > 0.7:
-        b.append("Lively")
+        b.append(tr("badge.lively"))
     return b
-
-
-MOOD_TR = {"happy": "Happy", "calm": "Calm", "dull": "Gloomy"}
 
 
 def _icon(p: QPainter, name: str, x: float, y: float, px: float, color: QColor) -> None:
@@ -160,7 +158,7 @@ class RetroView(ThemeView):
         p.setFont(_mono())
         cyan, txt = QColor(0x9b, 0xe8, 0xff), QColor(0xee, 0xe6, 0xf6)
         p.setPen(cyan)
-        p.drawText(14, 22, f"AFRODIT      DAY {d.days}")
+        p.drawText(14, 22, tr("retro.title", n=d.days))
         p.fillRect(14, 30, 68, 58, QColor(0x2b, 0x21, 0x40))   # portre kutusu
         p.setPen(QPen(cyan, 2))
         p.drawRect(14, 30, 68, 58)
@@ -170,20 +168,20 @@ class RetroView(ThemeView):
         p.setPen(txt)
         p.drawText(QRectF(92, 30, PANEL_W - 104, 36), Qt.TextWordWrap, f"> {d.activity}")
         p.setPen(QColor(0xff, 0xd9, 0x66))
-        p.drawText(92, 82, f"HUNT  ✓{d.caught}  ✗{d.missed}")
+        p.drawText(92, 82, f"{tr('retro.hunt')}  ✓{d.caught}  ✗{d.missed}")
         y = 98
         for label, key, icon, bad in FIELDS:
             dg = danger(d, key, bad)
             col = QColor(0x7e, 0xe0, 0x8a) if dg < 0.35 else QColor(0xff, 0xc8, 0x57) if dg < 0.6 else QColor(0xff, 0x6b, 0x6b)
             _icon(p, icon, 14, y - 1, 2, col)
             p.setPen(txt)
-            p.drawText(34, y + 10, label.upper()[:8])
+            p.drawText(34, y + 10, upper(tr(label))[:8])
             filled = round(getattr(d, key) * 10)
             for i in range(10):
                 p.fillRect(QRectF(104 + i * 18, y, 15, 10), col if i < filled else QColor(0x3a, 0x2e, 0x55))
             y += 20
         p.setPen(cyan)
-        p.drawText(14, y + 8, f"FOOD {d.meals}  WATER {d.drinks}  LITTER {d.litter}")
+        p.drawText(14, y + 8, tr("retro.totals", m=d.meals, d=d.drinks, l=d.litter))
 
 
 class DiaryView(ThemeView):
@@ -203,7 +201,7 @@ class DiaryView(ThemeView):
         f = _serif(14)
         f.setBold(True)
         p.setFont(f)
-        p.drawText(18, 30, "Afrodit's day")
+        p.drawText(18, 30, tr("diary.title"))
         p.setFont(_serif(8, True))
         p.setPen(QColor(0x8a, 0x78, 0x58))
         p.drawText(18, 46, d.date)
@@ -246,7 +244,7 @@ class CardView(ThemeView):
         p.setFont(f)
         p.setPen(QColor(0xf3, 0xee, 0xf8))
         p.drawText(18, 140, "Afrodit")
-        badge = MOOD_TR.get(d.band, "Calm")   # ruh hâli rozeti
+        badge = tr("mood." + d.band) if d.band in ("happy", "calm", "dull") else tr("mood.calm")   # ruh hâli rozeti
         col = {"happy": QColor(0x7e, 0xe0, 0x8a), "calm": QColor(0x9b, 0xc4, 0xff), "dull": QColor(0xc9, 0xa0, 0xb8)}[d.band]
         p.setFont(QFont(self.font().family(), 9))
         w = p.fontMetrics().horizontalAdvance(badge) + 18
@@ -266,7 +264,7 @@ class CardView(ThemeView):
             p.drawRoundedRect(rect, 8, 8)
             p.setPen(QColor(0xb9, 0xaf, 0xc9))
             p.setFont(QFont(self.font().family(), 8))
-            p.drawText(rect.adjusted(8, 6, 0, 0), Qt.AlignTop | Qt.AlignLeft, label)
+            p.drawText(rect.adjusted(8, 6, 0, 0), Qt.AlignTop | Qt.AlignLeft, tr(label))
             p.setPen(accent)
             g = QFont(self.font().family(), 13)
             g.setBold(True)
