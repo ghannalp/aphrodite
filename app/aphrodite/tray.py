@@ -37,7 +37,8 @@ class Tray(QObject):
     autostart_changed = Signal(bool)
     quit_requested = Signal()
     status_requested = Signal()
-    feed_requested = Signal(str)     # "food" | "water"
+    feed_requested = Signal(str)     # "food" | "water" (hızlı doldur)
+    game_requested = Signal(str)     # "food" | "water" | "litter" (mini oyun)
     palette_changed = Signal(str)    # palet kimliği
     litter_type_changed = Signal(str)      # "open" | "hooded"
     litter_palette_changed = Signal(str)   # kum kabı paleti
@@ -58,13 +59,18 @@ class Tray(QObject):
         self.act_auto.setChecked(autostart_on)
         self.act_quit = QAction("Çıkış", self.menu)
         self.act_status = QAction("Durum", self.menu)
-        self.act_food = QAction("Mama koy", self.menu)
-        self.act_water = QAction("Su koy", self.menu)
-        self.menu.addAction(self.act_status)
-        self.menu.addAction(self.act_food)
-        self.menu.addAction(self.act_water)
+        self.act_food = QAction("Mama", self.menu)           # hızlı doldur: animasyonla anında
+        self.act_water = QAction("Su", self.menu)
         self.act_litter_clean = QAction("Kum temizle", self.menu)
-        self.menu.addAction(self.act_litter_clean)
+        self.act_game_food = QAction("Mama koy…", self.menu)    # mini oyun
+        self.act_game_water = QAction("Su koy…", self.menu)
+        self.act_game_litter = QAction("Kum temizle…", self.menu)
+        self.menu.addAction(self.act_status)
+        for a in (self.act_game_food, self.act_game_water, self.act_game_litter):
+            self.menu.addAction(a)
+        self.quick_menu = self.menu.addMenu("Hızlı doldur")
+        for a in (self.act_food, self.act_water, self.act_litter_clean):
+            self.quick_menu.addAction(a)
         self.palette_menu = self.menu.addMenu("Kap rengi")
         self.palette_group = QActionGroup(self.palette_menu)
         self.palette_actions: dict[str, QAction] = {}
@@ -121,6 +127,9 @@ class Tray(QObject):
         self.act_food.triggered.connect(lambda: self.feed_requested.emit("food"))
         self.act_water.triggered.connect(lambda: self.feed_requested.emit("water"))
         self.act_litter_clean.triggered.connect(self.litter_clean_requested)
+        self.act_game_food.triggered.connect(lambda: self.game_requested.emit("food"))
+        self.act_game_water.triggered.connect(lambda: self.game_requested.emit("water"))
+        self.act_game_litter.triggered.connect(lambda: self.game_requested.emit("litter"))
         self.icon.setContextMenu(self.menu)
 
     def _on_visible(self) -> None:

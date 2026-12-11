@@ -18,6 +18,8 @@ from .brain import Brain
 from .cat import Cat
 from .idle import IdleWatcher
 from .journal import Journal
+from .minigame import Inventory, Scene, load_parts
+from .minigamewin import MiniGameWindow
 from .panel import StatusPanel
 from .props import Bowls, Litter, litter_info, palettes
 from .propwin import BowlViews, LitterView, RefillViews
@@ -36,7 +38,7 @@ SAVE_EVERY_MS = 60_000
 DEMO_RATE = 40.0   # --demo: açlık/susuzluk bu kat hızlı artar (≈1 dk içinde kaba gider)
 
 
-def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) -> int:
+def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "") -> int:
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)   # gizliyken kapanmasın
     state_path = state_path or persist.default_path()
@@ -76,6 +78,9 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     views = BowlViews(ASSETS, bowls, world.floor_y)
     lview = LitterView(ASSETS, litter, world.floor_y)
     journal = Journal(state.get("first_run"), state.get("daily"))
+    bags = Inventory.from_dict(state.get("bags"))
+    mg_parts = load_parts(ASSETS, [p["id"] for p in pals], [p["id"] for p in linfo["palettes"]])
+    mg_win: list = []   # açık mini oyun penceresi (en fazla bir)
 
     def on_tick(dt: float, st: str) -> None:
         brain.needs = needs_tick(brain.needs, dt, st, 120.0 if demo else 1.0)
@@ -124,7 +129,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "bags": bags.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
@@ -183,6 +188,30 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     def clean_litter() -> None:
         refill.play("litter")
 
+    def play_game(kind: str) -> None:
+        """Mini oyun sahnesi (mama / su / kum); varlık yoksa hızlı doldurmaya düşer."""
+        if mg_win:
+            return
+        if mg_parts is None:
+            feed(kind) if kind != "litter" else clean_litter()
+            return
+        sc = Scene(mg_parts, kind, level=bowls.level(kind) if kind != "litter" else 0.0, sand=litter.sand,
+                   used=litter.state != "clean", inv=bags, bowl_pal=bowls.palette, litter_pal=litter.palette)
+        win = MiniGameWindow(mg_parts, sc, QGuiApplication.primaryScreen().geometry())
+        win.finished.connect(game_done)
+        mg_win.append(win)
+        win.start()
+
+    def game_done(sc) -> None:
+        win = mg_win.pop() if mg_win else None
+        if win is not None:
+            win.deleteLater()
+        if sc.completed:
+            if sc.kind == "litter":
+                litter.sand = sc.level
+            fill_now(sc.kind)   # kap dolar / kum temizlenir (görsel yenilenir, beyin haberdar olur)
+            save()
+
     def show_status() -> None:
         if panel.isVisible():
             panel.hide()
@@ -193,6 +222,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         panel.show()
 
     tray.feed_requested.connect(feed)
+    tray.game_requested.connect(play_game)
     def panel_theme(name: str) -> None:
         panel.set_theme(name)
         save()
@@ -237,6 +267,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
     lview.show_front()
     apply_layers(cat.action.anim if cat.action else "")
     idle.start()
+    if game in ("food", "water", "litter"):   # --game: açılışta sahneyi aç (deneme)
+        QTimer.singleShot(1500, lambda: play_game(game))
     code = app.exec()
     lock.unlock()
     return code

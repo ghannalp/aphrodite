@@ -186,6 +186,7 @@ class Litter:
     palette: str = "gri"
     state: str = "clean"
     flip: bool = False        # kapaklı kap: kapı sağda (kedi kabın sağından gelir)
+    sand: float = 1.0         # kum seviyesi 0.2..1 (yalnız mini oyun yakın planında görünür)
 
     def stand_spot(self, from_x: int) -> tuple[int, bool]:
         """(kedinin zemin noktası x'i, sola mı bakar): kedi kabın hangi yanındaysa o yandan girer."""
@@ -201,7 +202,7 @@ class Litter:
 
     def to_dict(self) -> dict:
         return {"x": int(self.x), "type": self.type, "palette": self.palette,
-                "state": "used" if self.state != "clean" else "clean"}
+                "state": "used" if self.state != "clean" else "clean", "sand": round(self.sand, 3)}
 
     @classmethod
     def from_dict(cls, raw: object, default_x: int, info: dict) -> "Litter":
@@ -212,4 +213,6 @@ class Litter:
         x = int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else default_x
         t = raw.get("type") if raw.get("type") in types else (info["default_type"] or "open")
         pal = raw.get("palette") if raw.get("palette") in pals else (info["default_palette"] or "gri")
-        return cls(x=x, type=t, palette=pal, state="used" if raw.get("state") == "used" else "clean")
+        sand = raw.get("sand")
+        sand = min(1.0, max(0.2, float(sand))) if isinstance(sand, (int, float)) and not isinstance(sand, bool) else 1.0
+        return cls(x=x, type=t, palette=pal, state="used" if raw.get("state") == "used" else "clean", sand=sand)

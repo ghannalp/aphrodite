@@ -189,3 +189,40 @@ def test_draw_list_valid_frames(parts):
         sc = _scene(parts, kind, used=True, inv=Inventory(food=3))
         for d in sc.draw_list(0):
             assert 0 <= d.frame < len(parts[d.part].frames or parts[d.part].pal[next(iter(parts[d.part].pal))])
+
+
+def test_litter_sand_persists_and_clamps():
+    from aphrodite.props import Litter
+    info = {"types": [{"id": "open", "prop": "x"}], "palettes": [{"id": "gri"}], "default_type": "open", "default_palette": "gri"}
+    assert Litter.from_dict({"sand": 0.5}, 0, info).sand == 0.5
+    assert Litter.from_dict({"sand": 9}, 0, info).sand == 1.0 and Litter.from_dict({"sand": 0}, 0, info).sand == 0.2
+    assert Litter.from_dict({"sand": "x"}, 0, info).sand == 1.0
+    assert Litter.from_dict({}, 0, info).to_dict()["sand"] == 1.0
+
+
+def test_window_paints_and_cancels(parts, qapp):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage
+    from aphrodite.minigamewin import MiniGameWindow
+    for kind in ("food", "water", "litter"):
+        sc = _scene(parts, kind, used=True, inv=Inventory(food=2))
+        win = MiniGameWindow(parts, sc, QRect(0, 0, 800, 600))
+        got = []
+        win.finished.connect(got.append)
+        win.start()
+        img = QImage(800, 600, QImage.Format_ARGB32)
+        win.render(img)
+        # sahnenin ortası karartmadan farklı (panel çizildi)
+        assert img.pixelColor(400, 300).alpha() == 255
+        assert win._timer.isActive()
+        win.scene.cancel(); win._finish()
+        assert got and got[0].cancelled and not win._timer.isActive()
+
+
+def test_tray_has_game_and_quick_actions(qapp):
+    from aphrodite.tray import Tray
+    t = Tray(False)
+    got = []
+    t.game_requested.connect(got.append); t.feed_requested.connect(got.append)
+    t.act_game_food.trigger(); t.act_game_litter.trigger(); t.act_water.trigger()
+    assert got == ["food", "litter", "water"]
