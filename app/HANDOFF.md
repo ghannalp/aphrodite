@@ -216,3 +216,10 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - Yeni kural: kap doldurulunca ihtiyaç ≥ 0,40 ise (`RUN_NEED_AT`) "acele" (`_rush`, `_plan_meal`'de tüketilir): "!" + koşu,
   yemek eşiği 0,60'ın altında bile. Zaten dolu kaba kendiliğinden gidişte ihtiyaç ≥ 0,80 (`RUN_FULL_BOWL_AT`) ise koşar, değilse yürür.
 - 180 test yeşil.
+
+## Acele düzeltmeleri + ekranda doğrulandı (yönetici, f47d4e8 + 6f9eca3, 2026-12-11)
+- Kullanıcı kaba koşmayı gerçek ekranda doğruladı.
+- `f47d4e8`: acele varken `on_refill`, boş kaba yürümekte olan kediyi keser.
+- `6f9eca3`: acele edilen kap `_choose`'da ilk planlanır (kum ve öbür kaptan önce); mevcut öğün öbür türdense `on_refill` yine keser.
+  Demoda görülen kök neden: tuvalet 0,7 olduğu için kedi önce kum kabına yürüyordu.
+- 182 test yeşil.
