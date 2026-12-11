@@ -6,7 +6,7 @@ A small pixel-art cat that lives on its own along the bottom edge of your deskto
 
 > [!IMPORTANT]
 > **Linux only for now.** Aphrodite currently runs only on **Ubuntu 22.04 with GNOME** (Wayland or X11).
-> It is not packaged yet, so you install it from source (see [Installation](#installation)).
+> Install the single-file Ubuntu build (see [Install](#install)) or run it from source (see [Installation from source](#installation-from-source)).
 > Other Linux desktops may work but are untested. **Windows and macOS are not supported yet.**
 >
 > Planned: a one-click Ubuntu package and a Windows version.
@@ -59,7 +59,22 @@ This project brings her back to life on my desktop.
 |---|---|
 | <img src="docs/screenshot-panel.png" alt="Status panel with her needs and quick buttons" width="304"> | <img src="docs/screenshot-minigame.png" alt="Mini game: pour water into her bowl" width="374"> |
 
-## Installation
+## Install
+
+**Ubuntu 22.04 (GNOME, x86_64) — no Python, no terminal commands needed.**
+
+1. Download the `aphrodite` file (one executable, ~55 MB, Python and Qt are inside).
+2. Right-click it → *Properties* → *Permissions* → tick *Allow executing file as program*.
+3. Double-click it. Afrodit appears on the bottom edge of your screen (the first start takes a couple of seconds).
+4. Optional, to find her by searching "Afrodit" in the Activities overview and to keep a permanent copy:
+   open a terminal in the download folder and run `./aphrodite --install`.
+   This copies the file to `~/.local/bin/aphrodite` and adds a menu entry.
+5. In the tray menu, "Start on login" makes her start automatically (it points at the installed copy).
+
+To remove her: `~/.local/bin/aphrodite --uninstall` (add `--purge` to also delete `~/.config/aphrodite`).
+Build it yourself with `tools/build_linux.sh` (output: `dist/aphrodite`).
+
+## Installation from source
 
 Requires **Ubuntu 22.04 with GNOME** (the only tested setup) and Python 3.10.
 

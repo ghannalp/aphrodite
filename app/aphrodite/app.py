@@ -33,6 +33,11 @@ from .world import World
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 RUN_SH = Path(__file__).resolve().parents[2] / "run.sh"
+
+
+def launcher() -> Path:
+    """What "Start on login" should run: the installed binary when packaged, run.sh from a source checkout."""
+    return Path(sys.executable) if getattr(sys, "frozen", False) else RUN_SH
 SAVE_EVERY_MS = 60_000
 
 
@@ -386,7 +391,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     panel.litter_requested.connect(clean_litter)
 
     def set_autostart(on: bool) -> None:
-        autostart.enable(RUN_SH) if on else autostart.disable()
+        autostart.enable(launcher()) if on else autostart.disable()
 
     tray.autostart_changed.connect(set_autostart)
 
