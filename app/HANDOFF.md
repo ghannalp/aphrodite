@@ -346,3 +346,7 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Switching: `StatusPanel.language_requested` → `app.change_language` → `tray.retranslate()` + `panel.retranslate()` + save (`lang` in state.json). Theme names/FIELDS/THEMES hold i18n keys now.
 - Not translated (data from manifest / ids): bowl colors, litter box names, showcase animation names, tray tooltip "Afrodit".
 - Tests: `tests/test_i18n.py` (key parity, tray switch, panel switch, persistence). Suite: 229 passing.
+
+## Minimal panel not collapsing (fix)
+- Root cause: `_poll` returned early whenever `_hover` (set by window Enter) or `underMouse()` was true. If Enter arrived but Leave never did (XWayland / widget swap under the cursor), the flag stayed stuck and the panel never closed.
+- Fix: if the flag says hovered but `QCursor.pos()` is outside `frameGeometry()`, the flag is cleared and the 600 ms leave timer starts. A frozen cursor (stuck *inside* the geometry) still counts as hovering, so the panel stays open while the cursor really is over it. Test: `test_minimal_closes_when_enter_seen_but_leave_never_delivered`.

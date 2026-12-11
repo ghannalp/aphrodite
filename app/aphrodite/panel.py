@@ -294,6 +294,12 @@ class StatusPanel(QWidget):
         if inside:
             self._seen_inside = True
         grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
+        if (self._hover or self.underMouse()) and not self.frameGeometry().contains(pos):
+            # Enter/hover bayrağı takılı kalmış (Leave hiç gelmedi) ama imleç panelin dışında: bayrağa güvenme.
+            # (XWayland'de imleç donarsa konum panelin içinde kalır; o durumda bayrak geçerli sayılır.)
+            self._hover = False
+            self._leave_since = self._leave_since or now
+            log.info("panel: hover bayrağı takılıydı, imleç dışarıda; sıfırlandı")
         if self._hover or self.underMouse():     # imleç panelin üstünde: açık kalır (kıpırdamasa da)
             self._outside_since, self._still_since = None, now
             return

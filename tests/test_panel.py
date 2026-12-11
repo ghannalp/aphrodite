@@ -295,3 +295,22 @@ def test_minimize_and_close_buttons(qapp):
         p.btn_close.click()                                    # şeritten açıkken kapatma: şerit de kalkar
         assert not p.minimal and not p._tab.isVisible() and not p.isVisible() and got[-1] is False
         p._tab.close()
+
+
+def test_minimal_closes_when_enter_seen_but_leave_never_delivered(qapp):
+    """Regresyon: Enter geldi, Leave hiç gelmedi (hover bayrağı takılı); imleç panelin dışında → ~0,6 sn sonra kapanmalı."""
+    from PySide6.QtCore import QEvent, QPoint
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    p._cursor_pos = lambda: g.center()
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    assert p._hover and p.isVisible()                          # içindeyken açık kalır
+    p._cursor_pos = lambda: QPoint(g.left() - 300, g.top())    # imleç uzaklaştı, Leave yok
+    p._poll()
+    assert not p._hover and p._leave_since is not None
+    assert p.isVisible()                                       # 600 ms dolmadı
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
