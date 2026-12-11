@@ -4,6 +4,13 @@
 
 A small pixel-art cat that lives on its own along the bottom edge of your desktop.
 
+> [!IMPORTANT]
+> **Linux only for now.** Aphrodite currently runs only on **Ubuntu 22.04 with GNOME** (Wayland or X11).
+> It is not packaged yet, so you install it from source (see [Installation](#installation)).
+> Other Linux desktops may work but are untested. **Windows and macOS are not supported yet.**
+>
+> Planned: a one-click Ubuntu package and a Windows version.
+
 ## Afrodit
 
 Afrodit was my roommate during my university years. I lost her when she was only two years old, and since then
@@ -32,7 +39,7 @@ No network connection and no AI. About 1.5% CPU while idle.
 
 ## Installation
 
-Developed and tested on Ubuntu 22.04 (GNOME).
+Requires **Ubuntu 22.04 with GNOME** (the only tested setup) and Python 3.10.
 
 ```bash
 sudo apt install python3.10-venv libxcb-cursor0
