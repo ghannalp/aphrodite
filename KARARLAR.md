@@ -90,3 +90,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-12 · Kap sürükleme: kaplar yalnız YATAY sürüklenir, hep zeminde kalır (kedi ulaşabilsin) — kullanıcı kararı
 - 2026-12-12 · Kap sürükleme denemesi (Uygulama `bc72131`): yatay sürükleme ve kısa tık GEÇTİ; HATA: kap öbür kaba çarpınca duruyor → sürüklerken kaplar birbirinin üstünden geçer, bırakınca en yakın boş yere oturur (düzeltme istendi)
 - 2026-12-12 · Adım 10 çizimleri ONAYLANDI ("çizimler güzel olmuş"): sit_to_pet, pet_purr, pet_to_sit, head_rub (Stüdyo `e0ad8a2`) — dışa aktarım istendi
+- 2026-12-12 · Kap sürükleme kullanıcı ekranında GEÇTİ (Uygulama `c9d9fde`): kaplar birbirinin üstünden geçiyor, kap değişince Afrodit yeni yerine koşuyor, kapatıp açınca konumlar korunuyor. Test bayrağı `--hungry`
+- 2026-12-12 · deskloaf (benzer proje) ile karşılaştırma: proje bitime yakın olduğu için kullanıcı istedi; yalnız özet, kopyalama yok (`docs/fikirler/karsilastirma-deskloaf.md`, yerel)
