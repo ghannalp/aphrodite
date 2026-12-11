@@ -55,15 +55,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seconds", type=int, default=0, help="quit after this many seconds (0 = never)")
     ap.add_argument("--game", choices=("food", "water", "litter"), default="", help="open a mini game on start (for testing)")
     ap.add_argument("--move-hz", type=float, default=0.0, help="update rate while walking/running (default ~25; lower = less CPU, bigger steps)")
+    ap.add_argument("--hungry", action="store_true", help="test: start very hungry, bowls full, cat far away: she walks to the food bowl within seconds (for testing bowl dragging)")
     args = ap.parse_args(argv)
     if args.demo:   # beyin + kaplar + tepsi: normal uygulama, hızlandırılmış ihtiyaçlarla (kayıt dosyası XDG_CONFIG_HOME'a göre)
         logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run
-        return run(args.seconds, demo=True, game=args.game, move_hz=args.move_hz)
+        return run(args.seconds, demo=True, game=args.game, move_hz=args.move_hz, hungry=args.hungry)
     if not (args.demo or args.pace):
         logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(asctime)s %(name)s: %(message)s")
         from .app import run
-        return run(args.seconds, game=args.game, move_hz=args.move_hz)
+        return run(args.seconds, game=args.game, move_hz=args.move_hz, hungry=args.hungry)
     # Terminale akan günlük, Claude'un terminal panelini meşgul eder: demo kaydı yalnız dosyaya gider (--verbose: terminale de)
     handlers = [logging.FileHandler(args.log, mode="w", encoding="utf-8")] + ([logging.StreamHandler()] if args.verbose else [])
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s", handlers=handlers)

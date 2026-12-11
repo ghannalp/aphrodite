@@ -242,22 +242,37 @@ def positions(bowls: Bowls, litter: Litter) -> dict[str, int]:
     return {"food": bowls.bowl_x("food"), "water": bowls.bowl_x("water"), "litter": litter.x}
 
 
+def _range(kind: str, lo: int, hi: int) -> tuple[int, int]:
+    return (lo + LITTER_MARGIN, hi - LITTER_MARGIN) if kind == "litter" else (lo + BOWL_DX, hi - BOWL_DX)
+
+
+def _gap(a: str, b: str) -> int:
+    return LITTER_GAP if "litter" in (a, b) else BOWL_GAP
+
+
 def clamp_drag(kind: str, x: int, pos: dict[str, int], lo: int, hi: int) -> int:
-    """Sürüklenen eşyanın yeni x'i: ekranın kullanılabilir alanı [lo, hi] içinde, komşulara en az aralık bırakarak.
-    Eşyalar birbirinin üstünden geçemez (sıra değişmez)."""
-    lo_k, hi_k = (lo + LITTER_MARGIN, hi - LITTER_MARGIN) if kind == "litter" else (lo + BOWL_DX, hi - BOWL_DX)
-    cur = pos[kind]
-    for o, ox in pos.items():
-        if o == kind:
-            continue
-        gap = LITTER_GAP if "litter" in (kind, o) else BOWL_GAP
-        if ox >= cur:
-            hi_k = min(hi_k, ox - gap)
-        else:
-            lo_k = max(lo_k, ox + gap)
-    if lo_k > hi_k:
-        return cur
+    """Sürükleme sırasında eşyanın x'i: yalnız ekranın kullanılabilir alanı [lo, hi] ile sınırlı;
+    diğer eşyaların üstünden/arkasından serbestçe geçer (çakışma bırakınca çözülür: snap_free)."""
+    lo_k, hi_k = _range(kind, lo, hi)
     return max(lo_k, min(int(x), hi_k))
+
+
+def snap_free(kind: str, x: int, pos: dict[str, int], lo: int, hi: int, fallback: int | None = None) -> int:
+    """Bırakma anında: x boşsa aynen; çakışıyorsa bırakılan noktaya en yakın boş x (iki yandan hangisi yakınsa,
+    o yanda yer yoksa öbür yan). Hiç yer yoksa `fallback` (sürükleme başındaki x)."""
+    lo_k, hi_k = _range(kind, lo, hi)
+    others = [(o, ox) for o, ox in pos.items() if o != kind]
+
+    def free(c: int) -> bool:
+        return lo_k <= c <= hi_k and all(abs(c - ox) >= _gap(kind, o) for o, ox in others)
+
+    x = max(lo_k, min(int(x), hi_k))
+    if free(x):
+        return x
+    cands = [c for c in {v for o, ox in others for v in (ox - _gap(kind, o), ox + _gap(kind, o))} | {lo_k, hi_k} if free(c)]
+    if not cands:
+        return pos[kind] if fallback is None else fallback
+    return min(cands, key=lambda c: (abs(c - x), c))
 
 
 def layout_ok(bowls: Bowls, litter: Litter, lo: int, hi: int) -> bool:

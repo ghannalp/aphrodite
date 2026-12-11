@@ -312,3 +312,10 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Brain: `on_prop_moved(kind)` drops the current queue via a stand transition and sets `_replan`; when the queue drains `_plan_meal`/`_plan_litter` runs again toward the new spot. Litter drag is ignored while the cat is in a litter state.
 - Tests: `tests/test_prop_drag.py` (10). Total 199 passed.
 - Idle CPU (isolated run, settled): about 1.6-1.7%, same as before.
+
+### Drag fix: bowls may pass each other (2026-12-12)
+
+- While dragging, `clamp_drag` only clamps to the usable area; the item follows the cursor freely over/behind others.
+- On release `snap_free` keeps the spot if free, else snaps to the nearest free x (the side closer to the drop point; other side if no room; start x if nothing fits). Any order of food/water/litter is reachable (negative `water_dx` = water left of food; `stand_spot` already handles the sides).
+- New test flag: `python -m aphrodite --hungry` (works with or without `--demo`): very hungry + energetic, bowls full, cat starts at the left edge, so she walks to the food bowl immediately. Use it to test "move the bowl while she walks to it".
+- Tests: 13 in `tests/test_prop_drag.py`, 202 total.

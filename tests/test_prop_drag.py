@@ -2,7 +2,7 @@
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 
-from aphrodite.props import (BOWL_DX, BOWL_GAP, LITTER_GAP, LITTER_MARGIN, WATER_GAP, Bowls, Litter, clamp_drag,
+from aphrodite.props import (BOWL_DX, BOWL_GAP, LITTER_GAP, LITTER_MARGIN, WATER_GAP, Bowls, Litter, clamp_drag, snap_free,
                              layout_ok, positions)
 from aphrodite.propwin import DRAG_PX, BowlViews, LitterView
 from tests.test_bowls import _brain
@@ -21,14 +21,42 @@ def test_clamp_to_usable_area():
     assert clamp_drag("litter", 9999, _pos(300, 400, 900), LO, HI) == HI - LITTER_MARGIN
 
 
-def test_no_overlap_and_order_is_kept():
+def test_drag_passes_over_other_items_freely():
     p = _pos(1000, 1100, 500)
-    assert clamp_drag("food", 1090, p, LO, HI) == 1100 - BOWL_GAP         # su kabının üstüne çıkamaz
-    assert clamp_drag("water", 900, p, LO, HI) == 1000 + BOWL_GAP
-    assert clamp_drag("litter", 990, p, LO, HI) == 1000 - LITTER_GAP      # kum kabı mama kabına yaklaşamaz
-    assert clamp_drag("food", 520, p, LO, HI) == 500 + LITTER_GAP
-    # sağa sürüklerken sıra değişmez: su kabı mama kabını geçemez
-    assert clamp_drag("water", 1000, p, LO, HI) >= 1000 + BOWL_GAP
+    assert clamp_drag("food", 1090, p, LO, HI) == 1090     # su kabının üstünden geçebilir
+    assert clamp_drag("food", 520, p, LO, HI) == 520       # kum kabının üstünden de
+    assert clamp_drag("water", 400, p, LO, HI) == 400      # kum kabının soluna bile
+
+
+def test_snap_free_keeps_a_free_spot_and_resolves_overlap_to_nearest_side():
+    p = _pos(1000, 1100, 500)
+    assert snap_free("food", 800, p, LO, HI) == 800
+    # su kabına (1100) biraz solundan bırakıldı: sol yan yakın
+    assert snap_free("food", 1090, p, LO, HI) == 1100 - BOWL_GAP
+    # sağ yarısından bırakıldı: sağ yan
+    assert snap_free("food", 1110, p, LO, HI) == 1100 + BOWL_GAP
+    # kum kabı (500): sol ve sağ yan da erişilebilir
+    assert snap_free("water", 480, p, LO, HI) == 500 - LITTER_GAP
+    assert snap_free("water", 530, p, LO, HI) == 500 + LITTER_GAP
+
+
+def test_snap_free_other_side_when_no_room_and_fallback():
+    # kum kabının solunda yer yok (alan başı): sağ yana
+    p = _pos(1000, 1100, LO + LITTER_MARGIN)
+    r = snap_free("food", LO + LITTER_MARGIN - 10, p, LO, HI)
+    assert r == LO + LITTER_MARGIN + LITTER_GAP
+    # hiç boş yer yok: başlangıç x'ine döner
+    assert snap_free("litter", 135, {"food": 135, "water": 135 + BOWL_GAP, "litter": 135}, 0, 270, fallback=222) == 222
+
+
+def test_any_order_is_reachable():
+    p = _pos(1000, 1048, 500)
+    # mama + su kabı kum kabının soluna geçer
+    f = snap_free("food", 300, p, LO, HI)
+    p["food"] = f
+    w = snap_free("water", 300, p, LO, HI)
+    assert f == 300 and abs(w - f) >= BOWL_GAP
+    assert max(f, w) <= 500 - LITTER_GAP
 
 
 def test_bowls_separate_positions_and_stand_sides():
