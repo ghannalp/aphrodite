@@ -1,0 +1,20 @@
+{
+ "name": "balloon_zzz",
+ "kind": "balloon",
+ "frame_w": 21,
+ "frame_h": 20,
+ "ax": 4,
+ "ay": 18,
+ "frames": 4,
+ "intro": [],
+ "loop": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "outro": [],
+ "ms": {
+  "loop": 500
+ }
+}

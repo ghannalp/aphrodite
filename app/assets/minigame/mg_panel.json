@@ -1,0 +1,18 @@
+{
+ "name": "mg_panel",
+ "kind": "minigame",
+ "frame_w": 120,
+ "frame_h": 86,
+ "frames": 1,
+ "pivot": [
+  0,
+  0
+ ],
+ "scale": 3,
+ "close_box": [
+  109,
+  3,
+  7,
+  7
+ ]
+}

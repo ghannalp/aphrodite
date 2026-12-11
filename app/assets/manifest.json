@@ -1,25 +1,293 @@
 {
- "version": 1,
+ "version": 2,
  "animations": [
   "walk",
-  "turn",
-  "stand_idle",
   "sit_idle",
-  "loaf_idle",
   "sleep",
+  "sleep_curl",
+  "sleep_side",
+  "sleep_to_curl",
+  "curl_to_sleep",
+  "sleep_to_side",
+  "side_to_sleep",
+  "sleep_twitch",
+  "sit_ear_twitch",
+  "sleep_sigh",
+  "walk_sniff",
+  "stand_idle",
   "stand_blink",
   "sit_blink",
-  "loaf_blink",
   "stand_to_sit",
   "sit_to_stand",
+  "stand_to_walk",
+  "turn",
+  "loaf_idle",
+  "loaf_blink",
   "sit_to_loaf",
   "loaf_to_sit",
   "loaf_to_sleep",
   "sleep_to_loaf",
-  "loaf_stretch",
   "sit_yawn",
-  "stand_stretch",
   "sit_lick",
-  "loaf_lick"
- ]
+  "loaf_lick",
+  "stand_stretch",
+  "loaf_stretch",
+  "stand_look_around",
+  "sit_look_around",
+  "loaf_look_around",
+  "sit_tail_swish",
+  "loaf_tail_swish",
+  "stand_tail_swish",
+  "wall_scratch",
+  "stand_to_stalk",
+  "stalk",
+  "stalk_to_stand",
+  "stalk_to_crouch",
+  "crouch",
+  "crouch_wiggle",
+  "pounce",
+  "pounce_caught",
+  "pounce_missed",
+  "loaf_head_track",
+  "run",
+  "run_hop",
+  "walk_to_run",
+  "run_to_walk",
+  "loaf_front",
+  "front_blink",
+  "front_slow_blink",
+  "sleep_front",
+  "front_to_sleep_front",
+  "sleep_front_to_front",
+  "knead",
+  "knead_loop",
+  "front_to_knead",
+  "knead_to_front",
+  "sit_corner",
+  "sit_to_corner",
+  "corner_to_sit",
+  "loaf_to_front",
+  "front_to_loaf",
+  "stand_to_eat",
+  "eat",
+  "eat_to_stand",
+  "stand_to_drink",
+  "drink",
+  "drink_to_stand",
+  "sit_wait_bowl",
+  "drag_scruff",
+  "litter_in",
+  "litter_squat",
+  "litter_cover",
+  "litter_out",
+  "scruff_land",
+  "litter_hooded_in",
+  "litter_hooded_out"
+ ],
+ "variants": {
+  "walk": [
+   "walk",
+   "walk_sniff"
+  ],
+  "run": [
+   "run",
+   "run_hop"
+  ]
+ },
+ "props": {
+  "names": [
+   "prop_food_bowl",
+   "prop_water_bowl",
+   "prop_litter_box"
+  ],
+  "default": "mercan",
+  "palettes": [
+   {
+    "id": "mercan",
+    "name": "Mercan"
+   },
+   {
+    "id": "hardal",
+    "name": "Hardal ve kobalt"
+   },
+   {
+    "id": "pastel",
+    "name": "Pastel"
+   },
+   {
+    "id": "klasik",
+    "name": "Klasik beyaz-gri"
+   },
+   {
+    "id": "koyu",
+    "name": "Koyu"
+   },
+   {
+    "id": "lila",
+    "name": "Pembe-lila"
+   },
+   {
+    "id": "ahsap",
+    "name": "Doğal ahşap"
+   }
+  ],
+  "litter": {
+   "types": [
+    {
+     "id": "open",
+     "name": "Açık",
+     "prop": "prop_litter_box"
+    },
+    {
+     "id": "hooded",
+     "name": "Kapaklı",
+     "prop": "prop_litter_hooded"
+    }
+   ],
+   "palettes": [
+    {
+     "id": "gri",
+     "name": "Açık gri"
+    },
+    {
+     "id": "bej",
+     "name": "Bej"
+    },
+    {
+     "id": "nane",
+     "name": "Nane (pastel)"
+    }
+   ],
+   "default_type": "open",
+   "default_palette": "gri"
+  },
+  "refill": {
+   "food": "prop_refill_food",
+   "water": "prop_refill_water",
+   "litter": "prop_refill_litter"
+  }
+ },
+ "balloons": {
+  "names": [
+   "balloon_angry",
+   "balloon_heart",
+   "balloon_drop",
+   "balloon_food",
+   "balloon_zzz",
+   "balloon_exclaim",
+   "balloon_question"
+  ],
+  "head_top": {
+   "stand_idle": [
+    26,
+    -68
+   ],
+   "walk": [
+    29,
+    -66
+   ],
+   "walk_sniff": [
+    29,
+    -66
+   ],
+   "run": [
+    28,
+    -69
+   ],
+   "run_hop": [
+    28,
+    -74
+   ],
+   "sit_idle": [
+    15,
+    -67
+   ],
+   "loaf_idle": [
+    28,
+    -46
+   ],
+   "sleep": [
+    33,
+    -39
+   ],
+   "sleep_curl": [
+    21,
+    -32
+   ],
+   "sleep_side": [
+    35,
+    -34
+   ],
+   "stalk": [
+    34,
+    -54
+   ],
+   "crouch": [
+    35,
+    -43
+   ],
+   "eat": [
+    41,
+    -39
+   ],
+   "drink": [
+    39,
+    -36
+   ],
+   "litter_squat": [
+    26,
+    -77
+   ],
+   "loaf_front": [
+    6,
+    -43
+   ],
+   "sleep_front": [
+    6,
+    -32
+   ],
+   "knead_loop": [
+    6,
+    -43
+   ],
+   "sit_corner": [
+    -2,
+    -81
+   ]
+  },
+  "gap": 2
+ },
+ "minigame": {
+  "dir": "minigame",
+  "panel": [
+   120,
+   86
+  ],
+  "scale": 3,
+  "fps": 10,
+  "names": [
+   "bin",
+   "bowl_food",
+   "bowl_water",
+   "clump",
+   "food_bag",
+   "hint",
+   "jug",
+   "litter_bag",
+   "panel",
+   "pour_kibble",
+   "pour_sand",
+   "pour_water",
+   "scoop",
+   "splash_sand",
+   "splash_water",
+   "tray"
+  ],
+  "palette_parts": {
+   "bowl_food": "props.palettes",
+   "bowl_water": "props.palettes",
+   "tray": "props.litter.palettes"
+  },
+  "hooded_uses": "tray"
+ }
 }

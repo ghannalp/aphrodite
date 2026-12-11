@@ -1,0 +1,24 @@
+{
+ "name": "balloon_question",
+ "kind": "balloon",
+ "frame_w": 21,
+ "frame_h": 20,
+ "ax": 4,
+ "ay": 18,
+ "frames": 3,
+ "intro": [
+  0
+ ],
+ "loop": [
+  1,
+  2
+ ],
+ "outro": [
+  0
+ ],
+ "ms": {
+  "intro": 90,
+  "loop": 450,
+  "outro": 90
+ }
+}

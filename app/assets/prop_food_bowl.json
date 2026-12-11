@@ -1,0 +1,38 @@
+{
+ "name": "prop_food_bowl",
+ "kind": "prop",
+ "frame_w": 32,
+ "frame_h": 16,
+ "ax": 16,
+ "ay": 15,
+ "states": {
+  "empty": {
+   "back": [
+    0
+   ],
+   "front": [
+    1
+   ]
+  },
+  "half": {
+   "back": [
+    2
+   ],
+   "front": [
+    3
+   ]
+  },
+  "full": {
+   "back": [
+    4
+   ],
+   "front": [
+    5
+   ]
+  }
+ },
+ "mouth": [
+  16,
+  5
+ ]
+}

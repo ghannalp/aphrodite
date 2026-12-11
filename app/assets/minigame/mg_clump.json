@@ -1,0 +1,13 @@
+{
+ "name": "mg_clump",
+ "kind": "minigame",
+ "frame_w": 12,
+ "frame_h": 10,
+ "frames": 6,
+ "pivot": [
+  6,
+  5
+ ],
+ "order": "variant-major (v0 in_sand, v0 loose, v1 ...)",
+ "variants": 3
+}

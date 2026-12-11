@@ -1,0 +1,17 @@
+{
+ "name": "mg_hint",
+ "kind": "minigame",
+ "frame_w": 13,
+ "frame_h": 13,
+ "frames": 7,
+ "names": [
+  "drag",
+  "tilt",
+  "tear",
+  "hold",
+  "wait",
+  "full",
+  "bin"
+ ],
+ "size": 13
+}

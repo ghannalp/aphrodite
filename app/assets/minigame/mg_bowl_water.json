@@ -1,0 +1,47 @@
+{
+ "name": "mg_bowl_water",
+ "kind": "minigame",
+ "frame_w": 62,
+ "frame_h": 36,
+ "frames": 20,
+ "pivot": [
+  31,
+  12
+ ],
+ "palettes": [
+  "mercan",
+  "hardal",
+  "pastel",
+  "klasik",
+  "koyu",
+  "lila",
+  "ahsap"
+ ],
+ "levels": [
+  0.0,
+  0.094,
+  0.189,
+  0.283,
+  0.378,
+  0.472,
+  0.567,
+  0.661,
+  0.756,
+  0.85
+ ],
+ "shimmer_frames": 2,
+ "order": "level-major (L0f0, L0f1, L1f0, ...)",
+ "full_level": 0.85,
+ "surface_y": [
+  17.5,
+  17.0,
+  16.5,
+  15.9,
+  15.4,
+  14.9,
+  14.4,
+  13.9,
+  13.3,
+  12.8
+ ]
+}
