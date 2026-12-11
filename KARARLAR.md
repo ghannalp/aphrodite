@@ -66,3 +66,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Mini oyun yakın planı ekranın ORTASINDA, arka plan karartılmış (önizleme B). İleride değişebilir.
 - 2026-12-11 · Durum paneli: 5 değil 3 tarz yeterli — A retro oyun, B anı defteri, C karakter kartı (D polaroid ve E minik şerit çıkarıldı). Kullanıcı panelden seçer.
 - 2026-12-11 · Kapaklı kum kabı (C2, Stüdyo `95ab208`) ve kum kabı renkleri (açık gri, bej, nane — kap renklerinden bağımsız, iki tipe de uygulanır) ONAYLANDI.
+- 2026-12-11 · Hızlı doldurma animasyonları (prop_refill_food/water/litter, ~1,6 sn, Stüdyo `a77d8de`) ONAYLANDI. Kapaklı kum kabında doldurma çizimi yok, yalnız used→clean.
