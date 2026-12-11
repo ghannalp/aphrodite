@@ -21,7 +21,7 @@ from .journal import Journal
 from .minigame import Inventory, Scene, load_parts
 from .minigamewin import MiniGameWindow
 from .panel import StatusPanel
-from .props import Bowls, Litter, litter_info, palettes
+from .props import WATER_GAP, Bowls, Litter, clamp_drag, snap_free, layout_ok, litter_info, palettes, positions
 from .propwin import BowlViews, LitterView, RefillViews
 from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
 from .sprites import load_library
@@ -49,7 +49,7 @@ def layer_mode_for(anim: str):
     return ("eat", kind) if kind else ("behind", None)
 
 
-def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "", move_hz: float = 0.0) -> int:
+def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, game: str = "", move_hz: float = 0.0, hungry: bool = False) -> int:
     app = QApplication(sys.argv[:1])
     app.setQuitOnLastWindowClosed(False)   # gizliyken kapanmasın
     state_path = state_path or persist.default_path()
@@ -70,19 +70,29 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         needs = Needs(energy=0.8, hunger=0.65, thirst=0.7, claws=0.5)
     elif state.get("saved_at") is not None:   # uygulama kapalıyken geçen süre
         needs = catch_up(needs, time.time() - state["saved_at"])
+    if hungry:   # test: çok aç ve enerjik, kaplar dolu, kedi kaplardan uzakta -> birkaç saniye içinde mama kabına yürür
+        needs = Needs(energy=0.95, hunger=0.95, thirst=0.2, toilet=0.1, claws=0.1)
+        x = world.left + 150
     brain = Brain(random.Random(), needs, bounds=(world.left + 56, world.right - 56), x=x,
                   available=set(library))
     brain.facing_left = state["facing"] == "left"
     pals, default_pal = palettes(ASSETS)
     bowls = Bowls.from_dict(state.get("bowls"), world.right - 170, default_pal, [p["id"] for p in pals])
-    bowls.clamp(world.left + 56, world.right - 56)   # iki kasenin de durak noktası kedinin sınırları içinde kalsın
     brain.bowls = bowls
     if demo:
         brain.dwell_scale = 0.1
         bowls.food, bowls.water = 0.0, 1.0   # mama kabı boş: sit_wait_bowl görünsün, sonra tepsiden "Mama koy"
     linfo = litter_info(ASSETS)
+    if hungry:
+        bowls.food, bowls.water = 1.0, 1.0
+        brain.dwell_scale = 0.1
     litter = Litter.from_dict(state.get("litter"), bowls.x - 260, linfo)
-    litter.clamp(world.left + 56, world.right - 56)
+    lo_b, hi_b = world.left + 56, world.right - 56
+    if not layout_ok(bowls, litter, lo_b, hi_b):   # kayıtlı yerler ekrana sığmıyor (çözünürlük değişti) ya da çakışıyor: varsayılan
+        bowls.x, bowls.water_dx = world.right - 170, WATER_GAP
+        litter.x = bowls.x - 260
+        bowls.clamp(lo_b, hi_b)
+        litter.clamp(lo_b, hi_b)
     brain.litter = litter
     if demo:
         brain.needs.toilet = 0.7
@@ -155,6 +165,33 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             lview.refresh()   # kum kabı: flip/used/wobble
 
     cat.on_action = on_action
+
+    drag0: dict[str, int] = {}   # sürükleme başında eşyanın x'i
+
+    def move_prop(kind: str, x: int) -> None:
+        if kind == "litter":
+            litter.x = x
+            lview.refresh()
+        else:
+            bowls.set_bowl_x(kind, x)
+            views.refresh()
+
+    def prop_drag(ev: str, kind: str, dx: int) -> None:
+        if kind == "litter" and brain.state.startswith("litter"):
+            return   # kedi kum kabının içinde/üstünde: taşınmaz
+        if ev == "begin":
+            drag0[kind] = positions(bowls, litter)[kind]
+        elif ev == "move" and kind in drag0:
+            move_prop(kind, clamp_drag(kind, drag0[kind] + dx, positions(bowls, litter), lo_b, hi_b))
+        elif ev == "end" and kind in drag0:
+            start = drag0.pop(kind)
+            pos = positions(bowls, litter)
+            move_prop(kind, snap_free(kind, pos[kind], pos, lo_b, hi_b, start))   # çakışıyorsa en yakın boş yere
+            brain.on_prop_moved(kind)
+            save()
+
+    views.drag_hook = prop_drag
+    lview.drag_hook = prop_drag
 
     def save() -> None:
         n = brain.needs

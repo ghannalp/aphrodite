@@ -16,9 +16,15 @@ from .xshape import set_input_region
 BAR_W, BAR_H, BAR_GAP = 20, 3, 5   # seviye çubuğu: içi 20×3 px, 1 px koyu çerçeve, kabın üstünde
 
 
+DRAG_PX = 4   # bu kadar kıpırdamadan sürükleme sayılmaz (kısa tık)
+
+
 class _Layer(QWidget):
     entered = Signal()
     left = Signal()
+    drag_began = Signal()
+    dragged = Signal(int)    # basıldığı yerden bu yana yatay kayma (ekran px)
+    drag_ended = Signal()
 
     def __init__(self, hover: bool = False) -> None:
         super().__init__(None, overlay_flags(not hover))
@@ -29,6 +35,28 @@ class _Layer(QWidget):
             self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
         self.setFocusPolicy(Qt.NoFocus)
         self._img = None
+        self._press_x: int | None = None
+        self._dragging = False
+
+    def mousePressEvent(self, e) -> None:
+        if self.hover and e.button() == Qt.LeftButton:
+            self._press_x, self._dragging = int(e.globalPosition().x()), False
+
+    def mouseMoveEvent(self, e) -> None:
+        if self._press_x is None:
+            return
+        dx = int(e.globalPosition().x()) - self._press_x
+        if not self._dragging and abs(dx) >= DRAG_PX:
+            self._dragging = True
+            self.drag_began.emit()
+        if self._dragging:
+            self.dragged.emit(dx)
+
+    def mouseReleaseEvent(self, e) -> None:
+        if e.button() == Qt.LeftButton and self._press_x is not None:
+            was, self._press_x, self._dragging = self._dragging, None, False
+            if was:
+                self.drag_ended.emit()
 
     def set_image(self, img) -> None:
         self._img = img
@@ -130,9 +158,13 @@ class BowlViews:
         self.bars = {k: _Bar() for k in KINDS}
         self.active: str | None = None      # kedi şu an bu kapta yiyor/içiyor (o kabın seviye çubuğu gizlenir: yüzünü kapatmasın)
         self.hovered: set[str] = set()      # imleç bu kabın üstünde
+        self.drag_hook = None               # (olay, tür, dx) -> None: "begin" | "move" | "end" (app bağlar)
         for k, w in self.back.items():
             w.entered.connect(lambda k=k: self._hover(k, True))
             w.left.connect(lambda k=k: self._hover(k, False))
+            w.drag_began.connect(lambda k=k: self._drag("begin", k, 0))
+            w.dragged.connect(lambda dx, k=k: self._drag("move", k, dx))
+            w.drag_ended.connect(lambda k=k: self._drag("end", k, 0))
         self.front = {k: _Layer() for k in KINDS}
         self._frame = 0
         self._loaded_palette: str | None = None
@@ -182,6 +214,10 @@ class BowlViews:
         if kind != self.active:
             self.active = kind
             self._update_bars()
+
+    def _drag(self, ev: str, kind: str, dx: int) -> None:
+        if self.drag_hook:
+            self.drag_hook(ev, kind, dx)
 
     def _hover(self, kind: str, on: bool) -> None:
         (self.hovered.add if on else self.hovered.discard)(kind)
@@ -253,11 +289,19 @@ class LitterView:
         self.info = litter_info(assets_dir)
         self.prop: Prop | None = None
         self._key: tuple | None = None
-        self.back, self.front = _Layer(), _Layer()
+        self.back, self.front = _Layer(hover=True), _Layer()
+        self.drag_hook = None
+        self.back.drag_began.connect(lambda: self._drag("begin", 0))
+        self.back.dragged.connect(lambda dx: self._drag("move", dx))
+        self.back.drag_ended.connect(lambda: self._drag("end", 0))
         self._frame = 0
         self._timer = QTimer()
         self._timer.timeout.connect(self._tick)
         self.visible = False
+
+    def _drag(self, ev: str, dx: int) -> None:
+        if self.drag_hook:
+            self.drag_hook(ev, "litter", dx)
 
     def _load(self) -> None:
         key = (self.litter.type, self.litter.palette)
@@ -302,16 +346,20 @@ class LitterView:
         ax = prop.fw - 1 - prop.ax if flip else prop.ax   # ayna: ax sütunu sabit kalır
         x, y = self.litter.x - ax, self.floor_y - 1 - prop.ay
         multi = False
+        reg = QRegion()   # girdi: kabın opak pikselleri (sürüklemek için)
         for side, win in (("back", self.back), ("front", self.front)):
             frames = st[side].frames
             multi = multi or len(frames) > 1
             img = frames[self._frame % len(frames)] if frames else None
             if img is not None and flip:
                 img = img.transformed(QTransform().scale(-1, 1))
+            if img is not None:
+                reg = reg.united(mask_from_frame(img))
             if win.geometry() != QRect(x, y, prop.fw, prop.fh):
                 count("prop.setGeometry")
                 win.setGeometry(x, y, prop.fw, prop.fh)
             win.set_image(img)
+        self.back.set_region(reg)
         if multi and self.visible:
             self._timer.start(max(40, st["back"].ms))
         else:

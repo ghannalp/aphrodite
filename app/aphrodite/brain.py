@@ -87,6 +87,7 @@ class Brain:
         self._rush: set[str] = set()   # doldurulup koşarak gidilecek kaplar
         self.interrupt_pending = False   # True ise döngü eylemi erken bitirilip next_action çağrılmalı
         self._queue: list[Action] = []
+        self._replan: str | None = None   # kap taşındı: sıra boşalınca bu kap için yeniden plan
         self._pending_dwell: tuple[str, float] | None = None
         self._dwell_state: str | None = None
         self._dwell_end = 0.0
@@ -179,6 +180,13 @@ class Brain:
                 if act is not None:
                     return self._emit(act)
                 continue
+            if self._replan is not None:
+                kind, self._replan = self._replan, None
+                if kind == "litter":
+                    self._plan_litter(now_s)
+                else:
+                    self._plan_meal(kind, now_s)
+                continue
             if self._meal is not None:
                 act = self._meal_step(now_s)
                 if act is not None:
@@ -222,10 +230,27 @@ class Brain:
             self.needs = replace(self.needs, toilet=min(self.needs.toilet, LITTER_RELIEF))
             self.stats["litter"] = self.stats.get("litter", 0) + 1
 
+    def on_prop_moved(self, kind: str) -> None:
+        """Kullanıcı bir kabı (food/water/litter) taşıdı: o kaba yürüyen/orada yiyen kedi yeni yere yeniden yönelir.
+        Sürüyen eylem biter (yürüyüş hedefine varır, yeme parçası tamamlanır), sonra kuyruk yeni yere göre kurulur."""
+        if kind == "litter":
+            if self.state.startswith("litter") or not any(a.anim.startswith("litter_") for a in self._queue):
+                return   # kapta ya da yolda değil (kap içindeyken taşınamaz)
+            self._queue.clear()
+            self._replan = "litter"
+        elif self._meal is not None and self._meal["kind"] == kind:
+            self._queue = self._transition_actions(self.state, "stand")
+            self._meal = None
+            self._replan = kind
+        else:
+            return
+        self._pending_dwell = self._dwell_state = None
+
     def on_grabbed(self) -> None:
         """Kullanıcı kediyi tuttu: sürüyen eylem zinciri, av, yemek planı ve bekleyen kesinti hepsi geçersiz.
         (Eski hedef x'ler artık yanlış yeri gösterir; kedi bırakılınca yeniden karar verir.)"""
         self._queue.clear()
+        self._replan = None
         self._pending_dwell = self._dwell_state = None
         self._hunt = self._meal = None
         self._hunt_request = None
@@ -248,6 +273,7 @@ class Brain:
         if self.state.startswith("litter"):   # kum kabındaki zincir yarıda kesilmez (kedi kapta gizli olabilir)
             return
         self._queue.clear()
+        self._replan = None
         self._pending_dwell = None
         self._dwell_state = None
         self._hunt = None
