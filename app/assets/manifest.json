@@ -80,7 +80,9 @@
   "litter_squat",
   "litter_cover",
   "litter_out",
-  "scruff_land"
+  "scruff_land",
+  "litter_hooded_in",
+  "litter_hooded_out"
  ],
  "variants": {
   "walk": [
@@ -128,6 +130,36 @@
     "id": "ahsap",
     "name": "Doğal ahşap"
    }
-  ]
+  ],
+  "litter": {
+   "types": [
+    {
+     "id": "open",
+     "name": "Açık",
+     "prop": "prop_litter_box"
+    },
+    {
+     "id": "hooded",
+     "name": "Kapaklı",
+     "prop": "prop_litter_hooded"
+    }
+   ],
+   "palettes": [
+    {
+     "id": "gri",
+     "name": "Açık gri"
+    },
+    {
+     "id": "bej",
+     "name": "Bej"
+    },
+    {
+     "id": "nane",
+     "name": "Nane (pastel)"
+    }
+   ],
+   "default_type": "open",
+   "default_palette": "gri"
+  }
  }
 }

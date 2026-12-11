@@ -46,7 +46,8 @@ commit mesajları projenin mevcut biçimini korur.
   dikişleri TAMAM). `anims_side.js` "Adım 9 C" (`LITTER`): `litter_in` (3,6 sn, dx 69) → `litter_squat` (döngü 2,4 sn) →
   `litter_cover` (4,6 sn) → `litter_out` (3,2 sn, dx 70). Kap çapası = başlangıç zemin x + 69, kumda patiler +13 px.
   `footWalk`/`planX` (dünyada pati planı) burada. GIF: `local/onizleme/kum-kabi-zincir.gif` (`local/olcum/litter_chain.py`).
-- **C2 (kapaklı kum kabı + kum kabı paletleri) — ONAY BEKLİYOR** (`95ab208`, dışa AKTARILMADI). Yönetici isteği:
+- **C2 (kapaklı kum kabı + kum kabı paletleri) — ONAYLI ve DIŞA AKTARILDI** (çizim `95ab208`, aktarım: bu commit'ten sonraki
+  HANDOFF satırına bak; manifest 82 animasyon + `props.litter`, `check_assets` TAMAM, eski `prop_litter_box_<kap paleti>` yerinde). Yönetici isteği:
   kum kabı 2 tip (açık = mevcut, kapaklı = kapıdan girip kaybolur, kap sallanır, ters yöne çıkar), tip başına basit
   paletler, kap paletlerinden bağımsız. `props.py`: `LITTER_PALETTES` gri/bej/nane, `build_litter(lp)` (açık +
   `prop_litter_hooded` 100×88 ax 44 ay 87; durumlar clean/used/wobble 4 kare 160 ms; hepsi `back`, `front` boş;
@@ -66,10 +67,10 @@ commit mesajları projenin mevcut biçimini korur.
   `refill-anlar.png`. 19 kare × 83 ms (`RF_PLAN`: beliriş 3, yatma 3, döküm 8 iki sallama, doğrulma 3, kayboluş 2),
   `fill_at` 10. Mama/su 56×56 (ax 28 ay 55, hedef = kap ağzı [28,45]), kum 64×64 (ax 32 ay 63, hedef [32,48]).
   Sürahide su dünyada yatay (iç hacmin en alttaki kısmı, döktükçe azalır). Ölçüm: kenara taşma yok, akış/taneler
-  hedefe iniyor, eşya kabın üstünde kalıyor. Sözleşme eki-4 "Hızlı dolum (ÖNERİLEN)". Açık soru: kapaklı kapta dolum
-  çizimi yok (öneri: yalnız `used`→`clean`). Onaydan sonra: `export()` `prop_refill_*` yazsın, `meta_of`
+  hedefe iniyor, eşya kabın üstünde kalıyor. Sözleşme eki-4 "Hızlı dolum (ÖNERİLEN)". Kapaklı kapta dolum çizimi yok:
+  yalnız `used`→`clean` (yönetici onayladı). Onaydan sonra: `export()` `prop_refill_*` yazsın, `meta_of`
   `state_ms`/`fill_at`/`target` alanlarını yazsın.
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → **C2 kapaklı kap onayı** (gelince dışa aktar) → hızlı dolum ✏️ (onay bekliyor) → **hızlı dolum
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✏️ (onay bekliyor) → **hızlı dolum
   animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar

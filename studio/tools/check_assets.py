@@ -40,6 +40,8 @@ EDGES = [
     # Adım 9 C — kum kabı: gir → çömel (döngü) → ört → çık
     ("litter_in", STAND, "litter_squat"), ("litter_cover", "litter_squat", "litter_out"),
     ("litter_out", None, STAND),
+    # Adım 9 C2 — kapaklı kum kabı: kapıdan girer (son kareler boş) / çıkar (ilk kareler boş)
+    ("litter_hooded_in", STAND, None), ("litter_hooded_out", None, STAND),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],
@@ -54,6 +56,8 @@ for st, ms in MICROS.items():
 EDGES.append(("loaf_head_track", LOAF, None))     # yön çizelgesi: yalnız kare 0 = loaf_idle
 # Bilinen, kabul edilmiş farklar (piksel): turn'ün son karesinde aynalı kedinin bıyığı sol kenarda 1–2 sütun kesik.
 KNOWN = {"turn": 4}
+# Kedi kapaklı kabın içindeyken kare bilerek boştur (eki-4 C2).
+EMPTY_OK = {"litter_hooded_in", "litter_hooded_out"}
 
 
 def main() -> int:
@@ -85,7 +89,7 @@ def main() -> int:
             if not (0 <= f["ax"] < fw and 0 <= f["ay"] < fh): errs.append(f"{n}[{i}]: ax/ay")
             if not isinstance(f["dx"], int): errs.append(f"{n}[{i}]: dx")
         frames = [im[:, i * fw:(i + 1) * fw] for i in range(len(fr))]
-        if any(not (fm[..., 3] > 0).any() for fm in frames): errs.append(f"{n}: boş kare")
+        if n not in EMPTY_OK and any(not (fm[..., 3] > 0).any() for fm in frames): errs.append(f"{n}: boş kare")
         anims[n] = dict(meta=meta, frames=frames)
     props = man.get("props") or {}
     pnames = props.get("names", []) if isinstance(props, dict) else []
@@ -105,6 +109,26 @@ def main() -> int:
             total += pp.stat().st_size
             if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}_{pk}: boyut")
             if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}_{pk}: yarı saydam piksel")
+    lit = props.get("litter") if isinstance(props, dict) else None
+    if lit:
+        lpals = [p["id"] for p in lit.get("palettes", [])]
+        if lit.get("default_palette") not in lpals: errs.append("props.litter: default_palette yok")
+        if lit.get("default_type") not in [t["id"] for t in lit.get("types", [])]: errs.append("props.litter: default_type yok")
+        for t in lit.get("types", []):
+            n = t["prop"]; pnames = pnames + [n]
+            pj = ASSETS / f"{n}.json"
+            if not pj.exists():
+                errs.append(f"{n}: JSON eksik"); continue
+            meta = json.loads(pj.read_text())
+            idx = [i for st in meta["states"].values() for lay in st.values() for i in lay]
+            for pk in lpals:
+                pp = ASSETS / f"{n}_{pk}.png"
+                if not pp.exists():
+                    errs.append(f"{n}_{pk}: PNG eksik"); continue
+                im = np.asarray(Image.open(pp).convert("RGBA"))
+                total += pp.stat().st_size
+                if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}_{pk}: boyut")
+                if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}_{pk}: yarı saydam piksel")
     extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - set(pnames) - {"manifest"})
     if extra: warns.append(f"manifestte olmayan dosyalar: {extra}")
 

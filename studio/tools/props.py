@@ -541,6 +541,9 @@ def meta_of(name, p):
     if "floor" in p:
         m["floor_y"] = p["floor"][0]
         m["rim_y"] = p["floor"][1]
+    for k in ("state_ms", "door", "fill_at", "target"):
+        if k in p:
+            m[k] = p[k]
     return m
 
 
@@ -939,10 +942,21 @@ def export():
             strip_of(p).save(ASSETS / f"{name}_{pk}.png", optimize=True)
             if pk == DEFAULT_PALETTE:
                 (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
+    # kum kabı tipleri kendi paletleriyle (C2). Eski prop_litter_box_<kap paleti> dosyaları yerinde kalır
+    # (uygulama props.litter'a geçene dek onları okuyor; yönetici kararı 2026-12-11).
+    for lp in LITTER_PALETTES:
+        for name, p in build_litter(lp).items():
+            strip_of(p).save(ASSETS / f"{name}_{lp}.png", optimize=True)
+            if lp == "gri":
+                (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
     man_p = ASSETS / "manifest.json"
     man = json.loads(man_p.read_text())
     man["props"] = {"names": names, "default": DEFAULT_PALETTE,
-                    "palettes": [{"id": k, "name": v["name"]} for k, v in PALETTES.items()]}
+                    "palettes": [{"id": k, "name": v["name"]} for k, v in PALETTES.items()],
+                    "litter": {"types": [{"id": "open", "name": "Açık", "prop": "prop_litter_box"},
+                                         {"id": "hooded", "name": "Kapaklı", "prop": "prop_litter_hooded"}],
+                               "palettes": [{"id": k, "name": v["name"]} for k, v in LITTER_PALETTES.items()],
+                               "default_type": "open", "default_palette": "gri"}}
     man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n")
     print("dışa aktarıldı:", ", ".join(names), "×", len(PALETTES), "palet")
 

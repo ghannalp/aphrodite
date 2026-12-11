@@ -1,0 +1,47 @@
+{
+ "name": "prop_litter_hooded",
+ "kind": "prop",
+ "frame_w": 100,
+ "frame_h": 88,
+ "ax": 44,
+ "ay": 87,
+ "states": {
+  "clean": {
+   "back": [
+    1
+   ],
+   "front": [
+    0
+   ]
+  },
+  "used": {
+   "back": [
+    2
+   ],
+   "front": [
+    0
+   ]
+  },
+  "wobble": {
+   "back": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "front": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "state_ms": {
+  "wobble": 160
+ },
+ "door": [
+  5,
+  14
+ ]
+}

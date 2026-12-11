@@ -303,7 +303,7 @@ uygulama kabı ayrı (arka + ön) pencerelerle gösterir.
 Akış: yürüme → `stand_idle` (kaptan 69 px solda) → `litter_in` → `litter_squat` × N → `litter_cover` → `litter_out` →
 `stand_idle`. Uygulama kabı **`litter_cover` başlarken `used`** durumuna geçirir (temizlik: kullanıcı ya da süre).
 
-## Kum kabı tipleri ve kum kabı paletleri (C2, ÖNERİLEN — kullanıcı onayı bekliyor, henüz app/assets'te YOK)
+## Kum kabı tipleri ve kum kabı paletleri (C2, onaylı, app/assets'te)
 Kullanıcı isteği (2026-12-11): kum kabı **iki tipte** seçilebilir; her tipin kendi basit paletleri vardır (kap
 paletlerinden bağımsız).
 
@@ -315,7 +315,7 @@ paletlerinden bağımsız).
 Kum kabı paletleri (ikisinde de aynı üç palet): `gri` "Açık gri", `bej` "Bej", `nane` "Nane (pastel)".
 Dosyalar: `prop_litter_box_<palet>.png`, `prop_litter_hooded_<palet>.png` (+ ortak `prop_<ad>.json`). Bu eklenince
 `prop_litter_box` kum kabı paletleriyle de dışa aktarılır. Eski `prop_litter_box_<kap paleti>` dosyaları (uygulama
-hâlâ onları okuyor) **silinmez**; uygulama `props.litter`'a geçince yönetici onayıyla sonradan temizlenir. Manifest önerisi
+hâlâ onları okuyor) **silinmez**; uygulama `props.litter`'a geçince yönetici onayıyla sonradan temizlenir. Manifest
 (`props.names` mama ve su kabı için kalır):
 ```json
 "props": {"names": ["prop_food_bowl", "prop_water_bowl"], "default": "mercan", "palettes": ["..."],
@@ -365,8 +365,7 @@ kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağ
   `"state_ms": {"play": 83}`, ek alanlar `"fill_at": 10` ve `"target": [x, y]` (karede dökümün düştüğü nokta).
 - Uygulama kabı **`fill_at` karesinde** boştan doluya (kum kabında `used` → `clean`) çevirir; anim bitince kare
   kaldırılır. Döngü değildir.
-- Kapaklı kum kabında (`hooded`) dolum için çizim yok: öneri, uygulama kabı yalnız `used` → `clean` yapar
-  (ya da kapağın tepesine dökülen ayrı bir çizim istenirse sonradan eklenir).
+- Kapaklı kum kabında (`hooded`) dolum için çizim yok: uygulama kabı yalnız `used` → `clean` yapar (yönetici, 2026-12-11).
 
 ## Ayrılan adlar (D grubu, çizilince kesinleşir)
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).
