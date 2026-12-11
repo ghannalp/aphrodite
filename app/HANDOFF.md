@@ -303,3 +303,12 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 
 ## UI metinleri İngilizce (2026-12-11)
 Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngilizceye çevrildi: tepsi menüsü, panel (3 tarz), etkinlik cümleleri, defter cümleleri, rozetler, kap/kum kabı adları (`manifest.json` + `studio/tools/props.py`), autostart `.desktop`, argparse `help=`, çalışan-zaten uyarısı, `run.sh` mesajı. Kod yorumları ve log mesajları Türkçe kaldı. Kedinin adı "Afrodit" olarak korundu (README ile aynı). Yeni commit mesajları İngilizce.
+
+## Draggable bowls (Step 9 closing, 2026-12-12)
+
+- Food, water and litter windows can be dragged horizontally with the left mouse button (y stays on the floor). A drag starts after 4 px (`DRAG_PX`), a short click behaves as before.
+- Model: `Bowls.x` (food) + `water_dx` (water offset, default `WATER_GAP`=48), so old saves still load. `props.clamp_drag` clamps to the usable area and keeps order-preserving spacing (bowls `BOWL_GAP`=48, litter `LITTER_GAP`=130). `layout_ok` validates a saved layout; invalid/off-screen -> defaults.
+- Persistence: `bowls.to_dict()` (incl. `water_dx`) and `litter.to_dict()` saved to state.json on drag release.
+- Brain: `on_prop_moved(kind)` drops the current queue via a stand transition and sets `_replan`; when the queue drains `_plan_meal`/`_plan_litter` runs again toward the new spot. Litter drag is ignored while the cat is in a litter state.
+- Tests: `tests/test_prop_drag.py` (10). Total 199 passed.
+- Idle CPU (isolated run, settled): about 1.6-1.7%, same as before.

@@ -121,6 +121,7 @@ class Bowls:
     food: float = 0.5
     water: float = 0.5
     palette: str = ""
+    water_dx: int = WATER_GAP   # su kabı, mama kabının x'inden bu kadar sağda (sürüklenince değişir; negatif = solda)
 
     def level(self, kind: str) -> float:
         return self.food if kind == "food" else self.water
@@ -144,18 +145,31 @@ class Bowls:
         return used
 
     def bowl_x(self, kind: str) -> int:
-        return self.x + (WATER_GAP if kind == "water" else 0)
+        return self.x + (self.water_dx if kind == "water" else 0)
+
+    def set_bowl_x(self, kind: str, x: int) -> None:
+        """Tek bir kabı yerine koyar (öbürü yerinde kalır)."""
+        if kind == "water":
+            self.water_dx = int(x) - self.x
+        else:
+            self.water_dx += self.x - int(x)   # su kabı yerinde kalsın
+            self.x = int(x)
 
     def stand_spot(self, kind: str) -> tuple[int, bool]:
         """(kedinin zemin noktası x'i, sola mı bakar)."""
-        return (self.x + (STAND_WATER if kind == "water" else STAND_FOOD)), kind == "water"
+        right = self.water_dx >= 0 if kind == "water" else self.water_dx < 0   # iki kabın dış yanında durur
+        return self.bowl_x(kind) + (BOWL_DX if right else -BOWL_DX), right
 
     def clamp(self, lo: int, hi: int) -> None:
         """Kedinin iki durak noktası da [lo, hi] içinde kalsın."""
-        self.x = max(lo - STAND_FOOD, min(self.x, hi - STAND_WATER))
+        for k in KINDS:
+            self.set_bowl_x(k, max(lo + BOWL_DX, min(self.bowl_x(k), hi - BOWL_DX)))
+
+    def fits(self, lo: int, hi: int) -> bool:
+        return all(lo + BOWL_DX <= self.bowl_x(k) <= hi - BOWL_DX for k in KINDS) and abs(self.water_dx) >= BOWL_GAP
 
     def to_dict(self) -> dict:
-        return {"x": int(self.x), "food": round(self.food, 3), "water": round(self.water, 3), "palette": self.palette}
+        return {"x": int(self.x), "water_dx": int(self.water_dx), "food": round(self.food, 3), "water": round(self.water, 3), "palette": self.palette}
 
     @classmethod
     def from_dict(cls, raw: object, default_x: int, default_palette: str, known: list[str]) -> "Bowls":
@@ -166,7 +180,7 @@ class Bowls:
             return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else d
 
         pal = raw.get("palette")
-        return cls(x=int(num("x", default_x)), food=min(1.0, max(0.0, num("food", 0.5))),
+        return cls(x=int(num("x", default_x)), water_dx=int(num("water_dx", WATER_GAP)), food=min(1.0, max(0.0, num("food", 0.5))),
                    water=min(1.0, max(0.0, num("water", 0.5))),
                    palette=pal if pal in known else default_palette)
 
@@ -175,6 +189,9 @@ LITTER_DX = 69        # açık kum kabı: kedi kabın zemin noktasının bu kada
 HOODED_DX = 92        # kapaklı kum kabı
 HOODED_OUT_DX = 33    # çıkışta kedinin zemin noktası, girdiği yönün ters yönünde kabın ax'ından bu kadar uzakta başlar
 HOODED_OUT_WALK = 130
+LITTER_MARGIN = HOODED_OUT_WALK + 4   # kum kabının zemin noktası kenarlardan en az bu kadar içeride
+BOWL_GAP = WATER_GAP            # iki kap arası en az (zemin noktaları)
+LITTER_GAP = 130                # kum kabı ile bir kap arası en az
 LITTER_NAME = {"open": "prop_litter_box", "hooded": "prop_litter_hooded"}
 
 
@@ -194,8 +211,11 @@ class Litter:
         return (self.x + dx, True) if from_x > self.x else (self.x - dx, False)
 
     def clamp(self, lo: int, hi: int) -> None:
-        m = HOODED_OUT_WALK + 4
+        m = LITTER_MARGIN
         self.x = max(lo + m, min(self.x, hi - m))
+
+    def fits(self, lo: int, hi: int) -> bool:
+        return lo + LITTER_MARGIN <= self.x <= hi - LITTER_MARGIN
 
     def clean(self) -> None:
         self.state = "clean"
@@ -216,3 +236,32 @@ class Litter:
         sand = raw.get("sand")
         sand = min(1.0, max(0.2, float(sand))) if isinstance(sand, (int, float)) and not isinstance(sand, bool) else 1.0
         return cls(x=x, type=t, palette=pal, state="used" if raw.get("state") == "used" else "clean", sand=sand)
+
+
+def positions(bowls: Bowls, litter: Litter) -> dict[str, int]:
+    return {"food": bowls.bowl_x("food"), "water": bowls.bowl_x("water"), "litter": litter.x}
+
+
+def clamp_drag(kind: str, x: int, pos: dict[str, int], lo: int, hi: int) -> int:
+    """Sürüklenen eşyanın yeni x'i: ekranın kullanılabilir alanı [lo, hi] içinde, komşulara en az aralık bırakarak.
+    Eşyalar birbirinin üstünden geçemez (sıra değişmez)."""
+    lo_k, hi_k = (lo + LITTER_MARGIN, hi - LITTER_MARGIN) if kind == "litter" else (lo + BOWL_DX, hi - BOWL_DX)
+    cur = pos[kind]
+    for o, ox in pos.items():
+        if o == kind:
+            continue
+        gap = LITTER_GAP if "litter" in (kind, o) else BOWL_GAP
+        if ox >= cur:
+            hi_k = min(hi_k, ox - gap)
+        else:
+            lo_k = max(lo_k, ox + gap)
+    if lo_k > hi_k:
+        return cur
+    return max(lo_k, min(int(x), hi_k))
+
+
+def layout_ok(bowls: Bowls, litter: Litter, lo: int, hi: int) -> bool:
+    """Kayıtlı yerleşim ekrana sığıyor ve eşyalar çakışmıyor mu (çözünürlük değiştiyse False)."""
+    if not (bowls.fits(lo, hi) and litter.fits(lo, hi)):
+        return False
+    return all(abs(litter.x - bowls.bowl_x(k)) >= LITTER_GAP for k in KINDS)
