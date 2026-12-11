@@ -88,3 +88,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Paketleme: Ubuntu'da tek tıkla açılan paket (Adım 14) ve Windows sürümü + .exe (Adım 15) yol haritasına eklendi, henüz başlanmadı; kod Linux'ta yazılır, kullanıcı Windows'ta dener — kullanıcı kararı
 - 2026-12-11 · Adım 9 kapanışı: mama, su ve kum kapları sürüklenebilir olacak (konum kayıtta) — kullanıcı isteği. Adım 10 çizimlerine (pet_purr, head_rub) izin verildi.
 - 2026-12-12 · Kap sürükleme: kaplar yalnız YATAY sürüklenir, hep zeminde kalır (kedi ulaşabilsin) — kullanıcı kararı
+- 2026-12-12 · Kap sürükleme denemesi (Uygulama `bc72131`): yatay sürükleme ve kısa tık GEÇTİ; HATA: kap öbür kaba çarpınca duruyor → sürüklerken kaplar birbirinin üstünden geçer, bırakınca en yakın boş yere oturur (düzeltme istendi)
+- 2026-12-12 · Adım 10 çizimleri ONAYLANDI ("çizimler güzel olmuş"): sit_to_pet, pet_purr, pet_to_sit, head_rub (Stüdyo `e0ad8a2`) — dışa aktarım istendi
