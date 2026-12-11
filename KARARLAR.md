@@ -100,3 +100,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-12 · Dil seçimi: Türkçe/İngilizce, durum panelinin sağ üstünde piksel bayraklar; varsayılan İngilizce, seçim kaydedilir — kullanıcı isteği.
 - 2026-12-12 · Küçük kip panel kapanışı: Wayland/XWayland'de tuşsuz çıkışta Leave gelmiyor, imleç kenarda donuyor (hata kaydıyla kanıtlandı) → kenar kuralı (kenara 40 px yakın donma 0,4 sn = çıktı) + açılmış panelde elle geri gizleme düğmesi. Windows'ta bu sorun beklenmiyor (normal Leave olayları).
 - 2026-12-12 · Panel kenar kuralı: kullanıcıda GEÇTİ; bilinen kusur (imleç panelin iç kenarında durursa kapanır) kabul edildi, böyle kalsın. Uygulama dalı main'e birleştirildi.
+- 2026-12-12 · Ubuntu paketi (Adım 14): PyInstaller tek dosya (AppImage değil: FUSE2 + indirilen araç gerekirdi); kullanıcıda GEÇTİ, main'e birleştirildi.
