@@ -1,3 +1,23 @@
+# DEVİR (2026-12-11, yönetici isteğiyle bağlam temizliği öncesi)
+**Dal** `claude/uygulama-d8677c`, son kod commit'i `7457418` (+ bu devir notu). **125 test geçiyor.** Yarım iş yok, çalışma ağacı temiz.
+
+Yönetici brief'i (12:02), 4 görev — HEPSİ BİTTİ, yönetici raporu verildi:
+1. drag_scruff + scruff_land — `f377068` ✔
+2. Kum kabı (açık/kapaklı, tuvalet önceliği) — `185ae13` ✔
+3. Hızlı dolum (`prop_refill_*`) — `07ab90b` ✔
+4. Panel temaları (retro/anı defteri/kart, tepsi "Panel stili", kayıtlı) — `7457418` ✔ (ayrıntı: bölüm 2h aşağıda)
+
+**5. görev (SIRADA, başlanmadı): balon bağlama.** Kullanıcı balonları onayladı. Varlıklar stüdyo commit'inde `ee5233e`; al:
+`git checkout ee5233e -- app/assets docs/sprite-format.md studio/tools/check_assets.py` (sözleşme: eki-5). Yapılacaklar:
+- Manifest `balloons.head_top` (döngü başına) ile kafanın üstünde doğru balonu göster; intro/loop/outro 90/450/90 ms; ASLA aynalanmaz; çapa = kuyruk ucu; `gap` 2.
+- Kedi penceresi balonu sığdırmak için büyür (~20 px kafanın üstü, ~17 px yan) ve tıklama-geçirme şekli doğru kalır (`xshape.py`, `CatWindow`).
+- Tetikler: food=aç, drop=susamış, zzz=uykulu/uyuyor, heart=sevilince, angry=bozulunca/ense tutma, exclaim=ürkünce, question=meraklanınca. Nadir ve sakin olsun.
+- Bitince yöneticiye tek raporda: pytest sayısı, boşta CPU/RSS (<%2), demo komutu (`cd app && XDG_CONFIG_HOME=/tmp/aphro-test QT_QPA_PLATFORM=xcb <venv>/bin/python -m aphrodite --demo --seconds 60`). Venv: `/home/cihan/Desktop/claude/projects/Aphrodite/.venv`.
+
+Bilinen: demo sırasında CPU ≈ %3 (kedi hareketli, panel kapalı), boşta ölçülmedi (önceki ~%0,5–1). Panel temaları gerçek ekranda kullanıcı tarafından denenmedi. Sonraya: kap/kum mini oyunu (yakın plan) + mama çuvalı envanteri (anında dolum yedek kalır; spec ana depoda `docs/fikirler/mini-oyunlar.md`).
+
+---
+
 # HANDOFF — "Uygulama" oturumu (dal `claude/uygulama-d8677c`)
 
 Yeni oturum bunu okuyarak devam eder. Proje genel kuralları: kökteki `CLAUDE.md`; plan:
