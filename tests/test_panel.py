@@ -192,3 +192,49 @@ def test_tray_fill_all_item_is_first_in_quick_menu(qapp):
     t.fill_all_requested.connect(lambda: got.append(1))
     t.act_fill_all.trigger()
     assert got == [1]
+
+
+def _minimal_open_panel(theme="retro"):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib, theme)
+    p.set_minimal(True)
+    p.show_panel()
+    return p
+
+
+def test_minimal_closes_on_window_leave_and_enter_cancels(qapp):
+    from PySide6.QtCore import QEvent, QPoint
+    p = _minimal_open_panel()
+    assert p._filtered is not None
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c                                  # imleç panelde görünüyor (donmuş olabilir)
+    p._poll()
+    assert p._seen_inside
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._poll()
+    assert p.isVisible()                                       # 600 ms dolmadı
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))           # geri girdi: sayaç iptal
+    assert p._leave_since is None
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible() and not p._hide_timer.isActive()
+    p._tab.close()
+
+
+def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
+    from PySide6.QtCore import Qt
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._still_since -= 3.0                                      # imleç 3 sn kıpırdamadı
+    p._drag = p.frameGeometry().topLeft()                      # sürükleme sürüyor
+    p._poll()
+    assert p.isVisible()
+    p._drag = None
+    p._still_since -= 3.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()

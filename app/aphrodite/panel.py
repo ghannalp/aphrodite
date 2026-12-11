@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
@@ -60,6 +60,7 @@ log = logging.getLogger(__name__)
 TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
 HIDE_DELAY_MS = 600
+FROZEN_S = 2.5     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
 HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
 
 
@@ -109,6 +110,9 @@ class StatusPanel(QWidget):
         self._hide_timer.timeout.connect(self._poll)
         self._outside_since: float | None = None
         self._seen_inside, self._opened_at = False, 0.0
+        self._leave_since: float | None = None
+        self._still_since, self._last_cursor = 0.0, None
+        self._filtered = None
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -180,6 +184,7 @@ class StatusPanel(QWidget):
         self.show()
         if self.minimal:
             self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
+            self._leave_since, self._last_cursor, self._still_since = None, None, self._opened_at
             self._hide_timer.start()
 
     # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
@@ -206,23 +211,50 @@ class StatusPanel(QWidget):
     def _cursor_pos(self) -> QPoint:
         return QCursor.pos()
 
+    def eventFilter(self, obj, e) -> bool:
+        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir."""
+        if self.minimal and obj is self._filtered:
+            if e.type() == QEvent.Leave:
+                self._leave_since = time.monotonic()
+            elif e.type() == QEvent.Enter:
+                self._leave_since = None
+        return False
+
     def _poll(self) -> None:
-        """Minimal kipte panel açıkken ~5 Hz: imleç panelin (+kenar payı) dışında ≥600 ms ve fare düğmesi basılı değilse kapat.
-        (XWayland'de Qt.Tool/odaksız pencerede leaveEvent güvenilmez; yalnız panel açıkken çalışır, kapanınca durur.)"""
+        """Minimal kipte panel açıkken 200 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
+        "leave" = pencere Leave olayından ≥600 ms; "frozen" = QCursor.pos ≥2,5 sn değişmedi (imleç XWayland dışına çıkınca donar);
+        "outside" = imleç panelin (+12 px) dışında ≥600 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
         if not self.minimal or not self.isVisible():
             self._hide_timer.stop()
             return
-        busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
-        inside = self.frameGeometry().adjusted(-HIDE_MARGIN, -HIDE_MARGIN, HIDE_MARGIN, HIDE_MARGIN).contains(self._cursor_pos())
         now = time.monotonic()
+        pos = self._cursor_pos()
+        if pos != self._last_cursor:
+            self._last_cursor, self._still_since = pos, now
+        busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
+        inside = self.frameGeometry().adjusted(-HIDE_MARGIN, -HIDE_MARGIN, HIDE_MARGIN, HIDE_MARGIN).contains(pos)
         if inside:
             self._seen_inside = True
-        if busy or inside or not (self._seen_inside or now - self._opened_at > 3.0):   # tepsiden açılınca imlece süre tanı
+        grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
+        if busy or grace:
+            self._outside_since = None
+            self._still_since = now
+            if busy:
+                self._leave_since = None
+            return
+        if inside:
             self._outside_since = None
         elif self._outside_since is None:
             self._outside_since = now
-        elif now - self._outside_since >= HIDE_DELAY_MS / 1000:
-            log.info("panel: minimal kip, imleç dışarıda -> gizlendi")
+        why = ""
+        if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
+            why = "leave"
+        elif now - self._still_since >= FROZEN_S:
+            why = "frozen"
+        elif self._outside_since is not None and now - self._outside_since >= HIDE_DELAY_MS / 1000:
+            why = "outside"
+        if why:
+            log.info("panel: minimal kip, gizlendi (%s)", why)
             self.hide()
 
     def mousePressEvent(self, e) -> None:
@@ -265,6 +297,10 @@ class StatusPanel(QWidget):
         self.view.set_data(self.data())
 
     def showEvent(self, e) -> None:
+        wh = self.windowHandle()
+        if wh is not None and wh is not self._filtered:
+            wh.installEventFilter(self)
+            self._filtered = wh
         self.update_view()
         self._timer.start(1000)
         super().showEvent(e)

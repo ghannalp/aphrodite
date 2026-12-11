@@ -292,3 +292,11 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   200 ms'lik zamanlayıcı (`_hide_timer`, `_poll`): imleç (`QCursor.pos`) panelin 12 px payıyla dışında ≥600 ms ve fare düğmesi basılı/sürükleme yoksa
   `hide()` (log: "panel: minimal kip, imleç dışarıda -> gizlendi"). İmleç hiç içeri girmediyse (tepsiden açıldı) 3 sn süre tanır.
   Kapanınca (`hideEvent`) zamanlayıcı durur; kapalıyken sıfır maliyet. Testte imleç `_cursor_pos` ile taklit edilir.
+
+## Minimal kip: melez kapanma (2026-12-11)
+- Gerçek ekranda `QCursor.pos()` imleç XWayland penceresinin dışına çıkınca donuyor (hunt.py notu) → yalnız geometri yoklaması yetmedi.
+  `_poll` (200 ms, yalnız panel açıkken) şimdi üç yoldan kapatır, INFO log "panel: minimal kip, gizlendi (<yol>)":
+  `leave` = `QWindow` düzeyindeki Leave olayı (panel `eventFilter`, `showEvent`'te `windowHandle()`'a kurulur) + 600 ms (Enter iptal eder);
+  `frozen` = `QCursor.pos` ≥2,5 sn değişmedi (sabit duran imleç de kapatır; hareket sayacı sıfırlar);
+  `outside` = imleç panelin +12 px dışında ≥600 ms. Düğme basılı/sürükleme varken hiçbiri kapatmaz; tepsiden açılışta imlece 3 sn süre.
+  Testler: `test_minimal_closes_on_window_leave_and_enter_cancels`, `test_minimal_closes_when_cursor_frozen_but_not_while_dragging`.
