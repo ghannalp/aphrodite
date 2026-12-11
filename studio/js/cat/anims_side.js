@@ -1475,6 +1475,50 @@ function hoodOutPose(t) {
 const hoodAnim = (name, T, fn, win) => procFrames({ name, loop: false, duration: T, fps: HOOD.fps, fn,
   dx: (i) => { const n = Math.round(T * HOOD.fps), at = (k) => (k / n) * T; return win(at(i + 1)) - win(at(i)); } });
 
+// ---------------------------------------------------------------------------------------------
+// Adım 10 — sevme (TASLAK, onay bekliyor). Kullanıcı kediye tıklayınca sevilir: oturuşta kafa ele doğru kalkar,
+// gözler kısılır (memnun), kulaklar gevşer; el başı okşadıkça kafa hafifçe iner-kalkar, mırlama = göğüste hızlı
+// 1 px titreşim + yavaş nefes, kuyruk ucu yavaşça salınır, döngüde bir yavaş göz kırpma.
+//   sit_to_pet (0,8 sn) → pet_purr (döngü 3,2 sn, 15 fps) → pet_to_sit (0,8 sn). Uçlar sit_idle ilk karesi.
+// head_rub (3,6 sn, mikro): oturuşta öne uzanıp kafasını/yanağını imlece (ele) iki kez sürter, gözler kapalı;
+//   sit_idle ilk karesiyle başlar ve biter.
+export const PET = { T: 3.2, fps: 15, inT: 0.8, stroke: 1.6, purr: 0.35, eyes: 0.45 };
+function petBase() {
+  const p = structuredClone(sitIdlePose(0));
+  addAngles(p, { head: -8, neck: -3, earN: -6, earF: -4 });
+  p.face = { ...p.face, eyeOpen: PET.eyes };
+  return p;
+}
+function petPurrPose(t) {
+  const p = petBase();
+  const s = Math.sin((TAU * t) / PET.stroke);                    // el okşaması: bastırınca kafa iner, el geçince kalkar
+  const w = Math.sin((TAU * t) / PET.T);
+  addAngles(p, { head: 4 * s, neck: 2 * Math.sin((TAU * t) / PET.stroke - 0.5), earN: -5 * Math.max(0, s), earF: -3 * Math.max(0, s),
+    tail4: 6 * w, tail5: 8 * Math.sin((TAU * t) / PET.T - 0.6) + 8 * Math.sin(0.6) });
+  const i = Math.round(t * PET.fps);
+  const purr = i % 2 ? PET.purr : 0;                             // mırlama: kare aşırı göğüs titreşimi (7,5 Hz)
+  p.breath = 0.5 - 0.5 * Math.cos((TAU * t) / PET.T) + purr;
+  p.face = { ...p.face, eyeOpen: PET.eyes * (1 - hump(t, 2.0, 2.25, 2.6, 2.85)) };
+  return p;
+}
+function sitToPetPose(t) {
+  const a = sitIdlePose(0), b = petPurrPose(0);
+  if (t <= 0) return structuredClone(a);
+  if (t >= PET.inT) return b;
+  return lerpPose(a, b, easeInOut(t / PET.inT), linear);
+}
+export const HR = { T: 3.6, fps: 12, rubs: [[1.0, 1.8], [1.85, 2.65]] };
+const headRubPose = (t) => micro(sitIdlePose(0), HR.T, (t, p) => {
+  const lean = hump(t, 0.2, 0.85, 2.8, 3.45);
+  let r = 0;
+  for (const [a, b] of HR.rubs) if (t > a && t < b) r = Math.sin((Math.PI * (t - a)) / (b - a)) ** 2;
+  addAngles(p, { spine: 7 * lean, neck: 5 * lean + 6 * r, head: -6 * lean - 14 * r, earN: -8 * lean, earF: -5 * lean, tail4: -6 * lean, tail5: -8 * lean });
+  const [nx, ny] = p.shifts?.neck || [0, 0];
+  p.shifts = { ...p.shifts, neck: [nx + 2.5 * lean + 1.5 * r, ny - 1 * r] };
+  const eyes = 1 - 0.55 * phase(t, 0.5, 0.9) * (1 - phase(t, 2.9, 3.3));
+  p.face = { ...p.face, eyeOpen: r > 0.2 ? 0 : eyes, view: 0.3 * r };
+})(t);
+
 export const anims = {
   walk,
   sit_idle: () => procFrames({ name: "sit_idle", loop: true, duration: 12, fps: 8, fn: sitIdlePose }),
@@ -1548,4 +1592,8 @@ export const anims = {
     fn: (t) => w2r(Math.round(t * RUN.fps)), dx: (i) => W2R_DX[i] ?? 0 }),
   run_to_walk: () => procFrames({ name: "run_to_walk", loop: false, duration: R2W_N / RUN.fps, fps: RUN.fps,
     fn: (t) => r2w(Math.round(t * RUN.fps)), dx: (i) => R2W_DX[i] ?? 0 }),
+  sit_to_pet: () => procFrames({ name: "sit_to_pet", loop: false, duration: PET.inT, fps: PET.fps, fn: sitToPetPose }),
+  pet_purr: () => procFrames({ name: "pet_purr", loop: true, duration: PET.T, fps: PET.fps, fn: petPurrPose }),
+  pet_to_sit: () => procFrames({ name: "pet_to_sit", loop: false, duration: PET.inT, fps: PET.fps, fn: (t) => sitToPetPose(PET.inT - t) }),
+  head_rub: () => procFrames({ name: "head_rub", loop: false, duration: HR.T, fps: HR.fps, fn: headRubPose }),
 };

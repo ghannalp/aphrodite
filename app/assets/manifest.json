@@ -82,7 +82,11 @@
   "litter_out",
   "scruff_land",
   "litter_hooded_in",
-  "litter_hooded_out"
+  "litter_hooded_out",
+  "sit_to_pet",
+  "pet_purr",
+  "pet_to_sit",
+  "head_rub"
  ],
  "variants": {
   "walk": [
