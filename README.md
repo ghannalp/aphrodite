@@ -46,6 +46,16 @@ This project brings her back to life on my desktop.
 | Network / AI | none — no network connection is ever opened |
 | Tests | 202 app tests + 42 studio tests |
 
+## Screenshots
+
+![Afrodit on an Ubuntu desktop with her bowls and litter box](docs/screenshot-desktop.png)
+
+![Close-up at 2×: sitting and watching you, and running](docs/screenshot-closeup.png)
+
+| Status panel | Refill mini game |
+|---|---|
+| <img src="docs/screenshot-panel.png" alt="Status panel with her needs and quick buttons" width="304"> | <img src="docs/screenshot-minigame.png" alt="Mini game: pour water into her bowl" width="374"> |
+
 ## Installation
 
 Requires **Ubuntu 22.04 with GNOME** (the only tested setup) and Python 3.10.
