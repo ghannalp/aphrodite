@@ -50,9 +50,8 @@ python3 -m venv .venv && .venv/bin/pip install -r app/requirements.txt
 ./run.sh
 ```
 
-Open the menu from the tray icon; "Oturum açılınca başlat" (start on login) makes her start automatically.
+Open the menu from the tray icon; "Start on login" makes her start automatically.
 The tray icon needs the AppIndicator extension in GNOME (enabled by default on Ubuntu).
-The app's menus are currently in Turkish.
 
 **Wayland note:** the app runs through XWayland. On Wayland the cursor position can only be read while the
 cursor is over an XWayland window, so cursor games and the edge-hidden panel may sometimes react late.
