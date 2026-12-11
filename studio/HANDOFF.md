@@ -4,19 +4,20 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
 üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
-## ŞU AN (2026-12-11, bağlam temizliği öncesi) — buradan devam et
-- **Görev:** mini oyun yakın plan çizimleri. Tarif ana depoda: `/home/cihan/Desktop/claude/projects/Aphrodite/docs/fikirler/mini-oyunlar.md`
-  (yakın plan ekranın ortasında, arka plan karartılmış; ~360×260 pencere = 120×86 doğal piksel × 3). Önce önizleme sayfası önerilir.
-- **Son durum:** ilk önizleme sayfası yapıldı ve yöneticiye gönderildi (`9ebfbed`, `studio/tools/minigame.py`,
-  `python3 studio/tools/minigame.py preview` → `local/onizleme/mini-oyun-sahneler.png`, `mini-oyun-parcalar.png`).
-  Resimlere ben bakmadım (yalnız betikle ölçtüm). **Kullanıcı cevabı bekleniyor**, zevk soruları: (1) arka plan duvar+ahşap
-  zemin mi düz mü, (2) yukarıdan 3/4 açı uygun mu, (3) renkler: nane kürek, sıcak gri pedallı kova, kraft mama paketi,
-  gri-mavi kum torbası, (4) paket makasla da kesilsin mi yoksa yalnız yırtılsın mı.
-- **Yarım iş:** yok (her şey commit'li). `minigame.py`'de dışa aktarım yok.
-- **Sıradaki:** onay/geri bildirimle önizlemeyi düzelt → hareketli kareler (yırtma, dökme döngüleri, su sıçraması, kürekle
-  eleme) → ipucu simgeleri → dışa aktarım biçimi (Uygulama oturumuyla anlaşılmalı; yönetici üzerinden).
-- **Bugün onaylanan ve aktarılanlar:** C2 kapaklı kum kabı (`3b47a84`), hızlı dolum (`bad1334`), D balonlar
-  (`ee5233e`, manifest `balloons` + `head_top`, `check_assets` balon denetimi). Reddedilen yok.
+## ŞU AN (2026-12-11) — mini oyun aşama 2, onay bekliyor
+- **Görev:** mini oyun yakın plan çizimleri (tarif: ana depo `docs/fikirler/mini-oyunlar.md`).
+- **Kullanıcı geri bildirimi (ilk önizleme `9ebfbed`):** ONAYLI + değişiklik: arka plan (krem duvar + ahşap) ve 3/4 açı
+  kalır; yakın plan mama/su kabı **seçili kap paletini**, kum kabı **seçili kum paletini** (gri/bej/nane) kullanır;
+  kürek nane, kova sıcak gri, kraft paket, gri-mavi kum torbası kalır; **makas yok**, paket yalnız yırtılır (animasyonlu).
+- **Yapılan (bu tur):** `minigame.py`: sahneler/`tray_fn` palet alır (`LITTER_PALETTES`), `bag_fn(tear=)` + `flap_fn`
+  (yırtılan köşe şeridi kıvrılır, kopar). Yeni `studio/tools/minigame_anim.py`: yırtılma (6 + 3 kopma + açık), dökülme
+  döngüleri (mama/kum/su, 48 px dikey döşenir, 6 kare), sıçrama (su/kum 4 kare), kürek (boş, topaklı, eleme ×4,
+  boşaltma ×3), topaklar (kumda/gevşek ×3), 7 ipucu simgesi (13×13: sürükle, eğ, yırt, basılı tut, önce bitsin, tamam, kovaya at).
+  Önizleme: `local/onizleme/mini-oyun-paletler.png`, `mini-oyun-kareler.png`, `mini-oyun-mama.gif` (pastel),
+  `mini-oyun-su.gif` (mercan), `mini-oyun-kum.gif` (bej). Taslak dışa aktarım (önerilen biçim): `local/minigame-taslak/`
+  (`python3 studio/tools/minigame_anim.py draft`; `mg_<ad>[_<palet>].png` şerit + `mg_<ad>.json`). app/'e YAZILMADI.
+- **Bekleyen:** kullanıcı onayı (GIF'ler) + dışa aktarım biçiminin Uygulama oturumuyla anlaşılması (yönetici üzerinden).
+  Onaydan sonra: `draft` → `app/assets/minigame/` + manifest `minigame` bloğu + `check_assets` denetimi.
 - **Kurallar hatırlatma:** `check_assets.py` TAMAM + `(cd studio && node --test test)` 42/42 her aktarımda; `studio/local/`
   commit edilmez; push/merge yok; `app/` koduna dokunma; `.claude/launch.json` izlenmeden kalır; 8766 portundaki sunucuyu
   durdurma (benimki 8765).

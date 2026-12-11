@@ -14,12 +14,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from props import (CLUMP, KIBBLE, LINE, LOCAL, PALETTES, SAND, WATER, BAG, JUG, SBAG, LABEL, hash01,  # noqa: E402
+from props import (CLUMP, KIBBLE, LINE, LITTER_PALETTES, LOCAL, PALETTES, SAND, WATER, BAG, JUG, SBAG, LABEL, hash01,  # noqa: E402
                    outline_ring, rasterize, _rot)
 
 PW, PH = 120, 86          # yakın plan paneli (doğal piksel); ekranda 3×
 SCALE = 3
 PAL = PALETTES["mercan"]
+LPAL = LITTER_PALETTES["gri"]
 BIN = ["#ECE7E3", "#D6CFCA", "#B9B1AB", "#958C86", "#6E6661"]
 METAL = ["#F4F4F2", "#D9DBDC", "#B3B7BA", "#8A8F93"]
 SCOOP = ["#BFE3D2", "#93CDB3", "#6AAE91", "#4D8A70"]
@@ -160,9 +161,13 @@ def bowl_fn(cx, cy, kind, L, pal=PAL, frame=0):
 
 
 # --------------------------------------------------------------------------- poşet / torba (dik, dönebilir)
-def bag_fn(cx, cy, ang, left, opened, colors, hw=12.0, hh=19.0, kibble=True, sid=0):
-    """left: kalan (0..1, penceredeki seviye). opened: sağ üst köşe yırtık. ang: derece (saat tersi)."""
+def bag_fn(cx, cy, ang, left, opened, colors, hw=12.0, hh=19.0, kibble=True, sid=0, tear=None):
+    """left: kalan (0..1, penceredeki seviye). opened: sağ üst köşe yırtık. ang: derece (saat tersi).
+    tear: 0..1 yırtılma ilerlemesi (çentikten kesik çizgi boyunca; None = opened'a göre). Yırtılan şerit
+    ayrı çizilir (flap_fn)."""
     B = colors
+    if tear is not None and tear >= 1:
+        opened = True
     win = lambda u, v: 3.5 <= u <= 7.5 and -5 <= v <= 12
     cut = gravity_cut(cx, cy, ang, win, left, (3.5, -5, 7.6, 12.1))
 
@@ -174,6 +179,10 @@ def bag_fn(cx, cy, ang, left, opened, colors, hw=12.0, hh=19.0, kibble=True, sid
             return None
         d = (hw - u) + (v + hh)                       # sağ üst köşeye uzaklık (çapraz)
         jag = 0.9 if (int((u - v) * 0.9) % 2) else 0.0
+        if tear is not None and 0 < tear < 1 and d < 10.0 + jag and (hw - u) < TEAR_LEN * tear:
+            if d < 8.5 + jag:
+                return None                                # yırtılan kısım şeritle birlikte kalktı
+            return "#5A4A3E"
         if opened:
             if d < 8.5 + jag:
                 return None
@@ -211,6 +220,43 @@ def bag_fn(cx, cy, ang, left, opened, colors, hw=12.0, hh=19.0, kibble=True, sid
             return B[3]
         return B[1]
     r = max(hw, hh) + 2
+    return f, (cx - r, cy - r, cx + r, cy + r)
+
+
+TEAR_LEN = 9.2            # kesik çizginin boyu (çentikten ağız kenarına)
+
+
+def flap_fn(cx, cy, ang, tear, colors, hw=12.0, hh=19.0, fly=(0.0, 0.0), spin=0.0):
+    """Yırtılan köşe şeridi: yırtılan kısım (çentikten tear kadarı) dışarı-yukarı kıvrılır; tear=1'de kopar.
+    fly (gövde koordinatı) + spin (derece): kopan şeridin uçuşu."""
+    B = colors
+    k = 0.75
+    n = (0.7071, -0.7071)                                   # dış normal (sağ üst)
+
+    def g(u):
+        return max(0.0, TEAR_LEN * tear - (hw - u))
+
+    def f(x, y):
+        u, v = _rot(x - cx, y - cy, ang)
+        u, v = u - fly[0], v - fly[1]
+        if spin:
+            pu, pv = hw - 4, -hh + 4
+            u, v = _rot(u - pu, v - pv, spin)
+            u, v = u + pu, v + pv
+        qu, qv = u, v
+        for _ in range(5):
+            gg = k * g(qu)
+            qu, qv = u - n[0] * gg, v - n[1] * gg
+        if not (-hw <= qu <= hw and -hh <= qv <= hh):
+            return None
+        d = (hw - qu) + (qv + hh)
+        jag = 0.9 if (int((qu - qv) * 0.9) % 2) else 0.0
+        if d >= 8.5 + jag or (hw - qu) >= TEAR_LEN * tear:
+            return None
+        if qv < -hh + 3.2:
+            return B[2] if int(qu + hw) % 2 else B[1]
+        return B[2] if d > 6.5 + jag else B[0]          # yırtık kenar biraz koyu
+    r = max(hw, hh) + 12
     return f, (cx - r, cy - r, cx + r, cy + r)
 
 
@@ -255,7 +301,8 @@ def jug_spout(cx, cy, ang):
 
 
 # --------------------------------------------------------------------------- kum kabı (yakın, 3/4)
-def tray_fn(cx, cy, level, clumps, pal=PAL, lift=None):
+def tray_fn(cx, cy, level, clumps, pal=LPAL, lift=None):
+    """pal: LITTER_PALETTES girdisi (seçili kum kabı rengi: gri/bej/nane)."""
     P = pal["box"]
     hwx, hwy, R = 44.0, 15.0, 9.0                    # üst kenar dikdörtgeni (yarı genişlik/yükseklik)
 
@@ -411,10 +458,10 @@ def shadow(canvas, cx, cy, a, b):
 
 
 # --------------------------------------------------------------------------- sahneler
-def scene_food():
+def scene_food(bp="mercan"):
     c = panel()
     shadow(c, 58, 72, 28, 4)
-    f, bb = bowl_fn(58, 58, "food", 0.55)
+    f, bb = bowl_fn(58, 58, "food", 0.55, pal=PALETTES[bp])
     render(c, f, bb)
     ang, bx, by = -140, 90, 22
     f, bb = bag_fn(bx, by, ang, 0.6, True, BAG)
@@ -429,10 +476,10 @@ def scene_food():
     return c
 
 
-def scene_water():
+def scene_water(bp="mercan"):
     c = panel()
     shadow(c, 54, 72, 28, 4)
-    f, bb = bowl_fn(54, 58, "water", 0.5, frame=1)
+    f, bb = bowl_fn(54, 58, "water", 0.5, pal=PALETTES[bp], frame=1)
     render(c, f, bb)
     ang = -62
     jx, jy = 86, 26
@@ -448,10 +495,10 @@ def scene_water():
 CLUMPS = [(-22, 2, 4.2), (-6, 5, 3.6), (14, -1, 4.0), (28, 6, 3.3)]
 
 
-def scene_litter():
+def scene_litter(lp="gri"):
     c = panel()
     shadow(c, 46, 81, 44, 4)
-    f, bb = tray_fn(46, 56, 0.8, CLUMPS, lift=2)
+    f, bb = tray_fn(46, 56, 0.8, CLUMPS, pal=LITTER_PALETTES[lp], lift=2)
     render(c, f, bb)
     shadow(c, 106, 79, 10, 2.5)
     f, bb = bin_fn(106, 62, True)
