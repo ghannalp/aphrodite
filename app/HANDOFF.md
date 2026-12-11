@@ -210,3 +210,9 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo`, kedi ayaktayken/otururken imleci kediden ~200 px
   ileri götürüp 2 sn kıpırdatma; kedi sinsileyip atılır. Patinin değdiği yere imleci tutunca `pounce_caught`
   (panel/günlükte "yakaladı") gelmeli.
+
+## Koşma eşikleri değişti (yönetici, a293e51, 2026-12-11)
+- Kullanıcı raporu: panel 0,60'ta kırmızı gösteriyor ama koşma düzey 3'ü (0,85) bekliyordu.
+- Yeni kural: kap doldurulunca ihtiyaç ≥ 0,40 ise (`RUN_NEED_AT`) "acele" (`_rush`, `_plan_meal`'de tüketilir): "!" + koşu,
+  yemek eşiği 0,60'ın altında bile. Zaten dolu kaba kendiliğinden gidişte ihtiyaç ≥ 0,80 (`RUN_FULL_BOWL_AT`) ise koşar, değilse yürür.
+- 180 test yeşil.
