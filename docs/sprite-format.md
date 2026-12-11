@@ -399,3 +399,44 @@ kedide de simge okunur kalır).
 - Not: uygulama penceresi kedinin opak sınır kutusu kadar; balon görünürken pencere balonu da kapsamalı (balon
   kedinin üstüne ~20 px, sağa ~17 px taşar).
 
+
+# Sürüm 2 eki-6 — mini oyun yakın plan parçaları (Adım 9, 2026-12-11; ONAYLI, app/assets/minigame/'de)
+
+Tepsiden "Mama koy / Su koy / Kum temizle" seçilince ekranın ortasında açılan yakın plan (KARARLAR 2026-12-11: arka
+plan karartılmış, krem duvar + ahşap zemin, 3/4 üst açı, paket yalnız yırtılır). Çizim **parça parça** verilir;
+sahneyi, sürükle/eğ fiziğini, seviyeleri uygulama kurar. Üreten: `python3 studio/tools/minigame_anim.py export`.
+
+## Dosyalar ve manifest
+- Klasör `app/assets/minigame/`. Her parça: `mg_<ad>.png` (yatay şerit, kareler soldan sağa, alfa yalnız 0/255) +
+  `mg_<ad>.json`. Paletli parçalarda şerit palet başına: `mg_<ad>_<palet>.png`, JSON ortak.
+- Manifest: `"minigame": {"dir": "minigame", "panel": [120, 86], "scale": 3, "fps": 10, "names": [...],
+  "palette_parts": {"bowl_food": "props.palettes", "bowl_water": "props.palettes", "tray": "props.litter.palettes"},
+  "hooded_uses": "tray"}`. Paletli parça, kullanıcının seçtiği kap paletini (`props.palettes`) / kum paletini
+  (`props.litter.palettes`) kullanır. Kapaklı kum kabında da yakın planda açık tepsi (`tray`) gösterilir (kullanıcı onayı).
+- Ortak JSON alanları: `name` (`mg_<ad>`), `kind: "minigame"`, `frame_w`, `frame_h`, `frames`, `pivot` [x, y]
+  (karenin içinde; parçanın konumu bu noktayla verilir). Küçük kareler hücrenin ortasına konmuştur.
+- Panel 120×86 doğal piksel, ekrana **3×** en yakın komşu büyütme (360×258). Tüm koordinatlar doğal piksel.
+
+## Parçalar
+| Ad | Kareler | Önemli alanlar |
+|---|---|---|
+| `panel` | 1 | arka plan + çerçeve; `close_box` [x, y, w, h] = sağ üst × |
+| `bowl_food_<palet>` | 11 | `levels` 0,0.1…1; `surface_y[i]` = o seviyede yüzeyin kare y'si (akış buraya kadar) |
+| `bowl_water_<palet>` | 20 | `levels` 10 adım (0…`full_level` 0.85); seviye başına 2 parıltı karesi (`order` level-major) |
+| `tray_<gri/bej/nane>` | 5 | `levels` 0.2…1.0, topaksız; `clump_area` = topak merkezleri için pivot'a göre alan |
+| `clump` | 6 | 3 boy × [kumda (alt gölgeli, çizgisiz), gevşek (dış çizgili, küreğe/kovaya)] |
+| `food_bag` | 77 | 0 kapalı; `tear` [1,10] yırtılma (6) + kopma (3) + açık (1), `tear_fps` 12; `opened_start` 11'den itibaren açık paket `lefts` × `angles` (left-major); `mouth[i]` = açıdaki ağız noktası (pivot'a göre); `uses_per_bag` 5 |
+| `litter_bag` | 66 | aynı düzen, `lefts` 5 adım, `uses_per_bag` 4 |
+| `jug` | 7 | `angles` 0…−90 (15°); `spout[i]` = döküm ağzı (pivot'a göre). Sınırsız, seviye sabit |
+| `pour_kibble`, `pour_sand`, `pour_water` | 6 | dökülme akışı döngüsü; `tile_y` 48: dikey döşe, ağızdan `surface_y`'ye kırp; karenin x ortası = ağız x |
+| `splash_water`, `splash_sand` | 4 | yüzeye çarpma döngüsü; `pivot` (9, 8) = yüzey noktası |
+| `scoop` | 9 | 0 boş, 1 topaklı, `sift` [2,5] eleme döngüsü (kum yarıklardan düşer), `tip` [6,8] kovaya boşaltma (−15/−35/−55°) |
+| `bin` | 2 | 0 kapalı, 1 açık; `mouth` = ağız (pivot'a göre), topak buraya düşer |
+| `hint` | 7 | `names`: drag, tilt, tear, hold, wait (önce bitsin), full (tamam/dolu), bin (kovaya at); 13×13 |
+
+- Açılar derece, **ekranda saat yönünün tersi negatif** (paket/sürahi sola, ağız aşağı döner). Uygulama en yakın
+  açı karesini seçer; kare arası döndürme yapılmaz (piksel sanat bozulur).
+- Paket kalan miktarı (`lefts`) penceredeki seviyedir; uygulama gerçek kalanı en yakın adıma yuvarlar.
+- Akış (`pour_*`) karesi `fps` ile döner; yüzeye `splash_*` konur (mama için sıçrama yok, seviye karesi yeter).
+- Önerilen süreler: yırtılma ~0,8 sn; dolum 2–3 sn; eleme döngüsü 4 kare × 100 ms, 1–2 tur.
+- Denetim: `check_assets.py` mini oyun bölümü (dosyalar, boyut, alfa, boş kare, palet listeleri, açı/ağız sayıları).

@@ -1,0 +1,26 @@
+{
+ "name": "mg_scoop",
+ "kind": "minigame",
+ "frame_w": 56,
+ "frame_h": 52,
+ "frames": 9,
+ "pivot": [
+  18,
+  30
+ ],
+ "empty": 0,
+ "clump": 1,
+ "sift": [
+  2,
+  5
+ ],
+ "tip": [
+  6,
+  8
+ ],
+ "tip_angles": [
+  -15,
+  -35,
+  -55
+ ]
+}

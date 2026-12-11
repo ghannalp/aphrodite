@@ -164,6 +164,40 @@ def main() -> int:
             if k not in loops: errs.append(f"balloons.head_top: bilinmeyen anim {k}")
             if not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, int) for x in v)): errs.append(f"balloons.head_top[{k}]")
         if not isinstance(bal.get("gap"), int): errs.append("balloons.gap")
+    mg = man.get("minigame") or {}
+    if mg:
+        mdir = ASSETS / mg.get("dir", "minigame")
+        pal_ids = {"props.palettes": [p["id"] for p in (man.get("props") or {}).get("palettes", [])],
+                   "props.litter.palettes": [p["id"] for p in ((man.get("props") or {}).get("litter") or {}).get("palettes", [])]}
+        nmg = 0
+        for n in mg.get("names", []):
+            pj = mdir / f"mg_{n}.json"
+            if not pj.exists():
+                errs.append(f"minigame {n}: JSON eksik"); continue
+            meta = json.loads(pj.read_text())
+            if meta.get("name") != f"mg_{n}" or meta.get("kind") != "minigame": errs.append(f"minigame {n}: name/kind")
+            src = (mg.get("palette_parts") or {}).get(n)
+            pngs = [mdir / f"mg_{n}_{pid}.png" for pid in pal_ids.get(src, [])] if src else [mdir / f"mg_{n}.png"]
+            if src and not pngs: errs.append(f"minigame {n}: palet listesi boş ({src})")
+            if src and meta.get("palettes") != pal_ids[src]: errs.append(f"minigame {n}: palet listesi manifestle aynı değil")
+            fw, fh, fr = meta["frame_w"], meta["frame_h"], meta["frames"]
+            pv = meta.get("pivot")
+            if pv is not None and not (0 <= pv[0] < fw and 0 <= pv[1] < fh): errs.append(f"minigame {n}: pivot")
+            for pp in pngs:
+                if not pp.exists():
+                    errs.append(f"minigame {pp.name}: PNG eksik"); continue
+                im = np.asarray(Image.open(pp).convert("RGBA")); total += pp.stat().st_size; nmg += 1
+                if im.shape[:2] != (fh, fw * fr): errs.append(f"minigame {pp.name}: boyut")
+                if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"minigame {pp.name}: yarı saydam piksel")
+                if any(not (im[:, i * fw:(i + 1) * fw, 3] > 0).any() for i in range(fr)): errs.append(f"minigame {pp.name}: boş kare")
+            if "angles" in meta and "mouth" in meta and len(meta["mouth"]) != len(meta["angles"]): errs.append(f"minigame {n}: mouth/angles")
+            if "angles" in meta and "spout" in meta and len(meta["spout"]) != len(meta["angles"]): errs.append(f"minigame {n}: spout/angles")
+            if "surface_y" in meta and len(meta["surface_y"]) != len(meta["levels"]): errs.append(f"minigame {n}: surface_y/levels")
+            if n in ("food_bag", "litter_bag") and fr != meta["opened_start"] + len(meta["angles"]) * len(meta["lefts"]):
+                errs.append(f"minigame {n}: kare sayısı (açık açı×kalan)")
+            if n == "bowl_water" and fr != len(meta["levels"]) * meta["shimmer_frames"]: errs.append(f"minigame {n}: kare sayısı")
+            if n == "hint" and fr != len(meta["names"]): errs.append(f"minigame {n}: ad sayısı")
+        print(f"mini oyun: {len(mg.get('names', []))} parça, {nmg} şerit")
     extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - set(pnames) - {"manifest"})
     if extra: warns.append(f"manifestte olmayan dosyalar: {extra}")
 

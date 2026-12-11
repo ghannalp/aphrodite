@@ -1,0 +1,34 @@
+{
+ "name": "mg_tray",
+ "kind": "minigame",
+ "frame_w": 96,
+ "frame_h": 34,
+ "frames": 5,
+ "pivot": [
+  48,
+  16
+ ],
+ "palettes": [
+  "gri",
+  "bej",
+  "nane"
+ ],
+ "levels": [
+  0.2,
+  0.4,
+  0.6,
+  0.8,
+  1.0
+ ],
+ "clump_area": {
+  "x": [
+   -36,
+   36
+  ],
+  "y": [
+   -6,
+   8
+  ],
+  "note": "topak merkezleri pivot'a göre"
+ }
+}
