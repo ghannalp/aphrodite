@@ -69,3 +69,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Hızlı doldurma animasyonları (prop_refill_food/water/litter, ~1,6 sn, Stüdyo `a77d8de`) ONAYLANDI. Kapaklı kum kabında doldurma çizimi yok, yalnız used→clean.
 - 2026-12-11 · Balonlar (D: kızgın, kalp, su damlası, balık, zzz, ünlem, soru; Stüdyo `6f4a034`) ONAYLANDI. Başın üstünde, kediye binmez; uygulama penceresi balon için büyür.
 - 2026-12-11 · Mini oyun çizimleri (Stüdyo `9ebfbed`) ONAYLANDI: krem duvar + ahşap zemin arka plan, yukarıdan 3/4 açı. Yakın plandaki kaplar seçili kap rengiyle (pastel vb.), kum kabı seçili kum rengiyle aynı olur. Paket makasla kesilmez, yalnız yırtma animasyonu.
+- 2026-12-11 · Mini oyun hareketli kareleri (Stüdyo `cf1c9bd`: yırtma, dökme/sıçrama döngüleri, kürek, topaklar, 7 ipucu simgesi, renk varyantları) ONAYLANDI — yırtma şeridi, çöp simgesi ve kapaklı kapta açık tepsi yakın çekimi olduğu gibi kalır.
