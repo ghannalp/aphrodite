@@ -14,6 +14,7 @@ def _plan(kind, hunger=0.1, thirst=0.1, x=300, bowl_x=1200, sleeping=False, stat
         b.needs.energy = 0.3
     b._queue.clear()
     b.bowls.fill(kind)
+    b.on_refill(kind)
     assert b._plan_meal(kind, 0.0)
     return b
 
@@ -30,8 +31,11 @@ def test_red_refill_runs():
 
 
 def test_not_red_walks():
-    b = _plan("food", hunger=0.5)
-    assert "run" not in _anims(b) and "walk" in _anims(b)
+    b, _ = _brain(3, hunger=0.3)
+    b.bowls.x, b.x = 1200, 300
+    b.bowls.fill("food")
+    b.on_refill("food")          # %40 altı: koşmaz (zaten mamaya gitmez)
+    assert not b._rush
 
 
 def test_red_other_need_does_not_run():
@@ -98,3 +102,35 @@ def test_empty_bowl_walks_even_when_red():
     b.x = 300
     b._plan_meal("food", 0.0)
     assert "run" not in _anims(b)
+
+
+
+def test_refill_at_40_percent_runs_even_below_meal_threshold():
+    """Kullanıcı kararı: açlık %40'ı geçtiyse boş kabı doldurunca koşarak gelir (normalde %60'tan önce mamaya gitmez)."""
+    b = _plan("food", hunger=0.45)
+    assert "run" in _anims(b)
+    assert not b._rush   # koşu bir kez: bir sonraki normal öğün yürüyerek
+
+
+def test_refill_below_40_percent_does_not_rush():
+    b, _ = _brain(3, hunger=0.3)
+    b.bowls.fill("food")
+    b.on_refill("food")
+    assert not b._meal_wanted("food")
+
+
+def _full_bowl_plan(hunger):
+    b, _ = _brain(3, hunger=hunger)
+    b.bowls.x, b.x = 1200, 300
+    b.bowls.fill("food")
+    assert b._plan_meal("food", 0.0)
+    return _anims(b)
+
+
+def test_full_bowl_walks_below_80():
+    an = _full_bowl_plan(0.7)
+    assert "run" not in an and "walk" in an
+
+
+def test_full_bowl_runs_at_80():
+    assert "run" in _full_bowl_plan(0.85)

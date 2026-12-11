@@ -45,6 +45,8 @@ RUN_SPEED_PX_S = 60.0
 RUN_PRE_PX_FROM_REST = 59   # stand_to_walk (12) + walk_to_run (47): geçişlerin kat ettiği yol
 RUN_PRE_PX_FROM_WALK = 47
 RUN_STOP_PX = 52            # run_to_walk'un kat ettiği yol: koşu hedefi bu kadar önce biter
+RUN_NEED_AT = 0.40          # kap doldurulunca bu açlık/susuzlukta koşarak gelir (kullanıcı kararı)
+RUN_FULL_BOWL_AT = 0.80     # dolu kaba kendiliğinden giderken bu açlık/susuzlukta koşar, altında yürür
 RUN_MIN_PX = 60             # en az ~1 sn gerçek koşu; kısa mesafede yürünür
 RUN_MIN_ENERGY = 0.6
 RUN_COST, RUN_MOOD = 0.04, 0.05
@@ -81,7 +83,8 @@ class Brain:
         self.x = x if x is not None else (bounds[0] + bounds[1]) // 2
         self.state = state          # son verilen eylemin bittiği durum
         self.facing_left = False
-        self.on_alert = None   # kırmızı ihtiyaçta kap dolunca çağrılır ("!" balonu)
+        self.on_alert = None   # kap dolunca, ihtiyaç RUN_NEED_AT üstündeyse çağrılır ("!" balonu)
+        self._rush: set[str] = set()   # doldurulup koşarak gidilecek kaplar
         self.interrupt_pending = False   # True ise döngü eylemi erken bitirilip next_action çağrılmalı
         self._queue: list[Action] = []
         self._pending_dwell: tuple[str, float] | None = None
@@ -413,14 +416,16 @@ class Brain:
     def on_refill(self, kind: str) -> None:
         """Kullanıcı kabı doldurdu: vazgeçme sayacı sıfırlanır; kedi aç/susuzsa hemen gitsin (kesinti)."""
         self._giveup_until.pop(kind, None)
-        if self.is_red(kind) and self.on_alert is not None:
-            self.on_alert()
+        if self.is_red(kind):
+            self._rush.add(kind)   # sesi duydu: eşik altı (%60) olsa da hemen ve koşarak gider
+            if self.on_alert is not None:
+                self.on_alert()
         if self._meal_wanted(kind) and self._meal is None:
             self.interrupt_pending = True
 
     def is_red(self, kind: str) -> bool:
-        """Kapla eşleşen ihtiyaç (açlık→mama, susuzluk→su) kırmızı bölgede mi (acil, düzey 3)."""
-        return level(self.needs.hunger if kind == "food" else self.needs.thirst) >= 3
+        """Kapla eşleşen ihtiyaç (açlık→mama, susuzluk→su) doldurma sesine koşacak kadar yüksek mi (>= RUN_NEED_AT)."""
+        return (self.needs.hunger if kind == "food" else self.needs.thirst) >= RUN_NEED_AT
 
     def _run_to(self, st: str, facing: bool, x_from: int, x_to: int, q: list[Action]) -> tuple[str, bool] | None:
         """Koşarak x_to'ya gider (geçişler + koşu + koşudan yürüyüşe). Mesafe koşu zincirine yetmezse ya da çizim
@@ -446,7 +451,7 @@ class Brain:
 
     def _meal_wanted(self, kind: str) -> bool:
         need = self.needs.hunger if kind == "food" else self.needs.thirst
-        return bool(self.bowls and FEATURES.get("bowls") and level(need) >= 2)
+        return bool(self.bowls and FEATURES.get("bowls") and (level(need) >= 2 or kind in self._rush))
 
     def _plan_meal(self, kind: str, now_s: float) -> bool:
         """Kaba yürür, kaba dönük durur; kap doluysa yer/içer, boşsa oturup bekler. Çizim eksikse/vazgeçildiyse False."""
@@ -460,8 +465,12 @@ class Brain:
         q: list[Action] = []
         st, facing = self.state, self.facing_left
         empty = self.bowls.empty(kind)
+        rush = kind in self._rush
+        self._rush.discard(kind)
         if abs(self.x - sx) > 3:
-            ran = None if empty or not self.is_red(kind) else self._run_to(st, facing, self.x, sx, q)
+            need = self.needs.hunger if kind == "food" else self.needs.thirst
+            fast = rush or need >= RUN_FULL_BOWL_AT
+            ran = None if empty or not fast else self._run_to(st, facing, self.x, sx, q)
             if ran is None:
                 del q[:]
                 ran = self._walk_to(st, facing, self.x, sx, q)
