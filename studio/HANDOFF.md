@@ -1,6 +1,11 @@
 # Stüdyo oturumu — devir notu (2026-12-12)
 
-## ŞU AN (2026-12-12) — ADIM 10 sevme çizimleri, 1. TASLAK, ONAY BEKLİYOR (dışa aktarım YOK)
+## ŞU AN (2026-12-12) — ADIM 10 sevme ONAYLI ve DIŞA AKTARILDI
+- Kullanıcı `e0ad8a2` taslağını olduğu gibi onayladı. 4 animasyon `app/assets/`'te (manifest 86 animasyon), sözleşme
+  **eki-7**, `check_assets.py` EDGES'e `sit_to_pet`/`pet_to_sit`, SIT mikrolarına `head_rub` → TAMAM (130 dikiş).
+  Ayrıca `check_assets.py` düzeltmesi: kum kabı tipleri (props.litter) kap paletiyle denetlenmiyor (eski
+  `prop_litter_box_<kap paleti>` PNG'leri Adım 7'de silinmişti → 7 sahte hata). Node 42/42. Yarım iş yok.
+### Taslak dönemi (aşağısı)
 - `main` birleştirildi (yalnız belgeler). `anims_side.js` "Adım 10 — sevme" bölümü (`PET`, `HR`):
   `sit_to_pet` (0,8 sn, 15 fps; sit_idle kare 0 → pet_purr kare 0, birebir) → `pet_purr` (döngü 3,2 sn, 15 fps, 48 kare:
   kafa ele doğru kalkık (head −8, neck −3), gözler yarı kapalı (`eyes` 0,45 → "half" damgası), kulaklar gevşek/geride,

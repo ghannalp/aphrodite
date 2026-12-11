@@ -440,3 +440,19 @@ sahneyi, sürükle/eğ fiziğini, seviyeleri uygulama kurar. Üreten: `python3 s
 - Akış (`pour_*`) karesi `fps` ile döner; yüzeye `splash_*` konur (mama için sıçrama yok, seviye karesi yeter).
 - Önerilen süreler: yırtılma ~0,8 sn; dolum 2–3 sn; eleme döngüsü 4 kare × 100 ms, 1–2 tur.
 - Denetim: `check_assets.py` mini oyun bölümü (dosyalar, boyut, alfa, boş kare, palet listeleri, açı/ağız sayıları).
+
+# Sürüm 2 eki-7 — sevme (Adım 10, 2026-12-12; ONAYLI, app/assets'te)
+
+Kullanıcı kediye tıklayınca kedi sevilir. Yalnız yandan; önden çizim yok. Hepsi 112×112, zemin noktası (48, 109),
+`dx` 0, `view` "side". Sağ kenarda uygulama yatay aynalar (yandan kural).
+
+| Ad | Döngü | Kare | Süre | Başlar / biter | Not |
+|---|---|---|---|---|---|
+| `sit_to_pet` | hayır | 13 × 67 ms (15 fps) | 0,87 sn | `sit_idle` kare 0 → `pet_purr` kare 0 | kafa ele kalkar, gözler kısılır, kulaklar gevşer |
+| `pet_purr` | evet | 48 × 67 ms (15 fps) | 3,2 sn | — | okşama 1,6 sn'de bir (kafa iner-kalkar), mırlama = göğüste kare aşırı 1 px titreşim, kuyruk ucu salınır, döngüde bir yavaş göz kırpma |
+| `pet_to_sit` | hayır | 13 × 67 ms (15 fps) | 0,87 sn | `pet_purr` kare 0 → `sit_idle` kare 0 | `sit_to_pet`'in tersi |
+| `head_rub` | hayır | 39 kare (12 fps; birleşik kareler 166/249 ms) | 3,65 sn | `sit_idle` kare 0 → `sit_idle` kare 0 | mikro: öne uzanır, kafasını/yanağını iki kez sürter (gözler kapalı), oturuşa döner |
+
+Geçişler: `sit_idle` → `sit_to_pet` → `pet_purr` (sevme sürdükçe döngü) → `pet_to_sit` → `sit_idle`. `head_rub`
+`sit_idle`'ın mikrosu (imleç kedinin önünde, yakınken). Kedi oturmuyorsa uygulama önce oturtur (`stand_to_sit` vb.).
+Dikişler `check_assets.py` EDGES'te (piksel piksel). `pet_purr` her kare değişir (mırlama), birleşik kare yoktur.

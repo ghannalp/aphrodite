@@ -42,10 +42,12 @@ EDGES = [
     ("litter_out", None, STAND),
     # Adım 9 C2 — kapaklı kum kabı: kapıdan girer (son kareler boş) / çıkar (ilk kareler boş)
     ("litter_hooded_in", STAND, None), ("litter_hooded_out", None, STAND),
+    # Adım 10 — sevme: oturuştan sevilme döngüsüne ve geri (eki-7)
+    ("sit_to_pet", SIT, "pet_purr"), ("pet_to_sit", "pet_purr", SIT),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],
-    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish", "sit_wait_bowl"],
+    SIT: ["sit_blink", "sit_yawn", "sit_lick", "sit_look_around", "sit_ear_twitch", "sit_tail_swish", "sit_wait_bowl", "head_rub"],
     LOAF: ["loaf_blink", "loaf_lick", "loaf_stretch", "loaf_look_around", "loaf_tail_swish"],
     SLEEP: ["sleep_twitch", "sleep_sigh"],
     "loaf_front": ["front_blink", "front_slow_blink", "knead"],
@@ -95,7 +97,10 @@ def main() -> int:
     pnames = props.get("names", []) if isinstance(props, dict) else []
     pals = [p["id"] for p in props.get("palettes", [])] if isinstance(props, dict) else []
     if pnames and props.get("default") not in pals: errs.append("props: default paletlerde yok")
+    # kum kabı (props.litter tipleri) kap paletlerini değil kum paletlerini kullanır; eski kap paletli PNG'leri Adım 7'de silindi
+    litter_props = {t["prop"] for t in ((props.get("litter") or {}).get("types", []) if isinstance(props, dict) else [])}
     for n in pnames:
+        if n in litter_props: continue
         pj = ASSETS / f"{n}.json"
         if not pj.exists():
             errs.append(f"{n}: JSON eksik"); continue
