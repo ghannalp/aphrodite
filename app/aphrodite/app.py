@@ -113,6 +113,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     pp = state.get("panel_pos")
     if isinstance(pp, list) and len(pp) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pp):
         panel.saved_pos = (pp[0], pp[1])
+    if state.get("panel_minimal") is True:
+        panel.set_minimal(True)
 
     layer_mode: list = [None]
 
@@ -161,13 +163,13 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "panel_pos": list(panel.saved_pos) if panel.saved_pos else None, "bags": bags.to_dict(), **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "panel_minimal": panel.minimal, "panel_pos": list(panel.saved_pos) if panel.saved_pos else None, "bags": bags.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
 
     tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette,
-                litter=linfo, litter_type=litter.type, litter_palette=litter.palette, panel_theme=panel.theme)
+                litter=linfo, litter_type=litter.type, litter_palette=litter.palette, panel_theme=panel.theme, panel_minimal=panel.minimal)
     def toggle_visible(show: bool) -> None:
         if show:
             refill.enabled = True
@@ -269,6 +271,11 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         if panel.isVisible():
             panel.adjustSize()
     tray.panel_theme_changed.connect(panel_theme)
+
+    def panel_minimal(on: bool) -> None:
+        panel.set_minimal(on)
+        save()
+    tray.panel_minimal_changed.connect(panel_minimal)
     panel.feed_requested.connect(feed)
     panel.moved.connect(save)
     tray.palette_changed.connect(set_palette)

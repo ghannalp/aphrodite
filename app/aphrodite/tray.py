@@ -44,10 +44,11 @@ class Tray(QObject):
     litter_palette_changed = Signal(str)   # kum kabı paleti
     litter_clean_requested = Signal()
     panel_theme_changed = Signal(str)      # "retro" | "diary" | "card"
+    panel_minimal_changed = Signal(bool)   # panel sağ kenara gizlensin
 
     def __init__(self, autostart_on: bool, parent: QObject | None = None,
                  palettes: list[dict] | None = None, palette: str = "",
-                 litter: dict | None = None, litter_type: str = "", litter_palette: str = "", panel_theme: str = "retro") -> None:
+                 litter: dict | None = None, litter_type: str = "", litter_palette: str = "", panel_theme: str = "retro", panel_minimal: bool = False) -> None:
         super().__init__(parent)
         self.icon = QSystemTrayIcon(placeholder_icon(), self)
         self.icon.setToolTip("Afrodit")
@@ -113,6 +114,11 @@ class Tray(QObject):
             self.theme_menu.addAction(a)
             self.theme_actions[tid] = a
             a.triggered.connect(lambda _=False, i=tid: self.panel_theme_changed.emit(i))
+        self.act_panel_min = QAction("Panel: kenara gizle (minimal)", self.menu)
+        self.act_panel_min.setCheckable(True)
+        self.act_panel_min.setChecked(panel_minimal)
+        self.act_panel_min.toggled.connect(self.panel_minimal_changed)
+        self.menu.addAction(self.act_panel_min)
         self.menu.addSeparator()
         for a in (self.act_visible, self.act_sleep, self.act_auto):
             self.menu.addAction(a)

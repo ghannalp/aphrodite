@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
@@ -54,6 +54,38 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
     return img.copy(0, 0, img.width(), h).scaled(img.width() * scale, h * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation)
 
 
+TAB_W, TAB_H = 6, 56
+TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
+HIDE_DELAY_MS = 600
+
+
+class _Tab(QWidget):
+    """Minimal kipte ekranın sağ kenarında duran küçük şerit; imleç değince panel açılır. Odak almaz."""
+    entered = Signal()
+
+    def __init__(self) -> None:
+        super().__init__(None, overlay_flags(tool=True))
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.color = QColor(TAB_COLORS[DEFAULT_THEME])
+        self.setFixedSize(TAB_W, TAB_H)
+
+    def enterEvent(self, e) -> None:
+        self.entered.emit()
+        super().enterEvent(e)
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        make_sticky(int(self.winId()))
+
+    def paintEvent(self, _e) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(self.color)
+        p.drawRoundedRect(QRectF(0, 0, self.width() + 4, self.height()), 3, 3)   # sağ köşeler ekran kenarına gömülü
+
+
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
@@ -66,6 +98,12 @@ class StatusPanel(QWidget):
         self._respawn_at = -10.0
         self.saved_pos: tuple[int, int] | None = None   # kullanıcının bıraktığı konum (None = varsayılan sağ alt)
         self._drag: QPoint | None = None
+        self.minimal = False
+        self._tab = _Tab()
+        self._tab.entered.connect(self.open_panel)
+        self._hide_timer = QTimer(self)
+        self._hide_timer.setSingleShot(True)
+        self._hide_timer.timeout.connect(self._maybe_hide)
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -99,6 +137,8 @@ class StatusPanel(QWidget):
             self.view.setParent(None)
             self.view.deleteLater()
         self.theme = name
+        self._tab.color = QColor(TAB_COLORS.get(name, TAB_COLORS[DEFAULT_THEME]))
+        self._tab.update()
         self.view = VIEWS[name]()
         self._lay.insertWidget(0, self.view)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
@@ -128,8 +168,52 @@ class StatusPanel(QWidget):
 
     def show_panel(self) -> None:
         self.adjustSize()
-        self.move(*self.target_pos())
+        x, y = self.target_pos()
+        if self.minimal:
+            x = self._screen().right() - self.width() + 1   # kenara yapışık; yalnız dikey konum serbest
+        self.move(x, y)
         self.show()
+        if self.minimal:
+            self._hide_timer.start(HIDE_DELAY_MS * 2)       # imleç hiç girmezse de kapanır
+
+    # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
+    def set_minimal(self, on: bool) -> None:
+        self.minimal = on
+        self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
+        self._hide_timer.stop()
+        if on:
+            self.hide()
+            self._place_tab()
+            self._tab.show()
+        else:
+            self._tab.hide()
+
+    def _place_tab(self) -> None:
+        g = self._screen()
+        y = self.target_pos()[1] + 16
+        self._tab.move(g.right() - TAB_W + 1, min(max(y, g.top()), g.bottom() - TAB_H + 1))
+
+    def open_panel(self) -> None:
+        if not self.isVisible():
+            self.show_panel()
+
+    def enterEvent(self, e) -> None:
+        self._hide_timer.stop()
+        super().enterEvent(e)
+
+    def leaveEvent(self, e) -> None:
+        if self.minimal:
+            self._hide_timer.start(HIDE_DELAY_MS)
+        super().leaveEvent(e)
+
+    def _maybe_hide(self) -> None:
+        if not self.minimal or not self.isVisible():
+            return
+        busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
+        if busy or self.frameGeometry().contains(QCursor.pos()):
+            self._hide_timer.start(HIDE_DELAY_MS)           # tıklama/sürükleme sürerken ya da imleç içindeyken kapanmaz
+        else:
+            self.hide()
 
     def mousePressEvent(self, e) -> None:
         if e.button() == Qt.LeftButton:
@@ -140,12 +224,16 @@ class StatusPanel(QWidget):
         if self._drag is not None and e.buttons() & Qt.LeftButton:
             p = e.globalPosition().toPoint() - self._drag
             x, y = self._clamp(p.x(), p.y())
+            if self.minimal:
+                x = self.x()                                # kenar boyunca yalnız dikey
             self.move(x, y)
 
     def mouseReleaseEvent(self, e) -> None:
         if self._drag is not None:
             self._drag = None
             self.saved_pos = (self.x(), self.y())
+            if self.minimal:
+                self._place_tab()
             self.moved.emit()
 
     def set_current_anim(self, anim: str) -> None:
@@ -178,7 +266,7 @@ class StatusPanel(QWidget):
         # Pencere yöneticisi/Qt paneli kendiliğinden gizlediyse (hızlı doldur düğmesine basınca paneli kapatıyordu) geri aç;
         # kullanıcının kapatması (`hide()`/tepsi) spontan olmadığından etkilenmez.
         now = time.monotonic()
-        if e.spontaneous() and now - self._respawn_at > 1.0:
+        if e.spontaneous() and not self.minimal and now - self._respawn_at > 1.0:
             self._respawn_at = now
             QTimer.singleShot(0, self.show)
 

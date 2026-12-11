@@ -269,3 +269,13 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - `StatusPanel`: boş yerinden sol tıkla sürüklenir (`mousePress/Move/Release`), ekrana sığdırılır (`_clamp`), bırakınca `moved` → `save()`;
   konum `state.json` içinde `panel_pos: [x, y]` (yoksa varsayılan sağ alt: sağdan 24, alttan 140). Yüklemede ekran dışıysa `target_pos()` sığdırır.
   `show_panel()` kayıtlı konuma açar (app'teki `show_status` onu kullanır). Test: `test_panel_drag_clamps_and_remembers_position`.
+
+## Minimal kip (2026-12-11)
+- Tepsi: "Panel: kenara gizle (minimal)" (işaretli kutu; kayıtta `panel_minimal`). Açıkken panel gizlenir, sağ ekran kenarında 6×56 px'lik
+  şerit (`_Tab`, panelin tarz rengi: retro #9be8ff / diary #b9a67f / card #a493d1, odak almaz, tüm çalışma alanlarında) kalır; y = panelin
+  kayıtlı y'si + 16. İmleç şeride değince (`enterEvent`, kutulama yok) panel kenara yapışık açılır (`WA_ShowWithoutActivating`: odak çalmaz);
+  imleç panelden çıkınca 600 ms sonra kapanır (panel `leaveEvent` → tek atımlık zamanlayıcı; fare düğmesi basılıyken/sürüklerken/imleç hâlâ
+  içindeyken kapanmaz, yeniden dener; imleç hiç girmezse 1,2 sn). Kenarda sürükleme yalnız dikey; bırakınca şerit de oradaki y'ye taşınır, `panel_pos` kaydedilir.
+  Tepsi "Durum" öğesi minimal kipte de paneli açar/kapatır. Sorgulama/boşta CPU: yalnız olay + tek atımlık zamanlayıcı (sürekli yoklama yok).
+  Spontan-gizleme korumasından (hızlı doldur) minimal kip muaf. Test: `test_minimal_mode_tab_open_hide_and_vertical_drag` (3 tarz).
+  Gerçek ekranda denenmedi.

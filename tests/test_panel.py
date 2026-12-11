@@ -140,3 +140,40 @@ def test_panel_drag_clamps_and_remembers_position(qapp):
     p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-30, -20), Qt.NoButton, Qt.LeftButton))
     p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-30, -20), Qt.LeftButton, Qt.NoButton))
     assert got == [1] and p.saved_pos == (p.x(), p.y())
+
+
+def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
+    from PySide6.QtCore import QPointF, Qt, QEvent
+    from PySide6.QtGui import QGuiApplication, QMouseEvent
+    from PySide6.QtTest import QTest
+    import aphrodite.panel as pm
+    pm.HIDE_DELAY_MS = 30
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    for theme in ("retro", "diary", "card"):
+        p = StatusPanel(b, Journal(None, None), lib, theme)
+        g = p._screen()
+        p.set_minimal(True)
+        assert p._tab.isVisible() and not p.isVisible()
+        assert p._tab.x() + pm.TAB_W - 1 == g.right() and p._tab.color.name() == pm.TAB_COLORS[theme]
+        p._tab.entered.emit()                                  # imleç şeride değdi
+        assert p.isVisible() and p.x() + p.width() - 1 == g.right()
+        x0 = p.x()
+        c = QPointF(p.width() / 2, 5)
+        def ev(t, pos, btn, btns):
+            return QMouseEvent(t, pos, pos + QPointF(p.pos()), btn, btns, Qt.NoModifier)
+        p.mousePressEvent(ev(QEvent.MouseButtonPress, c, Qt.LeftButton, Qt.LeftButton))
+        p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-80, -20), Qt.NoButton, Qt.LeftButton))
+        assert p.x() == x0                                     # kenarda yalnız dikey
+        p._hide_timer.start(1)
+        QTest.qWait(80)
+        assert p.isVisible()                                   # sürükleme sürerken kapanmaz
+        p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-80, -20), Qt.LeftButton, Qt.NoButton))
+        assert p.saved_pos == (p.x(), p.y())
+        p.move(g.right() - p.width() + 1, g.bottom() - p.height() + 1)   # imleç (0,0) panelde değil
+        p._hide_timer.start(1)
+        QTest.qWait(150)
+        assert not p.isVisible() and p._tab.isVisible()
+        p.set_minimal(False)
+        assert not p._tab.isVisible()
+        p._tab.close()
