@@ -84,7 +84,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
 
     cat = Cat(library, world, window, brain, x, on_tick=on_tick)
 
-    panel = StatusPanel(brain, journal, library)
+    panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
 
     EAT_KIND = {"stand_to_eat": "food", "eat": "food", "eat_to_stand": "food",
                 "stand_to_drink": "water", "drink": "water", "drink_to_stand": "water"}
@@ -117,13 +117,13 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), "litter": litter.to_dict(), **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
 
     tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette,
-                litter=linfo, litter_type=litter.type, litter_palette=litter.palette)
+                litter=linfo, litter_type=litter.type, litter_palette=litter.palette, panel_theme=panel.theme)
     def toggle_visible(show: bool) -> None:
         if show:
             refill.enabled = True
@@ -182,6 +182,12 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         panel.show()
 
     tray.feed_requested.connect(feed)
+    def panel_theme(name: str) -> None:
+        panel.set_theme(name)
+        save()
+        if panel.isVisible():
+            panel.adjustSize()
+    tray.panel_theme_changed.connect(panel_theme)
     panel.feed_requested.connect(feed)
     tray.palette_changed.connect(set_palette)
     tray.status_requested.connect(show_status)

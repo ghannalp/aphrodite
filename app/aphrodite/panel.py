@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
+
+from .panelthemes import DEFAULT_THEME, VIEWS, build_data
 
 from .needs import Needs
 from .states import ANIM_STATES
@@ -48,108 +51,75 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
     return img.copy(0, 0, img.width(), h).scaled(img.width() * scale, h * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation)
 
 
-class _Bar(QWidget):
-    def __init__(self, label: str, bad_when_full: bool) -> None:
-        super().__init__()
-        self.label, self.bad, self.value = label, bad_when_full, 0.0
-        self.setFixedHeight(18)
-
-    def set_value(self, v: float) -> None:
-        v = max(0.0, min(1.0, v))
-        if abs(v - self.value) > 0.004:
-            self.value = v
-            self.update()
-
-    def paintEvent(self, _e) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        w, h = self.width(), self.height()
-        p.setPen(QColor(235, 230, 240))
-        p.setFont(QFont(self.font().family(), 9))
-        p.drawText(0, 0, 70, h, Qt.AlignVCenter | Qt.AlignLeft, self.label)
-        track = QRectF(72, 4, w - 76, h - 8)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 40))
-        p.drawRoundedRect(track, 4, 4)
-        danger = self.value if self.bad else 1 - self.value
-        col = QColor(120, 200, 140) if danger < 0.35 else QColor(235, 190, 90) if danger < 0.6 else QColor(230, 110, 100)
-        p.setBrush(col)
-        p.drawRoundedRect(QRectF(track.x(), track.y(), max(6.0, track.width() * self.value), track.height()), 4, 4)
-
-
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
 
-    def __init__(self, brain, journal, library) -> None:
+    def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
         super().__init__(None, Qt.Tool | Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.brain, self.journal, self.library = brain, journal, library
         self._last_anim = ""
         self._band = ""
+        self._face: QPixmap | None = None
+        self.view = None
+        self.theme = ""
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(16, 14, 16, 14)
-        lay.setSpacing(6)
-        top = QHBoxLayout()
-        self.face = QLabel()
-        self.face.setFixedSize(96, 70)
-        self.face.setAlignment(Qt.AlignCenter)
-        head = QVBoxLayout()
-        self.title = QLabel("Afrodit")
-        self.title.setStyleSheet("color:#f3eef8;font-size:15px;font-weight:600")
-        self.activity = QLabel()
-        self.activity.setStyleSheet("color:#d8d0e4;font-size:12px")
-        self.activity.setWordWrap(True)
-        self.days = QLabel()
-        self.days.setStyleSheet("color:#b9afc9;font-size:11px")
-        for w in (self.title, self.activity, self.days):
-            head.addWidget(w)
-        top.addWidget(self.face)
-        top.addLayout(head, 1)
-        lay.addLayout(top)
-        self.bars = {}
-        for label, field, bad in BARS:
-            b = _Bar(label, bad)
-            self.bars[field] = b
-            lay.addWidget(b)
-        self.hunts = QLabel()
-        self.hunts.setStyleSheet("color:#d8d0e4;font-size:12px")
-        lay.addWidget(self.hunts)
-        row = QHBoxLayout()
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self._lay = lay
         self.btn_food, self.btn_water, self.btn_litter = QPushButton("Mama koy"), QPushButton("Su koy"), QPushButton("Kum temizle")
+        self._row = QHBoxLayout()
+        self._row.setContentsMargins(14, 4, 14, 14)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
-            b.setStyleSheet("QPushButton{background:rgba(255,255,255,30);color:#f3eef8;border:1px solid rgba(255,255,255,50);"
-                            "border-radius:6px;padding:4px 8px}QPushButton:disabled{color:#8a8298}QPushButton:hover:enabled{background:rgba(255,255,255,60)}")
-            row.addWidget(b)
-        lay.addLayout(row)
+            self._row.addWidget(b)
         self.btn_food.clicked.connect(lambda: self.feed_requested.emit("food"))
         self.btn_water.clicked.connect(lambda: self.feed_requested.emit("water"))
-        self.btn_litter.clicked.connect(self.litter_requested)
+        self.btn_litter.clicked.connect(lambda: self.litter_requested.emit())
+        lay.addLayout(self._row)
         self.setFixedWidth(300)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.update_view)
+        self.set_theme(theme)
+
+    def set_theme(self, name: str) -> None:
+        name = name if name in VIEWS else DEFAULT_THEME
+        if name == self.theme:
+            return
+        if self.view is not None:
+            self._lay.removeWidget(self.view)
+            self.view.hide()
+            self.view.setParent(None)
+            self.view.deleteLater()
+        self.theme = name
+        self.view = VIEWS[name]()
+        self._lay.insertWidget(0, self.view)
+        for b in (self.btn_food, self.btn_water, self.btn_litter):
+            b.setStyleSheet(self.view.btn_css)
+        self._lay.activate()
+        self.adjustSize()
+        self.update()
+        if self.isVisible():
+            self.view.show()
+            self.update_view()
 
     def set_current_anim(self, anim: str) -> None:
         self._last_anim = anim
 
-    def update_view(self) -> None:
+    def data(self):
+        """Görünümün okuduğu veri (çizimden bağımsız)."""
         n = self.brain.needs
-        for field, bar in self.bars.items():
-            bar.set_value(getattr(n, field))
         st = self.brain.state
         anim = self._last_anim if ANIM_STATES.get(self._last_anim, ("", ""))[1] == st else ""   # eski eylem adı yeni durumu ezmesin
-        self.activity.setText("Şu an " + activity_text(anim, st))
-        c, m = self.journal.today_counts()
-        self.hunts.setText(f"Bugünkü avlar: {c} yakalandı, {m} kaçtı")
-        d = self.journal.days_together()
-        self.days.setText(f"{d}. gündür birlikte")
         band = mood_band(n)
         if band != self._band:
             self._band = band
             img = face_image(self.library, band)
-            if img is not None:
-                from PySide6.QtGui import QPixmap
-                self.face.setPixmap(QPixmap.fromImage(img))
+            self._face = QPixmap.fromImage(img) if img is not None else None
+        return build_data(n, activity_text(anim, st), band, self.journal, self._face)
+
+    def update_view(self) -> None:
+        self.view.set_data(self.data())
 
     def showEvent(self, e) -> None:
         self.update_view()
@@ -163,6 +133,4 @@ class StatusPanel(QWidget):
     def paintEvent(self, _e) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(QColor(255, 255, 255, 40), 1))
-        p.setBrush(QColor(34, 28, 46, 235))
-        p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 12, 12)
+        self.view.paint_bg(p, QRectF(0, 0, self.width(), self.height()))

@@ -49,8 +49,12 @@ def test_panel_updates_only_while_visible_and_fills_bars(qapp):
     pan = StatusPanel(brain, Journal(None, None), lib)
     assert not pan._timer.isActive()
     pan.show()
-    assert pan._timer.isActive() and pan.bars["hunger"].value == pytest.approx(0.9)
-    assert "Bugünkü avlar" in pan.hunts.text() and "1. gün" in pan.days.text()
+    d = pan.view.data
+    assert pan._timer.isActive() and d.hunger == pytest.approx(0.9) and d.days == 1 and d.face is not None
+    for th in ("diary", "card", "retro"):          # her tema çizilebilir, veri korunur
+        pan.set_theme(th)
+        assert pan.theme == th and pan.view.data.hunger == pytest.approx(0.9)
+        pan.grab()
     assert pan.btn_litter.isEnabled()
     got = []
     pan.feed_requested.connect(got.append)
@@ -69,3 +73,27 @@ def test_tray_palette_menu_and_signals(qapp):
     t.palette_changed.connect(got.append); t.feed_requested.connect(got.append); t.status_requested.connect(lambda: got.append("durum"))
     t.palette_actions["koyu"].trigger(); t.act_food.trigger(); t.act_water.trigger(); t.act_status.trigger()
     assert got == ["koyu", "food", "water", "durum"]
+
+
+def test_diary_lines_and_badges_are_pure_data():
+    from aphrodite.panelthemes import PanelData, card_badges, diary_lines
+    d = PanelData(thirst=0.65, caught=3, meals=2, activity="oturuyor", days=4)
+    s = " ".join(diary_lines(d))
+    assert "3 kez avlandı" in s and "2 kez mama yedi" in s and "Biraz susamış" in s and "4. gündür" in s
+    assert diary_lines(PanelData())[0] == "Bugün sakin geçiyor."
+    assert "Avcı ×3" in card_badges(d)
+
+
+def test_journal_counts_meals_and_persists_them():
+    j = Journal(None, None)
+    for a in ("eat_to_stand", "eat_to_stand", "drink_to_stand", "litter_cover"):
+        j.on_anim(a)
+    assert (j.meals, j.drinks, j.litter) == (2, 1, 1)
+
+
+def test_tray_panel_theme_menu(qapp):
+    t = Tray(False)
+    got = []
+    t.panel_theme_changed.connect(got.append)
+    t.theme_actions["card"].trigger()
+    assert got == ["card"] and t.theme_actions["card"].isChecked()

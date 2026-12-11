@@ -7,6 +7,8 @@ from PySide6.QtCore import QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
+from .panelthemes import THEMES
+
 ICON = Path(__file__).resolve().parent.parent / "assets" / "tray_icon.png"
 
 
@@ -40,10 +42,11 @@ class Tray(QObject):
     litter_type_changed = Signal(str)      # "open" | "hooded"
     litter_palette_changed = Signal(str)   # kum kabı paleti
     litter_clean_requested = Signal()
+    panel_theme_changed = Signal(str)      # "retro" | "diary" | "card"
 
     def __init__(self, autostart_on: bool, parent: QObject | None = None,
                  palettes: list[dict] | None = None, palette: str = "",
-                 litter: dict | None = None, litter_type: str = "", litter_palette: str = "") -> None:
+                 litter: dict | None = None, litter_type: str = "", litter_palette: str = "", panel_theme: str = "retro") -> None:
         super().__init__(parent)
         self.icon = QSystemTrayIcon(placeholder_icon(), self)
         self.icon.setToolTip("Afrodit")
@@ -93,6 +96,17 @@ class Tray(QObject):
                 a.triggered.connect(lambda _=False, i=it["id"], s=sig: s.emit(i))
             setattr(self, "_grp%d" % len(store), group)   # grup nesneleri yaşasın
         self.litter_menu.setEnabled(bool(info["types"]))
+        self.theme_menu = self.menu.addMenu("Panel stili")
+        self.theme_actions: dict[str, QAction] = {}
+        self._theme_group = QActionGroup(self.theme_menu)
+        for tid, name in THEMES:
+            a = QAction(name, self.theme_menu)
+            a.setCheckable(True)
+            a.setChecked(tid == panel_theme)
+            self._theme_group.addAction(a)
+            self.theme_menu.addAction(a)
+            self.theme_actions[tid] = a
+            a.triggered.connect(lambda _=False, i=tid: self.panel_theme_changed.emit(i))
         self.menu.addSeparator()
         for a in (self.act_visible, self.act_sleep, self.act_auto):
             self.menu.addAction(a)
