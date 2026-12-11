@@ -5,7 +5,7 @@ Esc, sahne dışına tıklama ya da × ile iptal: hiçbir şey değişmez.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QElapsedTimer, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
@@ -23,6 +23,7 @@ class MiniGameWindow(QWidget):
         self.setCursor(Qt.ArrowCursor)
         self.setGeometry(screen_geo)
         self._origin = QPoint((screen_geo.width() - W * SCALE) // 2, (screen_geo.height() - H * SCALE) // 2)
+        self._panel = QRect(self._origin, QSize(W * SCALE, H * SCALE))   # yalnız bu bölge yeniden çizilir (tam ekran değil)
         self._clock = QElapsedTimer()
         self._last = 0
         self._timer = QTimer(self)
@@ -45,7 +46,7 @@ class MiniGameWindow(QWidget):
         dt = min(0.25, (now - self._last) / 1000.0)
         self._last = now
         self.scene.tick(dt)
-        self.update()
+        self.update(self._panel)
         if self.scene.completed or self.scene.cancelled:
             self._finish()
 
@@ -69,16 +70,16 @@ class MiniGameWindow(QWidget):
             self._finish()
             return
         self.scene.press(x, y)
-        self.update()
+        self.update(self._panel)
 
     def mouseMoveEvent(self, e) -> None:
         if e.buttons() & Qt.LeftButton:
             self.scene.move(*self._native(e.position()))
-            self.update()
+            self.update(self._panel)
 
     def mouseReleaseEvent(self, e) -> None:
         self.scene.release(*self._native(e.position()))
-        self.update()
+        self.update(self._panel)
         if self.scene.completed:
             self._finish()
 
