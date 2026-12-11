@@ -128,7 +128,7 @@ class BowlViews:
         self.props: dict[str, Prop | None] = {}
         self.back = {k: _Layer(hover=True) for k in KINDS}
         self.bars = {k: _Bar() for k in KINDS}
-        self.active: str | None = None      # kedi şu an bu kapta yiyor/içiyor
+        self.active: str | None = None      # kedi şu an bu kapta yiyor/içiyor (o kabın seviye çubuğu gizlenir: yüzünü kapatmasın)
         self.hovered: set[str] = set()      # imleç bu kabın üstünde
         for k, w in self.back.items():
             w.entered.connect(lambda k=k: self._hover(k, True))
@@ -191,7 +191,7 @@ class BowlViews:
         for k in KINDS:
             prop = self.props.get(k)
             bar = self.bars[k]
-            show = self.visible and prop is not None and (k == self.active or k in self.hovered)
+            show = self.visible and prop is not None and k != self.active and k in self.hovered
             if show:
                 bar.level = self.bowls.level(k)
                 bar.move(self.bowls.bowl_x(k) - (BAR_W + 2) // 2, self.floor_y - 1 - prop.ay - BAR_GAP - BAR_H - 2)

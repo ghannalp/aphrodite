@@ -252,3 +252,8 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   (varsayılan 0 = şimdiki ~30 Hz, `MOVE_TICK_MS`). `Cat.move_tick_ms`; px/sn aynı kalır (`smooth_dx` süreye yayar), yalnız adımlar
   büyür. Dinlenme/uyku davranışına dokunulmaz. Alt sınır 10 ms.
 - Ölçüm (sürekli yürüyen kedi, 5×16 sn, %1 çekirdek): varsayılan 5,56 · 20 Hz 3,94 · 15 Hz 4,16 (20 ile 15 arası fark gürültü içinde).
+
+## Seviye çubuğu yerken gizlenir (2026-12-11)
+- `BowlViews._update_bars`: çubuk artık yalnız imleç kabın üstündeyken görünür; kedi o kapta yiyor/içiyorsa
+  (`active`: stand_to_eat/eat/eat_to_stand ve su karşılıkları) o kabın çubuğu gizlenir, kedi gidince (imleç hâlâ üstündeyse) geri gelir.
+  Eskiden `active` çubuğu GÖSTERİYORDU ve yüzü kapatıyordu. Başka hiçbir şey değişmedi. Test: `test_bar_color_and_hover_region`.
