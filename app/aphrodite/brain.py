@@ -42,6 +42,10 @@ LOAF_TRACK_S = (3.0, 6.0)
 RUN_EVERY_S = (1800.0, 3600.0)   # uyanıkken saatte 1–2 koşu
 RUN_S = (5.0, 15.0)
 RUN_SPEED_PX_S = 60.0
+RUN_PRE_PX_FROM_REST = 59   # stand_to_walk (12) + walk_to_run (47): geçişlerin kat ettiği yol
+RUN_PRE_PX_FROM_WALK = 47
+RUN_STOP_PX = 52            # run_to_walk'un kat ettiği yol: koşu hedefi bu kadar önce biter
+RUN_MIN_PX = 60             # en az ~1 sn gerçek koşu; kısa mesafede yürünür
 RUN_MIN_ENERGY = 0.6
 RUN_COST, RUN_MOOD = 0.04, 0.05
 RUN_PRETEND_CHANCE = 0.5     # koşunun ardından hayalî fareye atılma
@@ -77,6 +81,7 @@ class Brain:
         self.x = x if x is not None else (bounds[0] + bounds[1]) // 2
         self.state = state          # son verilen eylemin bittiği durum
         self.facing_left = False
+        self.on_alert = None   # kırmızı ihtiyaçta kap dolunca çağrılır ("!" balonu)
         self.interrupt_pending = False   # True ise döngü eylemi erken bitirilip next_action çağrılmalı
         self._queue: list[Action] = []
         self._pending_dwell: tuple[str, float] | None = None
@@ -408,8 +413,36 @@ class Brain:
     def on_refill(self, kind: str) -> None:
         """Kullanıcı kabı doldurdu: vazgeçme sayacı sıfırlanır; kedi aç/susuzsa hemen gitsin (kesinti)."""
         self._giveup_until.pop(kind, None)
+        if self.is_red(kind) and self.on_alert is not None:
+            self.on_alert()
         if self._meal_wanted(kind) and self._meal is None:
             self.interrupt_pending = True
+
+    def is_red(self, kind: str) -> bool:
+        """Kapla eşleşen ihtiyaç (açlık→mama, susuzluk→su) kırmızı bölgede mi (acil, düzey 3)."""
+        return level(self.needs.hunger if kind == "food" else self.needs.thirst) >= 3
+
+    def _run_to(self, st: str, facing: bool, x_from: int, x_to: int, q: list[Action]) -> tuple[str, bool] | None:
+        """Koşarak x_to'ya gider (geçişler + koşu + koşudan yürüyüşe). Mesafe koşu zincirine yetmezse ya da çizim
+        eksikse None (çağıran yürür). Geçiş animasyonlarının kat ettiği yol hesaba katılır: kedi tam x_to'da durur."""
+        if not self._ok("walk_to_run", "run", "run_to_walk"):
+            return None
+        d = 1 if x_to > x_from else -1
+        pre = RUN_PRE_PX_FROM_WALK if st in ("walk", "run") else RUN_PRE_PX_FROM_REST
+        if abs(x_to - x_from) < pre + RUN_STOP_PX + RUN_MIN_PX:
+            return None
+        if (d < 0) != facing:
+            turn = self._turn_actions(st)
+            if not turn:
+                return None
+            q += turn
+            st, facing = "stand", not facing
+        q += self._transition_actions(st, "run")
+        target = int(x_to - d * RUN_STOP_PX)
+        q.append(Action("run", abs(target - x_from) / RUN_SPEED_PX_S + 3.0, target))
+        q += self._transition_actions("run", "walk")
+        self.stats["runs"] += 1
+        return "walk", facing
 
     def _meal_wanted(self, kind: str) -> bool:
         need = self.needs.hunger if kind == "food" else self.needs.thirst
@@ -426,12 +459,16 @@ class Brain:
             return False
         q: list[Action] = []
         st, facing = self.state, self.facing_left
+        empty = self.bowls.empty(kind)
         if abs(self.x - sx) > 3:
-            st, facing = self._walk_to(st, facing, self.x, sx, q)
+            ran = None if empty or not self.is_red(kind) else self._run_to(st, facing, self.x, sx, q)
+            if ran is None:
+                del q[:]
+                ran = self._walk_to(st, facing, self.x, sx, q)
+            st, facing = ran
         if facing != face_left and self._ok("turn"):
             q += self._turn_actions(st)
             st = "stand"
-        empty = self.bowls.empty(kind)
         q += self._transition_actions(st, "sit" if empty else "stand")
         self._queue = q
         self._meal = {"kind": kind, "phase": "wait" if empty else "eat", "n": 0, "face_left": face_left, "x": sx}

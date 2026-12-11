@@ -189,3 +189,13 @@ Demo: cd app && QT_QPA_PLATFORM=xcb ../../../Desktop/claude/projects/Aphrodite/.
 
 ## main'e birleşti (2026-12-11)
 Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e birleştirildi (68c706b, çakışma yok; 160 pytest, 42 node, check_assets TAMAM). Bir sonraki görevden önce `git merge main`.
+
+## Kırmızı ihtiyaçta kaba koşma (2026-12-11)
+- Açlık/susuzluk kırmızıyken (`needs.level == 3`) o kap doldurulunca kedi **koşarak** gider (`brain._run_to`, `_plan_meal`);
+  kırmızı değilse yürür. Hızlı dolum, mini oyun ve kapta bekleyip dolunca gitme aynı yolu (`_plan_meal`) kullanır.
+- Kırmızıyken dolum sesinde kısa "!" balonu (`brain.on_alert` → `director.trigger("exclaim")`, `app.py`).
+- Kenar durumlar: uyurken önce uyanma zinciri sonra koşu; kabın yanındaysa koşu yok; mesafe < ~170 px ise yürür
+  (`RUN_*` sabitleri, geçiş animasyonlarının kat ettiği yol hesaba katılır → kabın önünde tam durur, aşmaz); boş kapta koşu yok.
+- Testler: `tests/test_run_to_bowl.py` (10). Toplam 170 yeşil.
+- Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo` → mama kabı boş başlar, açlık ~1 dk'da kırmızıya çıkar;
+  kedi kapta oturup beklerken tepsiden **Mama** (hızlı) ya da **Mama koy…** → kedi koşarak gelir, "!" balonu çıkar.
