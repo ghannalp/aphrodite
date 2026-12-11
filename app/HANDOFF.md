@@ -264,3 +264,8 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   Kapanma büyük olasılıkla pencere yöneticisi kaynaklı (spontan gizleme). `StatusPanel.hideEvent`: olay `spontaneous()` ise panel 1 sn'de en fazla
   bir kez kendiliğinden yeniden açılır; `hide()`/tepsi ile kapatma spontan olmadığı için kalıcı. Üç tarz (A/B/C) aynı `StatusPanel` sınıfını kullanır.
   GERÇEK ekranda doğrulanmadı: kullanıcı denemeli. Hâlâ kapanırsa `APHRODITE_AB` ile ya da stderr'e hideEvent izi basarak nedene bakılmalı.
+
+## Durum paneli sürüklenir (2026-12-11)
+- `StatusPanel`: boş yerinden sol tıkla sürüklenir (`mousePress/Move/Release`), ekrana sığdırılır (`_clamp`), bırakınca `moved` → `save()`;
+  konum `state.json` içinde `panel_pos: [x, y]` (yoksa varsayılan sağ alt: sağdan 24, alttan 140). Yüklemede ekran dışıysa `target_pos()` sığdırır.
+  `show_panel()` kayıtlı konuma açar (app'teki `show_status` onu kullanır). Test: `test_panel_drag_clamps_and_remembers_position`.

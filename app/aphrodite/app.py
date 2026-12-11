@@ -110,6 +110,9 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     window.clicked.connect(director.on_clicked)
 
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
+    pp = state.get("panel_pos")
+    if isinstance(pp, list) and len(pp) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pp):
+        panel.saved_pos = (pp[0], pp[1])
 
     layer_mode: list = [None]
 
@@ -158,7 +161,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
                       "mood": n.mood, "claws": n.claws},
             "needs_version": persist.NEEDS_VERSION, "saved_at": time.time(),
             "x": cat.x, "facing": "left" if cat.facing_left else "right",
-            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "bags": bags.to_dict(), **journal.to_dict()})
+            "bowls": bowls.to_dict(), "litter": litter.to_dict(), "panel_theme": panel.theme, "panel_pos": list(panel.saved_pos) if panel.saved_pos else None, "bags": bags.to_dict(), **journal.to_dict()})
 
     idle = IdleWatcher()
     idle.idle_changed.connect(brain.user_idle)
@@ -256,10 +259,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         if panel.isVisible():
             panel.hide()
             return
-        g = QGuiApplication.primaryScreen().availableGeometry()
-        panel.adjustSize()
-        panel.move(g.right() - panel.width() - 24, g.bottom() - panel.height() - 140)
-        panel.show()
+        panel.show_panel()
 
     tray.feed_requested.connect(feed)
     tray.game_requested.connect(play_game)
@@ -270,6 +270,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             panel.adjustSize()
     tray.panel_theme_changed.connect(panel_theme)
     panel.feed_requested.connect(feed)
+    panel.moved.connect(save)
     tray.palette_changed.connect(set_palette)
     tray.status_requested.connect(show_status)
     tray.litter_type_changed.connect(lambda t: litter_cfg(type=t))

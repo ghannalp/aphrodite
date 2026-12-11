@@ -116,3 +116,27 @@ def test_panel_stays_open_on_quick_fill_and_closes_only_by_hide(qapp):
     p.hide()
     QTest.qWait(1300)
     assert not p.isVisible()
+
+
+def test_panel_drag_clamps_and_remembers_position(qapp):
+    from PySide6.QtCore import QPointF, Qt, QEvent
+    from PySide6.QtGui import QMouseEvent, QGuiApplication
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    g = QGuiApplication.primaryScreen().availableGeometry()
+    p.saved_pos = (10 ** 6, -10 ** 6)                     # ekran dışı kayıt: yüklenince ekrana sığar
+    x, y = p.target_pos()
+    assert g.left() <= x <= g.right() and g.top() <= y <= g.bottom()
+    p.saved_pos = None
+    assert p.target_pos()[0] == min(max(g.right() - p.width() - 24, g.left()), g.right())
+    p.show_panel()
+    got = []
+    p.moved.connect(lambda: got.append(1))
+    c = QPointF(p.width() / 2, 5)
+    def ev(t, pos, btn, btns):
+        return QMouseEvent(t, pos, p.mapToGlobal(pos.toPoint()) if False else pos + QPointF(p.pos()), btn, btns, Qt.NoModifier)
+    p.mousePressEvent(ev(QEvent.MouseButtonPress, c, Qt.LeftButton, Qt.LeftButton))
+    p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-30, -20), Qt.NoButton, Qt.LeftButton))
+    p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-30, -20), Qt.LeftButton, Qt.NoButton))
+    assert got == [1] and p.saved_pos == (p.x(), p.y())

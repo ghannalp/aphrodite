@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
@@ -57,12 +57,15 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
+    moved = Signal()                 # kullanıcı paneli sürükleyip bıraktı (konum kaydedilsin)
 
     def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
         super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.brain, self.journal, self.library = brain, journal, library
         self._respawn_at = -10.0
+        self.saved_pos: tuple[int, int] | None = None   # kullanıcının bıraktığı konum (None = varsayılan sağ alt)
+        self._drag: QPoint | None = None
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -106,6 +109,44 @@ class StatusPanel(QWidget):
         if self.isVisible():
             self.view.show()
             self.update_view()
+
+    # ---- konum / sürükleme ----
+    @staticmethod
+    def _screen():
+        return QGuiApplication.primaryScreen().availableGeometry()
+
+    def _clamp(self, x: int, y: int) -> tuple[int, int]:
+        g = self._screen()
+        return (min(max(x, g.left()), g.right() - self.width() + 1), min(max(y, g.top()), g.bottom() - self.height() + 1))
+
+    def target_pos(self) -> tuple[int, int]:
+        """Panelin açılacağı yer: kayıtlı konum (ekrana sığdırılmış) ya da varsayılan (sağ alt)."""
+        g = self._screen()
+        if self.saved_pos is None:
+            return self._clamp(g.right() - self.width() - 24, g.bottom() - self.height() - 140)
+        return self._clamp(*self.saved_pos)
+
+    def show_panel(self) -> None:
+        self.adjustSize()
+        self.move(*self.target_pos())
+        self.show()
+
+    def mousePressEvent(self, e) -> None:
+        if e.button() == Qt.LeftButton:
+            self._drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            e.accept()
+
+    def mouseMoveEvent(self, e) -> None:
+        if self._drag is not None and e.buttons() & Qt.LeftButton:
+            p = e.globalPosition().toPoint() - self._drag
+            x, y = self._clamp(p.x(), p.y())
+            self.move(x, y)
+
+    def mouseReleaseEvent(self, e) -> None:
+        if self._drag is not None:
+            self._drag = None
+            self.saved_pos = (self.x(), self.y())
+            self.moved.emit()
 
     def set_current_anim(self, anim: str) -> None:
         self._last_anim = anim
