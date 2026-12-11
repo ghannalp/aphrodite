@@ -279,3 +279,10 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   Tepsi "Durum" öğesi minimal kipte de paneli açar/kapatır. Sorgulama/boşta CPU: yalnız olay + tek atımlık zamanlayıcı (sürekli yoklama yok).
   Spontan-gizleme korumasından (hızlı doldur) minimal kip muaf. Test: `test_minimal_mode_tab_open_hide_and_vertical_drag` (3 tarz).
   Gerçek ekranda denenmedi.
+
+## "Hepsini doldur" + spontan-gizleme korumasının geri alınması (2026-12-11)
+- Yönetici düzeltmesi: kapanan şey durum paneli değil, TEPSİ menüsüydü (GNOME AppIndicator menüyü DBusMenu ile kabuk çiziyor, açık tutulamaz).
+  `StatusPanel.hideEvent` yeniden-açma koruması KALDIRILDI (çalışma alanı değişimi/küçültmede spontan gizlemeyi bozabilirdi). 25 Hz varsayılan kaldı.
+- Tepsi → Hızlı doldur → en üstte "Hepsini doldur" (`fill_all_requested`): mama hemen, su 0,9 sn, kum temizliği 1,8 sn sonra (her biri kendi
+  animasyon/sesiyle, `feed`/`clean_litter` yolu; koşarak gitme `on_refill` ile her zamanki gibi). Test: `test_tray_fill_all_item_is_first_in_quick_menu`.
+  Not: önceki "Panel hızlı doldurunca kapanmasın" HANDOFF notu geçersiz (panel sorunu yoktu).

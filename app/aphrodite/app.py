@@ -264,6 +264,13 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         panel.show_panel()
 
     tray.feed_requested.connect(feed)
+
+    def fill_all() -> None:
+        """Mama + su + kum temizliği tek tıkla; animasyonlar üst üste binmesin diye 0,9 sn arayla."""
+        feed("food")
+        QTimer.singleShot(900, lambda: feed("water"))
+        QTimer.singleShot(1800, clean_litter)
+    tray.fill_all_requested.connect(fill_all)
     tray.game_requested.connect(play_game)
     def panel_theme(name: str) -> None:
         panel.set_theme(name)

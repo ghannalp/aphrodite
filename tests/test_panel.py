@@ -177,3 +177,13 @@ def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
         p.set_minimal(False)
         assert not p._tab.isVisible()
         p._tab.close()
+
+
+def test_tray_fill_all_item_is_first_in_quick_menu(qapp):
+    t = Tray(False)
+    acts = t.quick_menu.actions()
+    assert acts[0].text() == "Hepsini doldur" and [a.text() for a in acts[1:]] == ["Mama", "Su", "Kum temizle"]
+    got = []
+    t.fill_all_requested.connect(lambda: got.append(1))
+    t.act_fill_all.trigger()
+    assert got == [1]
