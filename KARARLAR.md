@@ -95,3 +95,5 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-12 · Kaplar + Adım 10 çizimleri main'e birleştirildi ve GitHub'a gönderildi — kullanıcı onayı. Sevme bağlanana kadar `tests/test_states.py`'de geçici `pending_step10` atlaması var
 - 2026-12-12 · deskloaf karşılaştırması GitHub'a YÜKLENMEZ (yerel, .git/info/exclude) — kullanıcı kararı
 - 2026-12-12 · Karşılaştırma önerilerinin hepsi uygulanacak — kullanıcı kararı: Ubuntu paketi öne alındı (Paketleme oturumu), Windows'ta Python pakete gömülür, README'ye rakam tablosu (yapıldı), tepside "tüm animasyonları göster" kipi (kendi tasarımımız), README'ye masaüstü ekran görüntüsü
+- 2026-12-12 · Vitrin + sevme (Adım 10): kullanıcı ekranında GEÇTİ — main'e birleştirme panel düzeltmelerinden sonra.
+- 2026-12-12 · Durum paneli: tepsi tıklaması yalnız tam paneli açar (alttaki küçük şerit birlikte çıkmaz); küçültme panel içindeki düğmeyle; küçük kipte imleç panelin üstündeyken açık kalır, çıkınca kapanır — kullanıcı isteği.
