@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 from .panelthemes import DEFAULT_THEME, VIEWS, build_data
 
 from .needs import Needs
-from .winflags import overlay_flags
+from .winflags import make_sticky, overlay_flags
 from .states import ANIM_STATES
 
 # Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
@@ -126,6 +126,7 @@ class StatusPanel(QWidget):
         self.update_view()
         self._timer.start(1000)
         super().showEvent(e)
+        make_sticky(int(self.winId()))
 
     def hideEvent(self, e) -> None:
         self._timer.stop()
