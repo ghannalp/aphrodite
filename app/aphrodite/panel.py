@@ -3,7 +3,9 @@ Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: 
 from __future__ import annotations
 
 import logging
+import os
 import time
+from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
@@ -51,6 +53,25 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
 
 
 log = logging.getLogger(__name__)
+
+DEBUG_PANEL = os.environ.get("APHRODITE_DEBUG_PANEL") == "1"   # kapalı varsayılan; açıkken her poll/olay bir satır yazar
+
+
+def _debug_path() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "aphrodite" / "panel-debug.log"
+
+
+def dbg(kind: str, **kw) -> None:
+    """Hata ayıklama günlüğü (yalnızca APHRODITE_DEBUG_PANEL=1)."""
+    if not DEBUG_PANEL:
+        return
+    try:
+        path = _debug_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"{time.monotonic():.3f} {kind} " + " ".join(f"{k}={v}" for k, v in kw.items()) + "\n")
+    except OSError:
+        pass
 
 TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
@@ -110,6 +131,7 @@ class StatusPanel(QWidget):
         self._leave_since: float | None = None
         self._still_since, self._last_cursor = 0.0, None
         self._filtered = None
+        self._left = False    # Leave geldi ve ondan sonra Enter/imleç içeri gelmedi: panelin içinde donmuş konum açık tutmaz
         self._hover = False   # pencere Enter/Leave olayları: imleç panelin üstünde mi (QCursor.pos'tan bağımsız, güvenilir)
         self._last_anim = ""
         self._band = ""
@@ -224,7 +246,7 @@ class StatusPanel(QWidget):
         if self.minimal:
             self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
             self._leave_since, self._last_cursor, self._still_since = None, None, self._opened_at
-            self._hover = False
+            self._hover, self._left = False, False
             self._hide_timer.start()
 
     # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
@@ -268,15 +290,26 @@ class StatusPanel(QWidget):
         return QCursor.pos()
 
     def eventFilter(self, obj, e) -> bool:
-        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir."""
+        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir.
+        Yalnızca panelin kendi penceresi dinlenir: düğme/bayrak gibi çocuk widget'ların Leave'i buraya gelmez."""
         if self.minimal and obj is self._filtered:
             if e.type() == QEvent.Leave:
-                self._hover = False
+                self._hover, self._left = False, True
                 self._leave_since = time.monotonic()
+                dbg("window-leave", pos=self._cursor_pos().toTuple(), geo=self.frameGeometry().getRect())
             elif e.type() == QEvent.Enter:
-                self._hover = True
+                self._hover, self._left = True, False
                 self._leave_since = None
+                dbg("window-enter", pos=self._cursor_pos().toTuple(), geo=self.frameGeometry().getRect())
         return False
+
+    def enterEvent(self, e) -> None:
+        dbg("widget-enter", under=self.underMouse())
+        super().enterEvent(e)
+
+    def leaveEvent(self, e) -> None:
+        dbg("widget-leave", under=self.underMouse())
+        super().leaveEvent(e)
 
     def _poll(self) -> None:
         """Minimal kipte panel açıkken 100 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
@@ -287,6 +320,7 @@ class StatusPanel(QWidget):
             return
         now = time.monotonic()
         pos = self._cursor_pos()
+        prev_pos = self._last_cursor
         if pos != self._last_cursor:
             self._last_cursor, self._still_since = pos, now
         busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
@@ -294,13 +328,20 @@ class StatusPanel(QWidget):
         if inside:
             self._seen_inside = True
         grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
-        if (self._hover or self.underMouse()) and not self.frameGeometry().contains(pos):
-            # Enter/hover bayrağı takılı kalmış (Leave hiç gelmedi) ama imleç panelin dışında: bayrağa güvenme.
-            # (XWayland'de imleç donarsa konum panelin içinde kalır; o durumda bayrak geçerli sayılır.)
+        strict = self.frameGeometry().contains(pos)
+        if pos != prev_pos and strict:
+            self._left = False                    # imleç panelin içinde hareket ediyor: Leave'den sonra geri girmiş sayılır
+        if self._hover and not strict:
+            # Enter bayrağı takılı kalmış (Leave hiç gelmedi) ama imleç panelin dışında: bayrağa güvenme.
             self._hover = False
             self._leave_since = self._leave_since or now
-            log.info("panel: hover bayrağı takılıydı, imleç dışarıda; sıfırlandı")
-        if self._hover or self.underMouse():     # imleç panelin üstünde: açık kalır (kıpırdamasa da)
+        # underMouse() KULLANILMAZ: XWayland'de takılı kalır. Açık tutan tek şey: Leave gelmedi VE (Enter bayrağı ya da imleç panelin içinde).
+        keep = not self._left and (self._hover or strict)
+        if DEBUG_PANEL:
+            dbg("poll", pos=pos.toTuple(), geo=self.frameGeometry().getRect(), hover=self._hover, left=self._left,
+                under=self.underMouse(), inside=inside, strict=strict, busy=busy, grace=grace, keep=keep,
+                leave=self._leave_since, outside=self._outside_since, still=self._still_since)
+        if keep:
             self._outside_since, self._still_since = None, now
             return
         if busy or grace:
@@ -322,6 +363,7 @@ class StatusPanel(QWidget):
             why = "outside"
         if why:
             log.info("panel: minimal kip, gizlendi (%s)", why)
+            dbg("hide", why=why)
             self.hide()
 
     def mousePressEvent(self, e) -> None:

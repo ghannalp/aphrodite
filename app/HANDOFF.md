@@ -354,3 +354,8 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 ## Snappy minimal-panel collapse
 - Timings: window Leave → collapse after `HIDE_DELAY_MS`=150 ms (cancelled by Enter); outside-geometry rule 150 ms; frozen-cursor rule `FROZEN_S`=0.8 s but only when the frozen position is outside `frameGeometry()` (resting on the panel keeps it open); poll interval 100 ms (worst case ≈ 250 ms after Leave).
 - Leave events from child widgets (buttons/flags) are ignored: the filter only reacts to the panel's own QWindow. Test: `test_minimal_snappy_timings_and_child_leave_ignored`.
+
+## Minimal panel: underMouse removed + debug log
+- Hypothesis fixed: on Wayland the pointer leaves onto a native surface, `QCursor.pos` freezes on the panel edge (inside `frameGeometry`) and `underMouse()` stays sticky, so the keep-open check never failed. Now keep-open = no Leave since last Enter AND (`_hover` or pos strictly inside). `underMouse()` is no longer used. Window Leave sets `_hover=False, _left=True` and starts the 150 ms timer even if pos is frozen inside; moving the cursor inside the panel afterwards clears `_left`.
+- Debug: `APHRODITE_DEBUG_PANEL=1` writes every poll and window/widget Enter/Leave to `~/.config/aphrodite/panel-debug.log` (off by default; `panel.dbg`).
+- Tests: Leave with frozen-inside pos collapses; sticky underMouse doesn't keep open; debug log on/off.

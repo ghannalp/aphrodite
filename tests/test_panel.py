@@ -338,3 +338,48 @@ def test_minimal_snappy_timings_and_child_leave_ignored(qapp):
     p._poll()
     assert not p.isVisible()
     p._tab.close()
+
+
+def test_minimal_leave_with_cursor_frozen_inside_panel_collapses(qapp):
+    """Gerçek Wayland durumu: imleç yerli pencereye geçti, QCursor.pos panelin kenar pikselinde donuk; yalnız pencere Leave'i gelir."""
+    from PySide6.QtCore import QEvent
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    edge = g.center()
+    p._cursor_pos = lambda: edge                               # hiç değişmeyecek, panelin içinde
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    assert p.isVisible()
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._poll()
+    assert p.isVisible()                                       # 150 ms dolmadı
+    p._leave_since -= 0.2
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_minimal_sticky_under_mouse_does_not_keep_panel_open(qapp):
+    from PySide6.QtCore import QPoint
+    p = _minimal_open_panel()
+    g = p.frameGeometry()
+    far = QPoint(g.left() - 300, g.top())
+    p._cursor_pos = lambda: far
+    p.underMouse = lambda: True                                # WA_UnderMouse takılı
+    p._opened_at -= 10.0
+    p._poll()                                                  # imleç dışarıda: sayaç başlar
+    assert p.isVisible()
+    p._outside_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_debug_log_off_by_default_and_writes_when_on(qapp, tmp_path, monkeypatch):
+    from aphrodite import panel as pm
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    pm.dbg("x", a=1)
+    assert not (tmp_path / "aphrodite" / "panel-debug.log").exists()
+    monkeypatch.setattr(pm, "DEBUG_PANEL", True)
+    pm.dbg("window-leave", a=1)
+    assert "window-leave a=1" in (tmp_path / "aphrodite" / "panel-debug.log").read_text()
