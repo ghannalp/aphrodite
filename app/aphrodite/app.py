@@ -57,7 +57,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     lock = QLockFile(str(state_path.with_name("aphrodite.lock")))
     lock.setStaleLockTime(0)
     if not lock.tryLock(100):
-        logging.error("Afrodit zaten çalışıyor.")
+        logging.error("Afrodit is already running.")
         return 1
 
     world = World.from_screen(QGuiApplication.primaryScreen())
@@ -303,7 +303,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
 
     tray.quit_requested.connect(quit_app)
     if not tray.show():
-        logging.warning("Sistem tepsisi yok; menü kullanılamayacak")
+        logging.warning("No system tray; the menu will be unavailable")
 
     saver = QTimer()
     saver.timeout.connect(save)

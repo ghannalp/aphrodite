@@ -104,11 +104,11 @@
   "palettes": [
    {
     "id": "mercan",
-    "name": "Mercan"
+    "name": "Coral"
    },
    {
     "id": "hardal",
-    "name": "Hardal ve kobalt"
+    "name": "Mustard and cobalt"
    },
    {
     "id": "pastel",
@@ -116,46 +116,46 @@
    },
    {
     "id": "klasik",
-    "name": "Klasik beyaz-gri"
+    "name": "Classic white-gray"
    },
    {
     "id": "koyu",
-    "name": "Koyu"
+    "name": "Dark"
    },
    {
     "id": "lila",
-    "name": "Pembe-lila"
+    "name": "Pink-lilac"
    },
    {
     "id": "ahsap",
-    "name": "Doğal ahşap"
+    "name": "Natural wood"
    }
   ],
   "litter": {
    "types": [
     {
      "id": "open",
-     "name": "Açık",
+     "name": "Open",
      "prop": "prop_litter_box"
     },
     {
      "id": "hooded",
-     "name": "Kapaklı",
+     "name": "Hooded",
      "prop": "prop_litter_hooded"
     }
    ],
    "palettes": [
     {
      "id": "gri",
-     "name": "Açık gri"
+     "name": "Light gray"
     },
     {
      "id": "bej",
-     "name": "Bej"
+     "name": "Beige"
     },
     {
      "id": "nane",
-     "name": "Nane (pastel)"
+     "name": "Mint (pastel)"
     }
    ],
    "default_type": "open",

@@ -14,7 +14,7 @@ def enable(exec_path: Path) -> None:
     f = _file()
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(
-        "[Desktop Entry]\nType=Application\nName=Afrodit\nComment=Masaüstü kedisi\n"
+        "[Desktop Entry]\nType=Application\nName=Afrodit\nComment=A tiny pixel-art cat living on your desktop\n"
         f'Exec="{exec_path}"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n',
         encoding="utf-8",
     )

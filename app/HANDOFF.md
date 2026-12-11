@@ -300,3 +300,6 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   `frozen` = `QCursor.pos` ≥2,5 sn değişmedi (sabit duran imleç de kapatır; hareket sayacı sıfırlar);
   `outside` = imleç panelin +12 px dışında ≥600 ms. Düğme basılı/sürükleme varken hiçbiri kapatmaz; tepsiden açılışta imlece 3 sn süre.
   Testler: `test_minimal_closes_on_window_leave_and_enter_cancels`, `test_minimal_closes_when_cursor_frozen_but_not_while_dragging`.
+
+## UI metinleri İngilizce (2026-12-11)
+Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngilizceye çevrildi: tepsi menüsü, panel (3 tarz), etkinlik cümleleri, defter cümleleri, rozetler, kap/kum kabı adları (`manifest.json` + `studio/tools/props.py`), autostart `.desktop`, argparse `help=`, çalışan-zaten uyarısı, `run.sh` mesajı. Kod yorumları ve log mesajları Türkçe kaldı. Kedinin adı "Afrodit" olarak korundu (README ile aynı). Yeni commit mesajları İngilizce.

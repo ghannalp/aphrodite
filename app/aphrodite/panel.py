@@ -17,21 +17,21 @@ from .winflags import make_sticky, overlay_flags
 from .states import ANIM_STATES
 
 # Çubuk: (ad, Needs alanı, doluluk "iyi" mi yoksa "kötü" mü). Açlık/susuzluk/tuvalet/tırnak: dolu = kötü.
-BARS = (("Açlık", "hunger", True), ("Susuzluk", "thirst", True), ("Enerji", "energy", False),
-        ("Keyif", "mood", False), ("Tuvalet", "toilet", True), ("Tırnak", "claws", True))
+BARS = (("Hunger", "hunger", True), ("Thirst", "thirst", True), ("Energy", "energy", False),
+        ("Mood", "mood", False), ("Toilet", "toilet", True), ("Claws", "claws", True))
 
 ACTIVITY_TR = {
-    "walk": "yürüyor", "stand": "ayakta duruyor", "sit": "oturuyor", "loaf": "ekmek gibi yatıyor", "sit_corner": "köşede oturuyor",
-    "loaf_front": "sana bakıyor", "kneading": "yoğuruyor", "run": "koşuyor", "eat": "mama yiyor", "drink": "su içiyor",
-    "sleep": "uyuyor", "sleep_curl": "kıvrılıp uyuyor", "sleep_front": "uyuyor", "stalk": "av peşinde", "crouch": "pusuda",
-    "pounce": "atılıyor", "pounced": "avını yakaladı", "hunt": "avlanıyor",
-    "litter": "kum kabında", "litter_up": "kum kabında", "litter_hood": "kum kabının içinde",
+    "walk": "walking", "stand": "standing", "sit": "sitting", "loaf": "loafing", "sit_corner": "sitting in the corner",
+    "loaf_front": "watching you", "kneading": "kneading", "run": "running", "eat": "eating", "drink": "drinking",
+    "sleep": "sleeping", "sleep_curl": "curled up asleep", "sleep_front": "sleeping", "stalk": "stalking", "crouch": "lying in ambush",
+    "pounce": "pouncing", "pounced": "caught her prey", "hunt": "hunting",
+    "litter": "in the litter box", "litter_up": "in the litter box", "litter_hood": "inside the litter box",
 }
-SPECIAL_TR = {"sit_wait_bowl": "boş kabın başında bekliyor", "wall_scratch": "tırnağını törpülüyor", "walk_to_run": "koşmaya başlıyor"}
+SPECIAL_TR = {"sit_wait_bowl": "waiting by the empty bowl", "wall_scratch": "sharpening her claws", "walk_to_run": "starting to run"}
 
 
 def activity_text(anim: str, state: str) -> str:
-    return SPECIAL_TR.get(anim) or ACTIVITY_TR.get(state, "keyfinde")
+    return SPECIAL_TR.get(anim) or ACTIVITY_TR.get(state, "relaxing")
 
 
 def mood_band(n: Needs) -> str:
@@ -122,7 +122,7 @@ class StatusPanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
         self._lay = lay
-        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Mama koy"), QPushButton("Su koy"), QPushButton("Kum temizle")
+        self.btn_food, self.btn_water, self.btn_litter = QPushButton("Give food"), QPushButton("Give water"), QPushButton("Clean litter")
         self._row = QHBoxLayout()
         self._row.setContentsMargins(14, 4, 14, 14)
         for b in (self.btn_food, self.btn_water, self.btn_litter):

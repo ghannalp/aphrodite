@@ -30,11 +30,11 @@ LINE = hexc("#3B3236")  # kediyle aynı sıcak dış çizgi (palette.js lineWarm
 # Eşya paletleri (kullanıcı özelleştirmesi, 2026-12-11): her palet üç eşyanın 5 tonunu verir (0 en açık → 4 en koyu).
 # Kimlik a-z0-9 (dosya adına girer), ad Türkçe (uygulamanın menüsünde görünür). Sıra = menü sırası; ilki varsayılan.
 PALETTES = {
-    "mercan": {"name": "Mercan",  # (eski a) mercan seramik mama kabı, deniz yeşili su kabı, adaçayı kum kabı
+    "mercan": {"name": "Coral",  # (eski a) mercan seramik mama kabı, deniz yeşili su kabı, adaçayı kum kabı
                "food": ["#F0B5A2", "#DE8C74", "#C46A54", "#9C4E3E", "#6E3830"],
                "water": ["#A8DCD3", "#79C0B5", "#55A096", "#3D7E76", "#2C5B56"],
                "box": ["#DCE5D4", "#C1CFB8", "#A3B39A", "#84957C", "#5F6E5A"]},
-    "hardal": {"name": "Hardal ve kobalt",  # (eski b)
+    "hardal": {"name": "Mustard and cobalt",  # (eski b)
                "food": ["#F5DB8E", "#E6BE58", "#C99A35", "#9C7426", "#6B4F1C"],
                "water": ["#A9C3F0", "#7898DE", "#5272C2", "#3B549A", "#2A3B6B"],
                "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"]},
@@ -42,19 +42,19 @@ PALETTES = {
                "food": ["#FBE0E4", "#F4C3CB", "#E3A2AE", "#C3808E", "#93606B"],
                "water": ["#DDEBFA", "#BFD7F2", "#9BBCE2", "#7898C2", "#58718F"],
                "box": ["#E4F4EA", "#C9E8D4", "#A8D4B8", "#86B396", "#63866F"]},
-    "klasik": {"name": "Klasik beyaz-gri",
+    "klasik": {"name": "Classic white-gray",
                "food": ["#FFFFFF", "#ECEBEA", "#D2D0CE", "#AAA7A5", "#7C7977"],
                "water": ["#FFFFFF", "#ECEBEA", "#D2D0CE", "#AAA7A5", "#7C7977"],
                "box": ["#E6E7E9", "#CDCFD3", "#B0B3B9", "#8D9097", "#666970"]},
-    "koyu": {"name": "Koyu",
+    "koyu": {"name": "Dark",
              "food": ["#6E7078", "#55575F", "#43454C", "#33343A", "#24252A"],
              "water": ["#5F6E7C", "#4A5866", "#3A4652", "#2C3640", "#20272F"],
              "box": ["#6A6D72", "#55585D", "#44474B", "#35373B", "#26282B"]},
-    "lila": {"name": "Pembe-lila",
+    "lila": {"name": "Pink-lilac",
              "food": ["#F9C9DA", "#EFA3BF", "#DB7EA0", "#B45E7E", "#83445C"],
              "water": ["#DCCBF2", "#C1A8E6", "#A285D0", "#8066AD", "#5C4980"],
              "box": ["#ECE0F3", "#D9C6E6", "#C0A7D3", "#9C85B1", "#715F82"]},
-    "ahsap": {"name": "Doğal ahşap",
+    "ahsap": {"name": "Natural wood",
               "food": ["#E8C9A0", "#D4A877", "#B98856", "#94683F", "#6A4A2D"],
               "water": ["#DDC6A6", "#C6A57E", "#A9865E", "#866746", "#5F4932"],
               "box": ["#E9DCC4", "#D6C3A2", "#BCA47F", "#998260", "#6E5D45"]},
@@ -367,9 +367,9 @@ def color_litter(state, pal):
 # --------------------------------------------------------------------------- kapaklı kum kabı (C2, önerilen)
 # Kum kabı paletleri (kap paletlerinden bağımsız; 2026-12-11 önerisi): 5 ton, 0 en açık.
 LITTER_PALETTES = {
-    "gri": {"name": "Açık gri", "box": ["#E6E7E9", "#CDCFD3", "#B0B3B9", "#8D9097", "#666970"]},
-    "bej": {"name": "Bej", "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"]},
-    "nane": {"name": "Nane (pastel)", "box": ["#E4F4EA", "#C9E8D4", "#A8D4B8", "#86B396", "#63866F"]},
+    "gri": {"name": "Light gray", "box": ["#E6E7E9", "#CDCFD3", "#B0B3B9", "#8D9097", "#666970"]},
+    "bej": {"name": "Beige", "box": ["#F2EADB", "#E0D4BE", "#C8B99E", "#A8987D", "#7B6E59"]},
+    "nane": {"name": "Mint (pastel)", "box": ["#E4F4EA", "#C9E8D4", "#A8D4B8", "#86B396", "#63866F"]},
 }
 DEFAULT_LITTER_PALETTE = "gri"
 DOOR_DARK = ["#5C5257", "#4B4246"]      # kapı ağzının içi (sıcak koyu; kedi içeride bunun arkasında)
@@ -667,7 +667,7 @@ def preview_litter():
     cells = []
     for lp in LITTER_PALETTES:
         L = build_litter(lp)
-        for kind, name in (("prop_litter_box", "Açık"), ("prop_litter_hooded", "Kapaklı")):
+        for kind, name in (("prop_litter_box", "Open"), ("prop_litter_hooded", "Hooded")):
             sc = desk.crop((900, desk.height - sh, 900 + sw, desk.height)).convert("RGBA")
             gy = sh - 8
             p = L[kind]
@@ -957,8 +957,8 @@ def export():
     man = json.loads(man_p.read_text())
     man["props"] = {"names": names, "default": DEFAULT_PALETTE,
                     "palettes": [{"id": k, "name": v["name"]} for k, v in PALETTES.items()],
-                    "litter": {"types": [{"id": "open", "name": "Açık", "prop": "prop_litter_box"},
-                                         {"id": "hooded", "name": "Kapaklı", "prop": "prop_litter_hooded"}],
+                    "litter": {"types": [{"id": "open", "name": "Open", "prop": "prop_litter_box"},
+                                         {"id": "hooded", "name": "Hooded", "prop": "prop_litter_hooded"}],
                                "palettes": [{"id": k, "name": v["name"]} for k, v in LITTER_PALETTES.items()],
                                "default_type": "open", "default_palette": "gri"},
                     "refill": {"food": "prop_refill_food", "water": "prop_refill_water",

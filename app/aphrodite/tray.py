@@ -44,7 +44,7 @@ class Tray(QObject):
     litter_palette_changed = Signal(str)   # kum kabı paleti
     litter_clean_requested = Signal()
     panel_theme_changed = Signal(str)      # "retro" | "diary" | "card"
-    fill_all_requested = Signal()          # "Hepsini doldur"
+    fill_all_requested = Signal()          # "Fill all"
     panel_minimal_changed = Signal(bool)   # panel sağ kenara gizlensin
 
     def __init__(self, autostart_on: bool, parent: QObject | None = None,
@@ -54,27 +54,27 @@ class Tray(QObject):
         self.icon = QSystemTrayIcon(placeholder_icon(), self)
         self.icon.setToolTip("Afrodit")
         self.menu = QMenu()
-        self.act_visible = QAction("Gizle", self.menu)
-        self.act_sleep = QAction("Uyut", self.menu)
-        self.act_auto = QAction("Oturum açılınca başlat", self.menu)
+        self.act_visible = QAction("Hide", self.menu)
+        self.act_sleep = QAction("Put to sleep", self.menu)
+        self.act_auto = QAction("Start on login", self.menu)
         self.act_auto.setCheckable(True)
         self.act_auto.setChecked(autostart_on)
-        self.act_quit = QAction("Çıkış", self.menu)
-        self.act_status = QAction("Durum", self.menu)
-        self.act_food = QAction("Mama", self.menu)           # hızlı doldur: animasyonla anında
-        self.act_water = QAction("Su", self.menu)
-        self.act_litter_clean = QAction("Kum temizle", self.menu)
-        self.act_fill_all = QAction("Hepsini doldur", self.menu)
-        self.act_game_food = QAction("Mama koy…", self.menu)    # mini oyun
-        self.act_game_water = QAction("Su koy…", self.menu)
-        self.act_game_litter = QAction("Kum temizle…", self.menu)
+        self.act_quit = QAction("Quit", self.menu)
+        self.act_status = QAction("Status", self.menu)
+        self.act_food = QAction("Food", self.menu)           # hızlı doldur: animasyonla anında
+        self.act_water = QAction("Water", self.menu)
+        self.act_litter_clean = QAction("Clean litter", self.menu)
+        self.act_fill_all = QAction("Fill all", self.menu)
+        self.act_game_food = QAction("Give food…", self.menu)    # mini oyun
+        self.act_game_water = QAction("Give water…", self.menu)
+        self.act_game_litter = QAction("Clean litter…", self.menu)
         self.menu.addAction(self.act_status)
         for a in (self.act_game_food, self.act_game_water, self.act_game_litter):
             self.menu.addAction(a)
-        self.quick_menu = self.menu.addMenu("Hızlı doldur")
+        self.quick_menu = self.menu.addMenu("Quick fill")
         for a in (self.act_fill_all, self.act_food, self.act_water, self.act_litter_clean):
             self.quick_menu.addAction(a)
-        self.palette_menu = self.menu.addMenu("Kap rengi")
+        self.palette_menu = self.menu.addMenu("Bowl color")
         self.palette_group = QActionGroup(self.palette_menu)
         self.palette_actions: dict[str, QAction] = {}
         for p in palettes or []:
@@ -87,7 +87,7 @@ class Tray(QObject):
             a.triggered.connect(lambda _=False, pid=p["id"]: self.palette_changed.emit(pid))
         self.palette_menu.setEnabled(bool(palettes))
         info = litter or {"types": [], "palettes": []}
-        self.litter_menu = self.menu.addMenu("Kum kabı")
+        self.litter_menu = self.menu.addMenu("Litter box")
         self.litter_actions: dict[str, QAction] = {}
         self.litter_palette_actions: dict[str, QAction] = {}
         for items, cur, sig, store in ((info["types"], litter_type, self.litter_type_changed, self.litter_actions),
@@ -105,7 +105,7 @@ class Tray(QObject):
                 a.triggered.connect(lambda _=False, i=it["id"], s=sig: s.emit(i))
             setattr(self, "_grp%d" % len(store), group)   # grup nesneleri yaşasın
         self.litter_menu.setEnabled(bool(info["types"]))
-        self.theme_menu = self.menu.addMenu("Panel stili")
+        self.theme_menu = self.menu.addMenu("Panel style")
         self.theme_actions: dict[str, QAction] = {}
         self._theme_group = QActionGroup(self.theme_menu)
         for tid, name in THEMES:
@@ -116,7 +116,7 @@ class Tray(QObject):
             self.theme_menu.addAction(a)
             self.theme_actions[tid] = a
             a.triggered.connect(lambda _=False, i=tid: self.panel_theme_changed.emit(i))
-        self.act_panel_min = QAction("Panel: kenara gizle (minimal)", self.menu)
+        self.act_panel_min = QAction("Panel: tuck into edge (minimal)", self.menu)
         self.act_panel_min.setCheckable(True)
         self.act_panel_min.setChecked(panel_minimal)
         self.act_panel_min.toggled.connect(self.panel_minimal_changed)
@@ -143,12 +143,12 @@ class Tray(QObject):
 
     def _on_visible(self) -> None:
         self._visible = not self._visible
-        self.act_visible.setText("Gizle" if self._visible else "Göster")
+        self.act_visible.setText("Hide" if self._visible else "Show")
         self.toggle_visible.emit(self._visible)
 
     def _on_sleep(self) -> None:
         self._sleeping = not self._sleeping
-        self.act_sleep.setText("Uyandır" if self._sleeping else "Uyut")
+        self.act_sleep.setText("Wake up" if self._sleeping else "Put to sleep")
         self.toggle_sleep.emit(self._sleeping)
 
     def show(self) -> bool:

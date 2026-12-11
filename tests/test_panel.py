@@ -36,8 +36,8 @@ def test_mood_band_and_texts():
     assert mood_band(Needs(mood=0.5, hunger=0.2, thirst=0.2)) == "calm"
     assert mood_band(Needs(mood=0.8, hunger=0.9)) == "dull"
     assert mood_band(Needs(mood=0.2)) == "dull"
-    assert activity_text("sit_wait_bowl", "sit") == "boş kabın başında bekliyor"
-    assert activity_text("eat", "eat") == "mama yiyor"
+    assert activity_text("sit_wait_bowl", "sit") == "waiting by the empty bowl"
+    assert activity_text("eat", "eat") == "eating"
 
 
 def test_panel_updates_only_while_visible_and_fills_bars(qapp):
@@ -67,7 +67,7 @@ def test_panel_updates_only_while_visible_and_fills_bars(qapp):
 def test_tray_palette_menu_and_signals(qapp):
     pals, default = palettes("app/assets")
     t = Tray(False, palettes=pals, palette="lila")
-    assert [a.text() for a in t.palette_actions.values()][0] == "Mercan" and len(t.palette_actions) == 7
+    assert [a.text() for a in t.palette_actions.values()][0] == "Coral" and len(t.palette_actions) == 7
     assert t.palette_actions["lila"].isChecked() and not t.palette_actions["mercan"].isChecked()
     got = []
     t.palette_changed.connect(got.append); t.feed_requested.connect(got.append); t.status_requested.connect(lambda: got.append("durum"))
@@ -77,11 +77,11 @@ def test_tray_palette_menu_and_signals(qapp):
 
 def test_diary_lines_and_badges_are_pure_data():
     from aphrodite.panelthemes import PanelData, card_badges, diary_lines
-    d = PanelData(thirst=0.65, caught=3, meals=2, activity="oturuyor", days=4)
+    d = PanelData(thirst=0.65, caught=3, meals=2, activity="sitting", days=4)
     s = " ".join(diary_lines(d))
-    assert "3 kez avlandı" in s and "2 kez mama yedi" in s and "Biraz susamış" in s and "4. gündür" in s
-    assert diary_lines(PanelData())[0] == "Bugün sakin geçiyor."
-    assert "Avcı ×3" in card_badges(d)
+    assert "hunted 3 times" in s and "ate 2 times" in s and "a little thirsty" in s and "Day 4 together" in s
+    assert diary_lines(PanelData())[0] == "A quiet day so far."
+    assert "Hunter ×3" in card_badges(d)
 
 
 def test_journal_counts_meals_and_persists_them():
@@ -187,7 +187,7 @@ def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
 def test_tray_fill_all_item_is_first_in_quick_menu(qapp):
     t = Tray(False)
     acts = t.quick_menu.actions()
-    assert acts[0].text() == "Hepsini doldur" and [a.text() for a in acts[1:]] == ["Mama", "Su", "Kum temizle"]
+    assert acts[0].text() == "Fill all" and [a.text() for a in acts[1:]] == ["Food", "Water", "Clean litter"]
     got = []
     t.fill_all_requested.connect(lambda: got.append(1))
     t.act_fill_all.trigger()
