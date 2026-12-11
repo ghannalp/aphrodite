@@ -76,6 +76,10 @@
   "drink_to_stand",
   "sit_wait_bowl",
   "drag_scruff",
+  "litter_in",
+  "litter_squat",
+  "litter_cover",
+  "litter_out",
   "scruff_land"
  ],
  "variants": {

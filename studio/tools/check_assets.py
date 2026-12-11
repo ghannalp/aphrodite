@@ -37,6 +37,9 @@ EDGES = [
     ("stand_to_drink", STAND, "drink"), ("drink_to_stand", "drink", STAND),
     # Adım 9 — ense tutma: konma, asılı pozdan (drag_scruff kare 0) başlar, ayakta biter
     ("scruff_land", "drag_scruff", STAND),
+    # Adım 9 C — kum kabı: gir → çömel (döngü) → ört → çık
+    ("litter_in", STAND, "litter_squat"), ("litter_cover", "litter_squat", "litter_out"),
+    ("litter_out", None, STAND),
 ]
 MICROS = {
     STAND: ["stand_blink", "stand_stretch", "stand_look_around", "stand_tail_swish", "wall_scratch"],

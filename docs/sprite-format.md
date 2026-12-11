@@ -284,7 +284,7 @@ sürükleme yönünün tersine yatar.
 Akış: tutunca doğrudan `drag_scruff` kare 0 (geçiş yok; kedi o an hangi pozdaysa ense noktası imlece gelir).
 Bırakınca uygulama pencereyi `ay` zemine değene kadar düşürür (kare 0'da kalır), sonra `scruff_land` → `stand_idle`.
 
-## Kum kabı (C grubu, önerilen, onay bekliyor)
+## Kum kabı (C grubu, onaylı, app/assets'te)
 | Ad | Döngü | Başlar / biter | Not |
 |---|---|---|---|
 | `litter_in` | hayır | `stand_idle` → `litter_squat` | 3,6 sn: kaba bakar, ön patiler duvarı aşıp kuma basar, arka patiler izler, kumda durup çömelir; dx toplam **69** |
