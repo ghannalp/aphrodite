@@ -31,3 +31,4 @@ kullanıcı küçük bir yakın plan sahnede kendisi yapsın. Kedi bu sırada sa
 ## Açık sorular (kullanıcıya)
 - KARAR (2026-12-11): yakın plan EKRANIN ORTASINDA, arka plan karartılmış (önizleme B); ileride değişebilir.
 - KARAR (2026-12-11): iki seçenek de olacak — "hızlı doldur" (1–2 sn otomatik animasyon) ve mini oyun.
+- KARAR (2026-12-11): arka plan krem duvar + ahşap zemin, 3/4 üst açı; yakın plan kaplar seçili kap/kum rengini kullanır; paket yalnız yırtılır (makas yok).
