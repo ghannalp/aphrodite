@@ -6,7 +6,7 @@ from PySide6.QtGui import QPainter, QRegion
 from PySide6.QtWidgets import QWidget
 
 from .sprites import Frame, frame_bbox, mask_from_frame
-from .winflags import make_sticky, no_focus_attrs, overlay_flags
+from .winflags import ab, count, make_sticky, no_focus_attrs, overlay_flags, skip_raise
 from .xshape import set_input_region
 
 _DRAG_THRESHOLD = 4  # piksel: bundan az oynarsa tıklama sayılır
@@ -55,6 +55,8 @@ class CatWindow(QWidget):
         `balloon = (kare, sol, üst)`: balon (ekran koordinatında kırpılmış görüntünün sol-üstü). Pencere balonu da
         kapsar; görünüm şekli kedi ∪ balon, tıklama şekli yalnızca kedi (balon tıklamayı geçirir).
         """
+        if "freeze" in ab() and self._frame is not None:
+            return   # teşhis: pencere ilk karede donar
         self._frame = frame
         key = frame.image.cacheKey()
         bbox, region = self._shape(key, frame.image)
@@ -74,7 +76,9 @@ class CatWindow(QWidget):
             self._balloon = (bf.image, QPoint(bx, by) - rect.topLeft(), br, brect.topLeft() - rect.topLeft())
         self._win_origin = rect.topLeft()
         self._cat_off = cat_rect.topLeft() - rect.topLeft()
-        self.setGeometry(rect)
+        if rect != self.geometry():
+            count("cat.setGeometry")
+            self.setGeometry(rect)
         self._apply_mask(key, bkey)
         self.update()
 
@@ -97,6 +101,7 @@ class CatWindow(QWidget):
         if sig == self._applied_size and not force:
             return
         self._applied_size = sig
+        count("cat.mask+input")
         self._last_keys = (key, bkey)
         if self.isVisible():
             cat_region = self._region.translated(self._cat_off)
@@ -105,6 +110,11 @@ class CatWindow(QWidget):
                 shape = cat_region.united(self._balloon[2].translated(self._balloon[3]))
             self.setMask(shape)
             set_input_region(int(self.winId()), QRegion() if self._click_through else cat_region)
+
+    def raise_(self) -> None:
+        count("cat.raise")
+        if not skip_raise():
+            super().raise_()
 
     def set_click_through(self, on: bool) -> None:
         """Açıkken pencere hiç tıklama/fare odağı almaz (görünüm aynı kalır)."""

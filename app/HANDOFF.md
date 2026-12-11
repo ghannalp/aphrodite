@@ -178,3 +178,6 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 - **Panel temaları** (`7457418`): `panelthemes.py` — veri (`PanelData`, `build_data`, `diary_lines`, `card_badges`) çizimden ayrı; üç görünüm `retro` / `diary` / `card` (yalnız `PanelData` okur).
   `StatusPanel.set_theme`, tepsi "Panel stili", kayıtta `panel_theme`. `Journal` günlük `meals/drinks/litter` sayar. Yeni tema = `ThemeView` alt sınıfı + `VIEWS`/`THEMES` kaydı.
 - Test: 125 geçiyor. Ölçüm: demo sırasında (kedi hareketli, panel kapalı) işlemci ≈ %3, bellek ≈ 141 MB; panel zamanlayıcısı yalnız açıkken çalışır. Boşta (uyuyan kedi) ölçümü yapılmadı; önceki ölçüm ~%0,5–1.
+
+## Çalışma alanı hatası: zamana bağlı engel (2026-12-11)
+A+noshape ve A+noprops: geçiş başta engelli, sonra çalışıyor. Teşhis bayrakları eklendi: `freeze` (kedi penceresi ilk karede donar), `noraise` (raise_ atlanır), `count` (saniyelik çağrı sayaçları stderr'e). Ölçüm (`count`): ilk ~6 sn setGeometry 3–10/sn, raise 1–2/sn, prop.setGeometry/input_region birkaç kez; sonra setGeometry/raise ≈ 0 ama mask+ShapeInput her saniye 6–10 (animasyon kareleri, uyurken de).

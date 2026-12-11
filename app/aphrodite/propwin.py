@@ -4,13 +4,13 @@ Dizilim: kap arka → kedi → kap ön. Pencereler odak almaz, tıklama almaz (g
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QTimer, Qt, Signal
+from PySide6.QtCore import QObject, QRect, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QRegion, QTransform
 from PySide6.QtWidgets import QWidget
 
 from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop, refill_names
 from .sprites import mask_from_frame
-from .winflags import make_sticky, no_focus_attrs, overlay_flags
+from .winflags import count, make_sticky, no_focus_attrs, overlay_flags, skip_raise
 from .xshape import set_input_region
 
 BAR_W, BAR_H, BAR_GAP = 20, 3, 5   # seviye çubuğu: içi 20×3 px, 1 px koyu çerçeve, kabın üstünde
@@ -39,8 +39,14 @@ class _Layer(QWidget):
         make_sticky(int(self.winId()))
         self.apply_input()
 
+    def raise_(self) -> None:
+        count("prop.raise")
+        if not skip_raise():
+            super().raise_()
+
     def apply_input(self) -> None:
         """Ön katman ve çubuk hiç girdi almaz; arka katman (hover=True) yalnız kabın opak pikselleri üstünde fare girişi alır."""
+        count("prop.input_region")
         set_input_region(int(self.winId()), self.region if self.hover else QRegion())
 
     def set_region(self, region: QRegion) -> None:
@@ -203,7 +209,9 @@ class BowlViews:
             for side, win in (("back", self.back[k]), ("front", self.front[k])):
                 frames = st[side].frames
                 multi = multi or len(frames) > 1
-                win.setGeometry(x, y, prop.fw, prop.fh)
+                if win.geometry() != QRect(x, y, prop.fw, prop.fh):
+                    count("prop.setGeometry")
+                    win.setGeometry(x, y, prop.fw, prop.fh)
                 win.set_image(frames[self._frame % len(frames)] if frames else None)
             reg = QRegion()   # girdi: arka+ön karelerin opak pikselleri (kabın kendisi), pencere koordinatlarında
             for side in ("back", "front"):
@@ -279,7 +287,9 @@ class LitterView:
             img = frames[self._frame % len(frames)] if frames else None
             if img is not None and flip:
                 img = img.transformed(QTransform().scale(-1, 1))
-            win.setGeometry(x, y, prop.fw, prop.fh)
+            if win.geometry() != QRect(x, y, prop.fw, prop.fh):
+                count("prop.setGeometry")
+                win.setGeometry(x, y, prop.fw, prop.fh)
             win.set_image(img)
         if multi and self.visible:
             self._timer.start(max(40, st["back"].ms))
