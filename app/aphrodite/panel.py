@@ -2,6 +2,8 @@
 Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: boşta işlemci payı artmaz)."""
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
@@ -60,6 +62,7 @@ class StatusPanel(QWidget):
         super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.brain, self.journal, self.library = brain, journal, library
+        self._respawn_at = -10.0
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -131,6 +134,12 @@ class StatusPanel(QWidget):
     def hideEvent(self, e) -> None:
         self._timer.stop()
         super().hideEvent(e)
+        # Pencere yöneticisi/Qt paneli kendiliğinden gizlediyse (hızlı doldur düğmesine basınca paneli kapatıyordu) geri aç;
+        # kullanıcının kapatması (`hide()`/tepsi) spontan olmadığından etkilenmez.
+        now = time.monotonic()
+        if e.spontaneous() and now - self._respawn_at > 1.0:
+            self._respawn_at = now
+            QTimer.singleShot(0, self.show)
 
     def paintEvent(self, _e) -> None:
         p = QPainter(self)

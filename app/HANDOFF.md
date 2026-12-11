@@ -249,7 +249,7 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 
 ## `--move-hz N` (2026-12-11)
 - Yürürken/koşarken zamanlayıcı ve pencere taşıma hızı CLI bayrağıyla ayarlanır: `python -m aphrodite --move-hz 20`
-  (varsayılan 0 = şimdiki ~30 Hz, `MOVE_TICK_MS`). `Cat.move_tick_ms`; px/sn aynı kalır (`smooth_dx` süreye yayar), yalnız adımlar
+  (varsayılan 0 = `MOVE_TICK_MS` = 40 ms = 25 Hz; kullanıcı 20 Hz kesik, 25 Hz akıcı buldu). `Cat.move_tick_ms`; px/sn aynı kalır (`smooth_dx` süreye yayar), yalnız adımlar
   büyür. Dinlenme/uyku davranışına dokunulmaz. Alt sınır 10 ms.
 - Ölçüm (sürekli yürüyen kedi, 5×16 sn, %1 çekirdek): varsayılan 5,56 · 20 Hz 3,94 · 15 Hz 4,16 (20 ile 15 arası fark gürültü içinde).
 
@@ -257,3 +257,10 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - `BowlViews._update_bars`: çubuk artık yalnız imleç kabın üstündeyken görünür; kedi o kapta yiyor/içiyorsa
   (`active`: stand_to_eat/eat/eat_to_stand ve su karşılıkları) o kabın çubuğu gizlenir, kedi gidince (imleç hâlâ üstündeyse) geri gelir.
   Eskiden `active` çubuğu GÖSTERİYORDU ve yüzü kapatıyordu. Başka hiçbir şey değişmedi. Test: `test_bar_color_and_hover_region`.
+- 25 Hz varsayılan ölçümü (sürekli yürüyen kedi, 5×16 sn): %5,18 (aynı yöntemle 30 Hz %5,56, 20 Hz %3,94, 15 Hz %4,16; ölçüm gürültüsü ~±0,7).
+
+## Durum paneli hızlı doldurunca kapanmasın (2026-12-11)
+- Koddaki hiçbir yol paneli gizlemiyor (düğmeler yalnız `feed_requested`/`litter_requested` yayar; çevrimdışı ortamda tıklama sonrası panel açık kalıyor).
+  Kapanma büyük olasılıkla pencere yöneticisi kaynaklı (spontan gizleme). `StatusPanel.hideEvent`: olay `spontaneous()` ise panel 1 sn'de en fazla
+  bir kez kendiliğinden yeniden açılır; `hide()`/tepsi ile kapatma spontan olmadığı için kalıcı. Üç tarz (A/B/C) aynı `StatusPanel` sınıfını kullanır.
+  GERÇEK ekranda doğrulanmadı: kullanıcı denemeli. Hâlâ kapanırsa `APHRODITE_AB` ile ya da stderr'e hideEvent izi basarak nedene bakılmalı.

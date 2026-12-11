@@ -97,3 +97,22 @@ def test_tray_panel_theme_menu(qapp):
     t.panel_theme_changed.connect(got.append)
     t.theme_actions["card"].trigger()
     assert got == ["card"] and t.theme_actions["card"].isChecked()
+
+
+def test_panel_stays_open_on_quick_fill_and_closes_only_by_hide(qapp):
+    """Hızlı doldur düğmeleri paneli kapatmaz; programatik hide() (kullanıcının kapatması) kalıcıdır."""
+    from PySide6.QtTest import QTest
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    got = []
+    p.feed_requested.connect(got.append); p.litter_requested.connect(lambda: got.append("litter"))
+    p.show()
+    for btn in (p.btn_food, p.btn_water, p.btn_litter):
+        btn.click()
+        QTest.qWait(20)
+        assert p.isVisible()
+    assert got == ["food", "water", "litter"]
+    p.hide()
+    QTest.qWait(1300)
+    assert not p.isVisible()

@@ -20,7 +20,7 @@ from .world import World
 log = logging.getLogger(__name__)
 
 CURSOR_IDLE_S = 0.1   # av/izleme yokken imleç örnekleme aralığı
-MOVE_TICK_MS = 33   # yürürken/koşarken zemin hareketi bu aralıkla (~30 Hz; 16 ms işlemciyi %5 yapıyordu) akar; duran kedide yavaş tick
+MOVE_TICK_MS = 40   # yürürken/koşarken zemin hareketi 25 Hz (kullanıcı onayı 2026-12-11; 30 Hz ~%5,6, 20 Hz kesik bulundu); --move-hz ile değişir; duran kedide yavaş tick
 FALL_S = 0.3   # bırakınca zemine iniş süresi
 LEAN_PX_S = 220.0   # sürükleme hızı (px/sn) bu kadar olunca bir yatma düzeyi
 FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
