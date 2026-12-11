@@ -21,6 +21,7 @@ from .journal import Journal
 from .minigame import Inventory, Scene, load_parts
 from .minigamewin import MiniGameWindow
 from .panel import StatusPanel
+from .showcase import Showcase
 from .props import WATER_GAP, Bowls, Litter, clamp_drag, snap_free, layout_ok, litter_info, palettes, positions
 from .propwin import BowlViews, LitterView, RefillViews
 from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
@@ -103,7 +104,11 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     mg_parts = load_parts(ASSETS, [p["id"] for p in pals], [p["id"] for p in linfo["palettes"]])
     mg_win: list = []   # açık mini oyun penceresi (en fazla bir)
 
+    sc_active = [False]   # vitrin: ihtiyaçlar donar, günlük tutulmaz
+
     def on_tick(dt: float, st: str) -> None:
+        if sc_active[0]:
+            return
         brain.needs = needs_tick(brain.needs, dt, st, 120.0 if demo else 1.0)
         if demo:
             n = brain.needs
@@ -115,9 +120,22 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         cat.move_tick_ms = max(10, round(1000 / move_hz))
     cat.balloons = BalloonPlayer(load_balloons(ASSETS))
     director = BalloonDirector(cat.balloons)
-    cat.on_grab = director.on_grabbed
+    showcase = Showcase(cat, brain)
+
+    def on_grab_cat() -> None:
+        if showcase.active:
+            showcase.stop()
+        director.on_grabbed()
+
+    cat.on_grab = on_grab_cat
     brain.on_alert = lambda: director.trigger("exclaim", user=True)
-    window.clicked.connect(director.on_clicked)
+    def on_cat_clicked() -> None:
+        if showcase.active:
+            showcase.stop()   # herhangi bir tıklama vitrini bitirir
+            return
+        director.on_clicked()
+
+    window.clicked.connect(on_cat_clicked)
 
     panel = StatusPanel(brain, journal, library, state.get("panel_theme") or "retro")
     pp = state.get("panel_pos")
@@ -157,7 +175,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     def on_action(act, _x) -> None:
         panel.set_current_anim(act.anim)
         director.on_action(act.anim, brain.needs, brain.stats)
-        journal.on_anim(act.anim)
+        if not sc_active[0]:
+            journal.on_anim(act.anim)
         apply_layers(act.anim)
         if act.anim in ("stand_to_eat", "eat", "eat_to_stand", "stand_to_drink", "drink", "drink_to_stand", "sit_wait_bowl"):
             views.refresh()   # kap doluluğu değişti (az sayıda eylemde; her karede değil)
@@ -208,6 +227,8 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
     tray = Tray(autostart.is_enabled(), palettes=pals, palette=bowls.palette,
                 litter=linfo, litter_type=litter.type, litter_palette=litter.palette, panel_theme=panel.theme, panel_minimal=panel.minimal)
     def toggle_visible(show: bool) -> None:
+        if not show:
+            showcase.stop()
         if show:
             refill.enabled = True
             views.show()
@@ -225,7 +246,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
             lview.hide()
 
     tray.toggle_visible.connect(toggle_visible)
-    tray.toggle_sleep.connect(brain.set_manual_sleep)
+    tray.toggle_sleep.connect(lambda on: (showcase.stop(), brain.set_manual_sleep(on)))
 
     def fill_now(kind: str) -> None:
         """Dolum anı (animasyonun `fill_at` karesi ya da animasyonsuz hâl): kap dolar / kum temizlenir."""
@@ -308,6 +329,20 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         QTimer.singleShot(900, lambda: feed("water"))
         QTimer.singleShot(1800, clean_litter)
     tray.fill_all_requested.connect(fill_all)
+
+    def showcase_toggle() -> None:
+        if showcase.active:
+            showcase.stop()
+        else:
+            showcase.start()
+
+    def showcase_label(name: str, group: str, n: int, total: int) -> None:
+        logging.getLogger(__name__).info("showcase %d/%d [%s] %s", n, total, group, name)
+        tray.icon.setToolTip(f"Afrodit showcase {n}/{total}: {name} ({group})")
+
+    showcase.on_name = showcase_label
+    showcase.on_change = lambda on: (sc_active.__setitem__(0, on), tray.set_showcase(on))
+    tray.showcase_toggled.connect(showcase_toggle)
     tray.game_requested.connect(play_game)
     def panel_theme(name: str) -> None:
         panel.set_theme(name)

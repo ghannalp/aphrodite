@@ -31,6 +31,9 @@ def placeholder_icon() -> QIcon:
     return QIcon(QPixmap.fromImage(img))
 
 
+SHOWCASE_START, SHOWCASE_STOP = "Show all animations", "Stop showcase"
+
+
 class Tray(QObject):
     toggle_visible = Signal(bool)    # True = göster
     toggle_sleep = Signal(bool)      # True = uyut
@@ -45,6 +48,7 @@ class Tray(QObject):
     litter_clean_requested = Signal()
     panel_theme_changed = Signal(str)      # "retro" | "diary" | "card"
     fill_all_requested = Signal()          # "Fill all"
+    showcase_toggled = Signal()            # "Show all animations" / "Stop showcase"
     panel_minimal_changed = Signal(bool)   # panel sağ kenara gizlensin
 
     def __init__(self, autostart_on: bool, parent: QObject | None = None,
@@ -121,6 +125,9 @@ class Tray(QObject):
         self.act_panel_min.setChecked(panel_minimal)
         self.act_panel_min.toggled.connect(self.panel_minimal_changed)
         self.menu.addAction(self.act_panel_min)
+        self.act_showcase = QAction(SHOWCASE_START, self.menu)
+        self.act_showcase.triggered.connect(self.showcase_toggled)
+        self.menu.addAction(self.act_showcase)
         self.menu.addSeparator()
         for a in (self.act_visible, self.act_sleep, self.act_auto):
             self.menu.addAction(a)
@@ -140,6 +147,11 @@ class Tray(QObject):
         self.act_game_water.triggered.connect(lambda: self.game_requested.emit("water"))
         self.act_game_litter.triggered.connect(lambda: self.game_requested.emit("litter"))
         self.icon.setContextMenu(self.menu)
+
+    def set_showcase(self, on: bool) -> None:
+        self.act_showcase.setText(SHOWCASE_STOP if on else SHOWCASE_START)
+        if not on:
+            self.icon.setToolTip("Afrodit")
 
     def _on_visible(self) -> None:
         self._visible = not self._visible

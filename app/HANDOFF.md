@@ -319,3 +319,10 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - On release `snap_free` keeps the spot if free, else snaps to the nearest free x (the side closer to the drop point; other side if no room; start x if nothing fits). Any order of food/water/litter is reachable (negative `water_dx` = water left of food; `stand_spot` already handles the sides).
 - New test flag: `python -m aphrodite --hungry` (works with or without `--demo`): very hungry + energetic, bowls full, cat starts at the left edge, so she walks to the food bowl immediately. Use it to test "move the bowl while she walks to it".
 - Tests: 13 in `tests/test_prop_drag.py`, 202 total.
+
+## Showcase mode (2026-12-12)
+
+- Tray: "Show all animations" / "Stop showcase". `app/aphrodite/showcase.py`: `build_order` (groups: walking/running, sitting, lying/sleeping, grooming, front view, eating/litter, hunting, petting, then "other"; every manifest animation exactly once, tracked ones skipped), `ShowcasePolicy` (Cat's policy; inserts state-graph transitions between poses; loops play 3 s; calls `on_finished` at the end), `Showcase` (start/stop: swaps `cat.policy`, `cat.pinned`, re-syncs the brain on stop).
+- Cat stays in place: `Cat.pinned` zeroes the walk displacement (treadmill). Needs frozen (`on_tick` guard), journal not fed, brain untouched. Current name: tray tooltip + log + status panel.
+- Ends on: cat click, grab, tray item, hide/sleep, or after the last animation.
+- Tests: `tests/test_showcase.py` (6).
