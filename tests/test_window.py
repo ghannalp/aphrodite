@@ -60,3 +60,15 @@ def test_click_through_flag_toggles_without_error():
     w.show_frame(_frame(), x=510, floor_y=1080)
     w.set_click_through(False)
     assert w._click_through is False
+
+
+def test_default_flags_unchanged_and_ab_switches(monkeypatch):
+    """Çalışma alanı kaydırma sorunu için A/B anahtarları (APHRODITE_AB): varsayılan bayraklar eskisiyle aynı."""
+    from PySide6.QtCore import Qt
+    from aphrodite.winflags import overlay_flags
+    monkeypatch.delenv("APHRODITE_AB", raising=False)
+    base = Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
+    assert overlay_flags() == base
+    assert overlay_flags(True) == base | Qt.WindowTransparentForInput
+    monkeypatch.setenv("APHRODITE_AB", "nostay,notool,nofocus")
+    assert overlay_flags() == Qt.FramelessWindowHint

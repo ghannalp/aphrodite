@@ -1,3 +1,8 @@
+# DEVİR (2026-12-11, çalışma alanı sorunu: A/B anahtarları eklendi)
+**Hata (kullanıcı):** Afrodit ekrandayken 3 parmak kaydırmayla çalışma alanı değişmiyor (GNOME 42 Wayland, uygulama XWayland). **Kök neden henüz bilinmiyor** (jestleri yalnız kullanıcı deneyebilir).
+Ölçülen (çalışan pencerelerin `xprop`'u): tüm pencereler `_NET_WM_STATE_ABOVE + SKIP_PAGER + SKIP_TASKBAR + DEMANDS_ATTENTION`, tip UTILITY + `_KDE_NET_WM_WINDOW_TYPE_OVERRIDE`, **`_NET_WM_DESKTOP = 2` (sticky değil: yalnız bir çalışma alanında)**, override-redirect yok, bypass-compositor yok, `WM_HINTS input=False`, transient-for gizli ana pencere. Odak/input şekli (ShapeInput) kullanılıyor; X grab kodu yok (yalnız Qt'nin sürüklerken örtük fare tutuşu).
+**A/B:** `APHRODITE_AB=anahtar,anahtar` (`app/aphrodite/winflags.py`): `nostay` `notool` `nofocus` `sticky` `noshape` `nocursor` `noprops`. Varsayılan davranış aynı (test: `test_default_flags_unchanged_and_ab_switches`). 134 test. Sonuç gelince burayı ve KARARLAR'ı güncelle.
+
 # DEVİR (2026-12-11, balon görevi bitti)
 **Dal** `claude/uygulama-d8677c`. **133 test geçiyor.** Görev 5 (balonlar) BİTTİ; yarım iş yok.
 - `balloons.py`: `load_balloons` (manifest `balloons`), `BalloonPlayer` (intro/loop/outro zamanı, `head_point`: sola bakışta dx ters, önden görünümde ters değil, listede olmayan animasyonda son nokta), `BalloonDirector` (nadir: genel bekleme 90 sn, kullanıcı olayı 6 sn, tür başına 2–15 dk).

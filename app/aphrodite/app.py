@@ -25,6 +25,7 @@ from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
 from .window import CatWindow
+from .winflags import ab
 from .world import World
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
@@ -160,6 +161,10 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         brain.on_refill(kind)
 
     refill = RefillViews(ASSETS, bowls, litter, world.floor_y, fill_now)
+    if "noprops" in ab():   # teşhis (APHRODITE_AB): yalnız kedi penceresi
+        for o in (views, lview):
+            o.show = o.show_front = o.refresh = o.raise_front = lambda *a, **k: None
+        refill.play = lambda *a, **k: None
 
     def feed(kind: str) -> None:
         refill.play(kind)

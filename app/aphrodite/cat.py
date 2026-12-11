@@ -14,6 +14,7 @@ from .hunt import track_index
 from .states import ANIM_STATES as ANIM_STATE
 from .sprites import Animation, choose_variant, mirrored
 from .window import CatWindow
+from .winflags import ab
 from .world import World
 
 log = logging.getLogger(__name__)
@@ -278,7 +279,7 @@ class Cat(QObject):
 
     def _feed_cursor(self, now: float) -> None:
         """İmleç konumunu beyne verir (QCursor.pos yalnız XWayland üstünde güncel: eski veri av başlatmaz) ve başı çevirir."""
-        if not hasattr(self.policy, "on_cursor"):
+        if not hasattr(self.policy, "on_cursor") or "nocursor" in ab():
             return
         p = QCursor.pos()
         pos = (p.x(), p.y())

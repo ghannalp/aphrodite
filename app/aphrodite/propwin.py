@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QWidget
 
 from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop, refill_names
 from .sprites import mask_from_frame
+from .winflags import make_sticky, no_focus_attrs, overlay_flags
 from .xshape import set_input_region
 
 BAR_W, BAR_H, BAR_GAP = 20, 3, 5   # seviye çubuğu: içi 20×3 px, 1 px koyu çerçeve, kabın üstünde
@@ -20,12 +21,12 @@ class _Layer(QWidget):
     left = Signal()
 
     def __init__(self, hover: bool = False) -> None:
-        flags = Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
-        super().__init__(None, flags if hover else flags | Qt.WindowTransparentForInput)
+        super().__init__(None, overlay_flags(not hover))
         self.hover, self.region = hover, QRegion()
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
+        if no_focus_attrs():
+            self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
         self.setFocusPolicy(Qt.NoFocus)
         self._img = None
 
@@ -35,6 +36,7 @@ class _Layer(QWidget):
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
+        make_sticky(int(self.winId()))
         self.apply_input()
 
     def apply_input(self) -> None:
@@ -66,16 +68,17 @@ class _Bar(QWidget):
     """Kabın üstünde küçük piksel seviye çubuğu (girdi almaz)."""
 
     def __init__(self) -> None:
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
-                         | Qt.WindowTransparentForInput)
+        super().__init__(None, overlay_flags(True))
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
+        if no_focus_attrs():
+            self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
         self.level, self.color = 0.0, QColor(235, 150, 120)
         self.resize(BAR_W + 2, BAR_H + 2)
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
+        make_sticky(int(self.winId()))
         set_input_region(int(self.winId()), QRegion())
 
     def paintEvent(self, _e) -> None:

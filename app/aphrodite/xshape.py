@@ -50,6 +50,9 @@ def set_input_region(window_id: int, region: QRegion) -> bool:
 
     X üzerinde değilsek ya da kütüphaneler yoksa False döner.
     """
+    from .winflags import ab
+    if "noshape" in ab():
+        return False
     if QGuiApplication.platformName() != "xcb":
         return False
     try:

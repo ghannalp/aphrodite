@@ -6,6 +6,7 @@ from PySide6.QtGui import QPainter, QRegion
 from PySide6.QtWidgets import QWidget
 
 from .sprites import Frame, frame_bbox, mask_from_frame
+from .winflags import make_sticky, no_focus_attrs, overlay_flags
 from .xshape import set_input_region
 
 _DRAG_THRESHOLD = 4  # piksel: bundan az oynarsa tıklama sayılır
@@ -20,13 +21,11 @@ class CatWindow(QWidget):
     left = Signal()
 
     def __init__(self, size: int = 112) -> None:
-        super().__init__(
-            None,
-            Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus,
-        )
+        super().__init__(None, overlay_flags())
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
+        if no_focus_attrs():
+            self.setAttribute(Qt.WA_X11DoNotAcceptFocus)
         self.setFocusPolicy(Qt.NoFocus)
         self.setMinimumSize(1, 1)
         self.resize(size, size)
@@ -120,6 +119,7 @@ class CatWindow(QWidget):
 
     def showEvent(self, e) -> None:
         super().showEvent(e)
+        make_sticky(int(self.winId()))
         if self._frame is not None:
             self._apply_mask(*self._last_keys, force=True)
 
