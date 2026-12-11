@@ -61,7 +61,7 @@ commit mesajları projenin mevcut biçimini korur.
   `prop_litter_hooded_*`, manifest `props.litter`), eski `prop_litter_box_<kap paleti>` dosyalarını **SİLME** (yönetici
   2026-12-11: uygulama hâlâ okuyor; yeniler yanına yazılır, eskiler sonra yönetici onayıyla temizlenir), `meta_of` `state_ms`/`door` alanlarını yazsın, `check_assets.py` EDGES:
   `("litter_hooded_in", STAND, None)`, `("litter_hooded_out", None, STAND)`.
-- **Hızlı dolum — ONAY BEKLİYOR** (`a77d8de`, dışa AKTARILMADI). `props.py` "hızlı dolum" bölümü: `refill_frames(kind)`,
+- **Hızlı dolum — ONAYLI ve DIŞA AKTARILDI** (çizim `a77d8de`; paletsiz `prop_refill_<tür>.png/.json`, manifest `props.refill`). `props.py` "hızlı dolum" bölümü: `refill_frames(kind)`,
   `build_refill()`, komut `props.py refill` → `local/onizleme/refill-food.gif`, `refill-water.gif`, `refill-litter.gif`,
   `refill-anlar.png`. 19 kare × 83 ms (`RF_PLAN`: beliriş 3, yatma 3, döküm 8 iki sallama, doğrulma 3, kayboluş 2),
   `fill_at` 10. Mama/su 56×56 (ax 28 ay 55, hedef = kap ağzı [28,45]), kum 64×64 (ax 32 ay 63, hedef [32,48]).
@@ -69,7 +69,7 @@ commit mesajları projenin mevcut biçimini korur.
   hedefe iniyor, eşya kabın üstünde kalıyor. Sözleşme eki-4 "Hızlı dolum (ÖNERİLEN)". Kapaklı kapta dolum çizimi yok:
   yalnız `used`→`clean` (yönetici onayladı). Onaydan sonra: `export()` `prop_refill_*` yazsın, `meta_of`
   `state_ms`/`fill_at`/`target` alanlarını yazsın.
-- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✏️ (onay bekliyor) → **hızlı dolum
+- **Sıradaki (sıra yönetici kararı, 2026-12-11):** ense ✅ → C ✅ → C2 ✅ → hızlı dolum ✅ → **D balonlar (şimdi)** → **hızlı dolum
   animasyonları** (yalnız eşya, kedi/el yok, 1–2 sn; nötr renkler; eşyanın çapasına bağlı):
   `prop_refill_food` (mama poşeti kabın üstünde belirir, yana yatar, 1–2 sallamayla döker, kaybolur),
   `prop_refill_water` (sürahi/şişe), `prop_refill_litter` (kum torbası) — ad ve sözleşme alanlarını öner → D balonlar

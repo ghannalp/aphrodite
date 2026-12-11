@@ -129,6 +129,17 @@ def main() -> int:
                 total += pp.stat().st_size
                 if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}_{pk}: boyut")
                 if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}_{pk}: yarı saydam piksel")
+    for n in (props.get("refill") or {}).values() if isinstance(props, dict) else []:
+        pnames = pnames + [n]
+        pj, pp = ASSETS / f"{n}.json", ASSETS / f"{n}.png"
+        if not (pj.exists() and pp.exists()):
+            errs.append(f"{n}: JSON/PNG eksik"); continue
+        meta = json.loads(pj.read_text())
+        idx = [i for st in meta["states"].values() for lay in st.values() for i in lay]
+        im = np.asarray(Image.open(pp).convert("RGBA")); total += pp.stat().st_size
+        if im.shape[:2] != (meta["frame_h"], meta["frame_w"] * (max(idx) + 1)): errs.append(f"{n}: boyut")
+        if not np.isin(im[..., 3], (0, 255)).all(): errs.append(f"{n}: yarı saydam piksel")
+        if not (0 <= meta.get("fill_at", -1) <= max(idx)): errs.append(f"{n}: fill_at")
     extra = sorted({p.stem for p in ASSETS.glob("*.json")} - set(names) - set(pnames) - {"manifest"})
     if extra: warns.append(f"manifestte olmayan dosyalar: {extra}")
 

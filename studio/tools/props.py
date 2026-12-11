@@ -949,6 +949,10 @@ def export():
             strip_of(p).save(ASSETS / f"{name}_{lp}.png", optimize=True)
             if lp == "gri":
                 (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
+    # hızlı dolum: paletsiz tek şerit prop_refill_<tür>.png + .json (eki-4 "Hızlı dolum")
+    for name, p in build_refill().items():
+        strip_of(p).save(ASSETS / f"{name}.png", optimize=True)
+        (ASSETS / f"{name}.json").write_text(json.dumps(meta_of(name, p), indent=1) + "\n")
     man_p = ASSETS / "manifest.json"
     man = json.loads(man_p.read_text())
     man["props"] = {"names": names, "default": DEFAULT_PALETTE,
@@ -956,7 +960,9 @@ def export():
                     "litter": {"types": [{"id": "open", "name": "Açık", "prop": "prop_litter_box"},
                                          {"id": "hooded", "name": "Kapaklı", "prop": "prop_litter_hooded"}],
                                "palettes": [{"id": k, "name": v["name"]} for k, v in LITTER_PALETTES.items()],
-                               "default_type": "open", "default_palette": "gri"}}
+                               "default_type": "open", "default_palette": "gri"},
+                    "refill": {"food": "prop_refill_food", "water": "prop_refill_water",
+                               "litter": "prop_refill_litter"}}
     man_p.write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n")
     print("dışa aktarıldı:", ", ".join(names), "×", len(PALETTES), "palet")
 

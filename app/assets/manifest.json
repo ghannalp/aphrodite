@@ -160,6 +160,11 @@
    ],
    "default_type": "open",
    "default_palette": "gri"
+  },
+  "refill": {
+   "food": "prop_refill_food",
+   "water": "prop_refill_water",
+   "litter": "prop_refill_litter"
   }
  }
 }

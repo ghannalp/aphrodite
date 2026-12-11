@@ -348,7 +348,7 @@ sağda): kare 0 zemin x = kap `ax` − 33. Uygulamada kareler sola bakış için
 Akış: yürüme → `stand_idle` (kaptan 92 px solda) → `litter_hooded_in` → kedi gizli: kap `wobble` 2–3 sn → kap `used`
 → `litter_hooded_out` (ters yöne) → `stand_idle`.
 
-## Hızlı dolum (ÖNERİLEN — kullanıcı onayı bekliyor, henüz app/assets'te YOK)
+## Hızlı dolum (onaylı, app/assets'te)
 Kap boşalınca kullanıcı menüden doldurur: kabın üstünde eşya belirir, yana yatar, iki sallamayla döker, doğrulur,
 kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağımsız, tek dosya).
 
@@ -363,6 +363,8 @@ kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağ
 - 19 kare, `ms` 83 (≈ 1,6 sn): beliriş 3 (küçükten büyüğe) · yatma 3 · döküm 8 (iki sallama) · doğrulma 3 · kayboluş 2.
 - Hepsi **en üstte** çizilir (kap ve kediden sonra). JSON: tek durum `play` (`back` boş, `front` = 0…18),
   `"state_ms": {"play": 83}`, ek alanlar `"fill_at": 10` ve `"target": [x, y]` (karede dökümün düştüğü nokta).
+- Dosyalar paletsiz: `prop_refill_<tür>.png` + `prop_refill_<tür>.json`. Manifest:
+  `"props": {..., "refill": {"food": "prop_refill_food", "water": "prop_refill_water", "litter": "prop_refill_litter"}}`.
 - Uygulama kabı **`fill_at` karesinde** boştan doluya (kum kabında `used` → `clean`) çevirir; anim bitince kare
   kaldırılır. Döngü değildir.
 - Kapaklı kum kabında (`hooded`) dolum için çizim yok: uygulama kabı yalnız `used` → `clean` yapar (yönetici, 2026-12-11).
