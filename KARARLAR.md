@@ -75,3 +75,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Kullanıcı denemesi GEÇTİ: balonlar, mini oyun (Esc ilerlemeyi korur, hedefte otomatik kapanır), her çalışma alanında görünme, ekran değiştirme, kedinin kapların arkasından geçmesi (Uygulama `3c9aee0`) — "her şey istediğimiz gibi".
 - 2026-12-11 · Devir (handoff + yeni oturum) kararını yönetici kendisi verir, kullanıcıya sormaz.
 - 2026-12-11 · Aç/susuzken mama-su sesi: ihtiyaç KIRMIZIyken kap doldurulunca Afrodit yürümez, KOŞARAK gelir (gerçek Afrodit böyleydi; kullanıcı geri bildirimi). Kırmızı değilse yürüyerek gelir.
+- 2026-12-11 · Koşma eşikleri (ilk karar güncellendi): boş kabı kullanıcı doldurunca açlık/susuzluk ≥ %40 ise "!" balonu + KOŞARAK gelir (%60 öğün eşiğinin altında da gider). Kap zaten doluyken kendiliğinden giderken ≥ %80 ise koşar, altında yürür. Neden: eski eşik %85'ti, panel %60'ta kırmızı gösterdiği için kullanıcı "kırmızıyken yürüdü" gördü.
