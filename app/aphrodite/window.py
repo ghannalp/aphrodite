@@ -109,7 +109,7 @@ class CatWindow(QWidget):
             if self._balloon is not None:
                 shape = cat_region.united(self._balloon[2].translated(self._balloon[3]))
             self.setMask(shape)
-            set_input_region(int(self.winId()), QRegion() if self._click_through else cat_region)
+            set_input_region(int(self.winId()), QRegion() if self._click_through else cat_region, force)
 
     def raise_(self) -> None:
         count("cat.raise")

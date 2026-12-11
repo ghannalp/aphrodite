@@ -238,3 +238,11 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
   Yürürken/koşarken ~30 Hz kare akışı bütçeyi aşıyor; uyku/dinlenme hedefin (<%2) altında.
   Öneri (davranışı değiştirmez, yapılmadı): set_input_region'ı yalnız şekil/konum değişince çağır (şu an her karede),
   QCursor.pos'u yürürken 10 Hz'e seyrelt (av/izleme dışında).
+
+## Performans düzeltmesi (2026-12-11)
+- `xshape.set_input_region`: aynı şekil tekrar gelirse X'e gitmez (`_last`; `force=True` ile zorlanır, `window._apply_mask`
+  force yolunda kullanır). `cat._feed_cursor`: av/izleme/sürükleme yokken imleç `QCursor.pos` ~10 Hz (`CURSOR_IDLE_S`).
+- Ölçüm (önce → sonra, %1 çekirdek, 10 sn pencereler): uyku 1,4–1,6 → 1,5–1,9 (fark yok) · varsayılan: dinlenirken 1,7,
+  yürürken 5,6 (öncekinde 2,4–4,6 karışık; etkinliğe göre değişiyor, kıyas gürültülü) · demo 4,4–7,9 → 4,4–7,2.
+  Sonuç: kazanç ölçülebilir değil; asıl maliyet Python dışı (Qt çizim + X yazma, yürürken ~30 Hz kare).
+  Daha fazla kazanç için yürürken kare hızını düşürmek gerekir (görünür davranış değişikliği: kullanıcı kararı).

@@ -72,3 +72,25 @@ def test_default_flags_unchanged_and_ab_switches(monkeypatch):
     assert overlay_flags(True) == base | Qt.WindowTransparentForInput
     monkeypatch.setenv("APHRODITE_AB", "nostay,notool,nofocus")
     assert overlay_flags() == Qt.FramelessWindowHint
+
+
+def test_set_input_region_skips_identical_shape(monkeypatch, qapp):
+    from PySide6.QtGui import QRegion
+    from PySide6.QtCore import QRect
+    from aphrodite import xshape
+    calls = []
+
+    class Ext:
+        def XShapeCombineRectangles(self, *a): calls.append(a)
+
+    class X11:
+        def XFlush(self, d): pass
+
+    monkeypatch.setattr(xshape, "_open", lambda: ((X11(), Ext()), 1))
+    monkeypatch.setattr(xshape.QGuiApplication, "platformName", staticmethod(lambda: "xcb"))
+    xshape._last.clear()
+    r = QRegion(QRect(0, 0, 10, 10))
+    assert xshape.set_input_region(77, r) and len(calls) == 1
+    assert xshape.set_input_region(77, QRegion(QRect(0, 0, 10, 10))) and len(calls) == 1   # aynı: atlanır
+    xshape.set_input_region(77, QRegion(QRect(0, 0, 12, 10))) ; assert len(calls) == 2     # değişti
+    xshape.set_input_region(77, QRegion(QRect(0, 0, 12, 10)), force=True); assert len(calls) == 3

@@ -45,7 +45,10 @@ def _open():
     return _libs, _display
 
 
-def set_input_region(window_id: int, region: QRegion) -> bool:
+_last: dict[int, tuple] = {}   # pencere → son uygulanan şekil
+
+
+def set_input_region(window_id: int, region: QRegion, force: bool = False) -> bool:
     """Pencerenin tıklama alan bölgesini `region` yapar (pencere koordinatları). Boş bölge = hiç tıklama almaz.
 
     X üzerinde değilsek ya da kütüphaneler yoksa False döner.
@@ -62,10 +65,14 @@ def set_input_region(window_id: int, region: QRegion) -> bool:
         return False
     if not dpy:
         return False
-    rects = list(region)
+    rects = [(r.x(), r.y(), r.width(), r.height()) for r in region]
+    key = (window_id, tuple(rects))
+    if not force and _last.get(window_id) == key:   # aynı şekil: X'e gitme
+        return True
+    _last[window_id] = key
     arr = (_XRect * max(1, len(rects)))()
     for i, r in enumerate(rects):
-        arr[i] = _XRect(r.x(), r.y(), r.width(), r.height())
+        arr[i] = _XRect(*r)
     xext.XShapeCombineRectangles(dpy, window_id, _SHAPE_INPUT, 0, 0, arr, len(rects), _SHAPE_SET, _UNSORTED)
     x11.XFlush(dpy)
     return True
