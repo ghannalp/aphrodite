@@ -4,6 +4,23 @@ Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kop
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu
 üzerinden (kimlik hesaba göre değişir); kullanıcıya doğrudan soru sorulmaz, rapor yöneticiye verilir.
 
+## ŞU AN (2026-12-11, bağlam temizliği öncesi) — buradan devam et
+- **Görev:** mini oyun yakın plan çizimleri. Tarif ana depoda: `/home/cihan/Desktop/claude/projects/Aphrodite/docs/fikirler/mini-oyunlar.md`
+  (yakın plan ekranın ortasında, arka plan karartılmış; ~360×260 pencere = 120×86 doğal piksel × 3). Önce önizleme sayfası önerilir.
+- **Son durum:** ilk önizleme sayfası yapıldı ve yöneticiye gönderildi (`9ebfbed`, `studio/tools/minigame.py`,
+  `python3 studio/tools/minigame.py preview` → `local/onizleme/mini-oyun-sahneler.png`, `mini-oyun-parcalar.png`).
+  Resimlere ben bakmadım (yalnız betikle ölçtüm). **Kullanıcı cevabı bekleniyor**, zevk soruları: (1) arka plan duvar+ahşap
+  zemin mi düz mü, (2) yukarıdan 3/4 açı uygun mu, (3) renkler: nane kürek, sıcak gri pedallı kova, kraft mama paketi,
+  gri-mavi kum torbası, (4) paket makasla da kesilsin mi yoksa yalnız yırtılsın mı.
+- **Yarım iş:** yok (her şey commit'li). `minigame.py`'de dışa aktarım yok.
+- **Sıradaki:** onay/geri bildirimle önizlemeyi düzelt → hareketli kareler (yırtma, dökme döngüleri, su sıçraması, kürekle
+  eleme) → ipucu simgeleri → dışa aktarım biçimi (Uygulama oturumuyla anlaşılmalı; yönetici üzerinden).
+- **Bugün onaylanan ve aktarılanlar:** C2 kapaklı kum kabı (`3b47a84`), hızlı dolum (`bad1334`), D balonlar
+  (`ee5233e`, manifest `balloons` + `head_top`, `check_assets` balon denetimi). Reddedilen yok.
+- **Kurallar hatırlatma:** `check_assets.py` TAMAM + `(cd studio && node --test test)` 42/42 her aktarımda; `studio/local/`
+  commit edilmez; push/merge yok; `app/` koduna dokunma; `.claude/launch.json` izlenmeden kalır; 8766 portundaki sunucuyu
+  durdurma (benimki 8765).
+
 ## Görsel tasarrufu (kullanıcı kuralı, 2026-12-10) — resimler token tüketiminin en büyük sebebi
 1. Kullanıcıya gösterilecek resim/GIF dosya olarak üretilir (`local/onizleme/`), yolu yöneticiye bildirilir; o resmi
    ayrıca okuma. Canlı panel açıkken ekran görüntüsü alma.
