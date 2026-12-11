@@ -125,3 +125,13 @@ Kök `run.sh`: depodaki `.venv` ile başlatır (depoda henüz `.venv` yok).
 - Bırakma: tutulunca `Brain.on_grabbed()` zinciri/avı/öğünü iptal eder; inince `on_dropped(x)` beyin x'ini bırakılan yere alır, taze eylem seçilir (`tests/test_drop.py`). `drag_scruff` gelince tutma her durumda (yerken de) onu oynatır.
 - Seviye çubuğu: `propwin._Bar` (20×3 px + çerçeve, palet rengi = kabın en sık opak pikseli). Kedi yerken/içerken ya da imleç kabın üstündeyken görünür. Hover için arka katmanın girdi bölgesi yalnız kabın opak pikselleri (tıklamayı arkadaki pencerelere geçirmez; yalnız enter/leave kullanılır).
 - Ayar: HUNGER_RISE 1/10 sa, THIRST_RISE 1/7 sa; EAT_FALL 1/10, DRINK_FALL 1/8 (yeme ≤ ~8,5 sn, içme ≤ ~6,8 sn); kap tüketimi 1/30 ve 1/25 sn⁻¹.
+
+## 2h — Ense tutma, kum kabı, hızlı dolum, panel temaları (2026-12-11)
+- **drag_scruff / scruff_land** (`f377068`): tutma her durumda ense çapasıyla oynar; hıza göre yatma düzeyi; iniş → `stand_idle` → beyin.
+- **Kum kabı** (`185ae13`, `props.py` `Litter`, `propwin.LitterView`): iki tip (açık `prop_litter_box`, kapaklı `prop_litter_hooded`), 3 palet (gri/bej/nane), tepsi "Kum kabı" + "Kum temizle", kayıtta `litter`.
+  Tuvalet önceliği: uyku > tuvalet > su > mama > tırnak. Açık: ±69 px'ten `litter_in → litter_squat → litter_cover → litter_out`; kapaklı: ±92 px'ten `litter_hooded_in → wait (2–3 sn, kap `wobble`) → litter_hooded_out`
+  (çıkışta `Action.teleport_x` + yön çevirme, 130 px yürür; kap sağdan gelince aynalanır). Kullanılmış kap temizlenene kadar yeniden kullanılmaz. `litter_hooded_wait` sentetik (`load_library`).
+- **Hızlı dolum** (`07ab90b`, `propwin.RefillViews`): "Mama koy/Su koy/Kum temizle" → `prop_refill_*` en üst katmanda oynar, kap `fill_at` karesinde dolar; kapaklı kutuda animasyon yok, doğrudan temiz. Mini oyun + mama çuvalı envanteri sonraya (anında dolum yedek kalacak).
+- **Panel temaları** (`7457418`): `panelthemes.py` — veri (`PanelData`, `build_data`, `diary_lines`, `card_badges`) çizimden ayrı; üç görünüm `retro` / `diary` / `card` (yalnız `PanelData` okur).
+  `StatusPanel.set_theme`, tepsi "Panel stili", kayıtta `panel_theme`. `Journal` günlük `meals/drinks/litter` sayar. Yeni tema = `ThemeView` alt sınıfı + `VIEWS`/`THEMES` kaydı.
+- Test: 125 geçiyor. Ölçüm: demo sırasında (kedi hareketli, panel kapalı) işlemci ≈ %3, bellek ≈ 141 MB; panel zamanlayıcısı yalnız açıkken çalışır. Boşta (uyuyan kedi) ölçümü yapılmadı; önceki ölçüm ~%0,5–1.
