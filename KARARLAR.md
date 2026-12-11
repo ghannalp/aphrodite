@@ -86,3 +86,4 @@ Eski kararlar `CLAUDE.md` içindeki "Oturum notları"nda.
 - 2026-12-11 · Yayın dili: GitHub'da yayınlanan her şey İngilizce (README çevrildi); genel kural ~/.claude/CLAUDE.md'ye eklendi — kullanıcı kararı
 - 2026-12-11 · Uygulama arayüzü İngilizce (`393512b`): menü, panel, mini oyun, manifest renk adları; kedinin adı arayüzde "Afrodit" kalır; log/yorumlar ve stüdyo Türkçe kaldı — kullanıcı ekranda doğruladı
 - 2026-12-11 · Paketleme: Ubuntu'da tek tıkla açılan paket (Adım 14) ve Windows sürümü + .exe (Adım 15) yol haritasına eklendi, henüz başlanmadı; kod Linux'ta yazılır, kullanıcı Windows'ta dener — kullanıcı kararı
+- 2026-12-11 · Adım 9 kapanışı: mama, su ve kum kapları sürüklenebilir olacak (konum kayıtta) — kullanıcı isteği. Adım 10 çizimlerine (pet_purr, head_rub) izin verildi.
