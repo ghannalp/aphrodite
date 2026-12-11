@@ -694,6 +694,240 @@ def preview_litter():
     im.save(out / "kum-kaplari.png")
     print("yazıldı", out / "kum-kaplari.png", im.size)
 
+# --------------------------------------------------------------------------- hızlı dolum (önerilen)
+# prop_refill_food / _water / _litter: yalnız eşya (el, kedi yok). Kabın üstünde belirir, yana yatar, iki sallamayla
+# döker, doğrulur, kaybolur. Kare çapası (ax, ay) hedef eşyanın çapasıyla AYNI noktaya konur; kareler kabın bütün
+# katmanlarının ÜSTÜNE çizilir. `fill_at` karesinde uygulama kabı `full`/`clean` yapar. Renkler nötr, palete bağlı değil.
+RF_FPS = 12
+RF_PLAN = ([("s", 0.45, 0), ("s", 0.75, 0), ("s", 1.0, 0)]            # beliriş (küçükten büyüğe)
+           + [("t", 1.0, a) for a in (35, 75, 110)]                  # yana yatar
+           + [("p", 1.0, 110 + 9 * np.sin(2 * np.pi * k / 4)) for k in range(8)]   # döker, iki sallama
+           + [("t", 1.0, a) for a in (75, 35, 0)]                    # doğrulur
+           + [("s", 0.75, 0), ("s", 0.45, 0)])                       # kaybolur
+RF_FILL_AT = 10
+BAG = ["#F2E7D0", "#E2CFAB", "#CBB088", "#A68B65", "#7C6648"]          # kraft kağıt
+JUG = ["#FAFCFC", "#E3EAED", "#C4D0D5", "#98A7AE"]                     # beyaz plastik
+SBAG = ["#EEF1F4", "#D6DCE2", "#B7C0C9", "#919BA6", "#6C7580"]          # kum torbası (açık gri-mavi)
+LABEL = ["#FFFBF2", "#E9DFCB"]
+
+def _rot(x, y, a):
+    r = np.radians(a); c, s_ = np.cos(r), np.sin(r)
+    return x * c + y * s_, -x * s_ + y * c            # ekranda saat yönünün tersi (y aşağı)
+
+def _bag_lab(u, v, big=False):
+    hw, hh = (10.0, 14.0) if big else (8.0, 12.0)
+    if not (-hw <= u <= hw and -hh <= v <= hh):
+        return None
+    if v < -hh + 2.6:                                  # kıvrık ağız (zikzak)
+        if v < -hh + 0.9 and int((u + hw) * 1.2) % 2:
+            return None
+        return "crimp"
+    if v > hh - 2.2 and abs(u) > hw - 2.2 and (abs(u) - (hw - 2.2)) ** 2 + (v - (hh - 2.2)) ** 2 > 2.2 ** 2:
+        return None                                    # alt köşeler yuvarlak
+    if big:                                            # kum torbası: pati izi etiketi
+        if (u / 6.0) ** 2 + ((v - 1) / 6.5) ** 2 <= 1:
+            for cx, cy, r in ((0, 3.2, 2.3), (-2.6, -1.0, 1.0), (-0.9, -2.4, 1.0), (0.9, -2.4, 1.0), (2.6, -1.0, 1.0)):
+                if (u - cx) ** 2 + (v - cy) ** 2 <= r * r:
+                    return "mark"
+            return "label"
+    else:                                              # mama poşeti: tane resimli etiket
+        if u * u + (v - 1) ** 2 <= 4.6 ** 2:
+            return "mark" if (u + 0.6) ** 2 + (v - 0.4) ** 2 <= 1.9 ** 2 else "label"
+    if u < -hw + 2.2:
+        return "hl"
+    if u > hw - 2.4:
+        return "sh"
+    return "body"
+
+def _jug_lab(u, v):
+    # gövde
+    if -7 <= u <= 7 and -8 <= v <= 12:
+        if v > 10 and abs(u) > 5 and (abs(u) - 5) ** 2 + (v - 10) ** 2 > 4:
+            return None
+        if v < -6 and abs(u) > 5 and (abs(u) - 5) ** 2 + (v + 6) ** 2 > 4:
+            return None
+        return "jug"
+    if -3 <= u <= 3 and -12 <= v < -8:                # boyun
+        return "cap" if v < -11 else "jug"
+    if -7 <= u < -3 and -12 <= v <= -10 + (u + 3) * 0.5:   # ağız (sol üst, döküm ucu)
+        return "jug"
+    # sap (sağda halka)
+    if 7 < u <= 11 and -6 <= v <= 5:
+        if 7 < u <= 9 and -4 <= v <= 3:
+            return None
+        return "handle"
+    return None
+
+def refill_frames(kind):
+    """kind: food | water | litter → (kareler [RGBA], meta)."""
+    if kind == "litter":
+        W, H, ax, ay, ty = 64, 64, 32, 63, 63 - (GROUND - SAND_TOP)       # hedef: kum yüzeyi
+        lift, tip = 17.0, (0.0, -14.0)
+        lab_fn = lambda u, v: _bag_lab(u, v, big=True)
+        cols = {"crimp": SBAG[3], "hl": SBAG[0], "body": SBAG[1], "sh": SBAG[2], "label": SAND[1], "mark": SAND[3]}
+        part = SAND
+    elif kind == "food":
+        W, H, ax, ay, ty = 56, 56, 28, 55, 55 - (15 - 5)                   # hedef: kap ağzı (mouth y 5)
+        lift, tip = 14.0, (0.0, -12.0)
+        lab_fn = _bag_lab
+        cols = {"crimp": BAG[3], "hl": BAG[0], "body": BAG[1], "sh": BAG[2], "label": LABEL[0], "mark": KIBBLE[1]}
+        part = KIBBLE
+    else:
+        W, H, ax, ay, ty = 56, 56, 28, 55, 55 - (15 - 5)
+        lift, tip = 14.0, (-7.0, -11.0)
+        lab_fn = _jug_lab
+        cols = {"jug": JUG[1], "cap": "#7FB6CF", "handle": JUG[2]}
+        part = WATER
+    pa = 110
+    tx, ty_ = _rot(*tip, pa)
+    pvx, pvy = ax - tx, ty - lift - ty_                                     # dönme merkezi
+    frames, pours = [], []
+    level0 = 4.0                                                            # sürahide su (yerel v > level)
+    for i, (ph, sc, a) in enumerate(RF_PLAN):
+        def lab(x, y):
+            u, v = _rot(x - pvx, y - pvy, -a)
+            return lab_fn(u / sc, v / sc)
+        raw = rasterize(W, H, lab)
+        ring = outline_ring(raw)
+        im = np.zeros((H, W, 4), np.uint8)
+        # sürahide su: dünyada yatay yüzey (kap yatınca su da yatay kalır)
+        if kind == "water":
+            pours_done = sum(1 for q in RF_PLAN[:i] if q[0] == "p")
+            # su: iç hacmin dünyada en alttaki kısmı (yüzey hep yatay); her dökümde azalır
+            frac = 0.65 - 0.06 * pours_done
+            ins = []
+            for y in range(H):
+                for x in range(W):
+                    if raw[y, x] == "jug":
+                        u, vv = _rot(x + 0.5 - pvx, y + 0.5 - pvy, -a)
+                        if -6 <= u / sc <= 6 and -7 <= vv / sc <= 11:
+                            ins.append((y, x))
+            ins.sort(key=lambda q: -q[0])
+            n = int(round(frac * len(ins)))
+            cut = ins[n - 1][0] if n else H                 # yüzey satırı yarım kalmasın: tam satırlar
+            wet = {q for q in ins if q[0] >= cut}
+            wl = min((q[0] for q in wet), default=None)
+        for y in range(H):
+            for x in range(W):
+                v_ = raw[y, x]
+                if v_ is None:
+                    if ring[y, x]:
+                        im[y, x] = (*LINE, 255)
+                    continue
+                c = cols[v_]
+                if kind == "water" and v_ == "jug":
+                    u, vv = _rot(x + 0.5 - pvx, y + 0.5 - pvy, -a)
+                    u /= sc; vv /= sc
+                    inside = -6 <= u <= 6 and -7 <= vv <= 11
+                    if (y, x) in wet:
+                        c = WATER[1] if y == wl else WATER[2]
+                    elif u < -4.5:
+                        c = JUG[0]
+                    elif u > 4.8:
+                        c = JUG[2]
+                im[y, x] = (*hexc(c), 255)
+        # dökülen akış
+        px, py = pvx + tx, pvy + ty_                       # ağız ucu (pa açısında)
+        if ph == "p" or (ph == "t" and a < 100 and any(q[0] == "p" for q in RF_PLAN[:i])):
+            ex, ey = _rot(*tip, a); px, py = pvx + ex, pvy + ey
+            pk = sum(1 for q in RF_PLAN[:i] if q[0] == "p")
+            draining = ph == "t"
+            if kind == "water":
+                if not draining:
+                    for yy in range(int(py) + 1, ty):              # su sütunu: ağızdan kaba hafif kavisli
+                        f = (yy - py) / max(1, ty - py)
+                        xx = px + (ax - px) * (1 - (1 - f) ** 2)
+                        for dx_, cc in ((0, WATER[1]), (1, WATER[3])):
+                            xi = int(round(xx)) + dx_
+                            if 0 <= xi < W and im[yy, xi, 3] == 0:
+                                im[yy, xi] = (*hexc(cc), 255)
+                    for k, (sx, sy) in enumerate(((-3, -1), (3, -2), (-5, 0), (4, 0))):   # sıçrama
+                        if (k + pk) % 2 == 0:
+                            xi, yi = ax + sx, ty + sy
+                            im[yi, xi] = (*hexc(WATER[0]), 255)
+                else:
+                    for yy in (int(py) + 3, int(py) + 7):          # son damlalar
+                        xi = int(round(px + (ax - px) * 0.5))
+                        if 0 <= yy < H:
+                            im[yy, xi] = (*hexc(WATER[2]), 255)
+            else:
+                n_part = 7 if kind == "litter" else 5
+                t_now = pk
+                for k in range(int(n_part * 9)):
+                    ts = k / n_part
+                    if draining and ts < t_now - 1.2:
+                        continue
+                    age = t_now - ts
+                    if age < 0 or (not draining and ts > 7.6):
+                        continue
+                    f = min(1.0, age / 1.1)
+                    if f >= 1.0:
+                        continue
+                    jx = (hash01(k, 3, 7) - 0.5) * (3 if kind == "litter" else 2.2)
+                    xx = px + (ax + jx - px) * f
+                    yy = py + (ty - py) * f * f
+                    xi, yi = int(round(xx)), int(round(yy))
+                    sz = 1 if kind == "litter" else 2
+                    cc = part[1 + int(hash01(k, 5, 2) * (len(part) - 2))]
+                    for dy in range(sz):
+                        for dx_ in range(sz):
+                            if 0 <= xi + dx_ < W and 0 <= yi + dy < H and im[yi + dy, xi + dx_, 3] == 0:
+                                im[yi + dy, xi + dx_] = (*hexc(cc), 255)
+        frames.append(im)
+    meta = dict(w=W, h=H, ax=ax, ay=ay, frames=frames, ms=round(1000 / RF_FPS), fill_at=RF_FILL_AT,
+                target=[ax, ty])
+    return meta
+
+
+def build_refill():
+    out = {}
+    for kind in ("food", "water", "litter"):
+        m = refill_frames(kind)
+        # tek durum "play": hepsi front (her şeyin üstünde), back boş; wobble ile aynı biçim
+        m["states"] = {"play": {"back": [], "front": list(range(len(m["frames"])))}}
+        m["state_ms"] = {"play": m["ms"]}
+        out[f"prop_refill_{kind}"] = m
+    return out
+
+
+def preview_refill():
+    """refill-<tür>.gif: kap (mercan; kum kabı gri) + dolum kareleri, 3×, öncesi/sonrası birkaç bekleme karesi."""
+    out = LOCAL / "onizleme"
+    R = build_refill()
+    P_ = build(DEFAULT_PALETTE)
+    L_ = build_litter(DEFAULT_LITTER_PALETTE)
+    pairs = {"food": (P_["prop_food_bowl"], "empty", "full"), "water": (P_["prop_water_bowl"], "empty", "full"),
+             "litter": (L_["prop_litter_box"], "used", "clean")}
+    sheet = []
+    for kind, (tp, s0, s1) in pairs.items():
+        r = R[f"prop_refill_{kind}"]
+        Z = 3
+        gifs, durs = [], []
+        seq = [(None, s0, 400)] * 3 + [(i, s0 if i < r["fill_at"] else s1, r["ms"]) for i in range(len(r["frames"]))] \
+            + [(None, s1, 400)] * 3
+        for fi, st, ms in seq:
+            sc = Image.new("RGBA", (r["w"] + 8, r["h"] + 4), (243, 241, 236, 255))
+            ox, oy = 4 + r["ax"], r["ay"]                      # dünyada çapa
+            sc.alpha_composite(Image.fromarray(composite(tp, st), "RGBA"), (ox - tp["ax"], oy - tp["ay"]))
+            if fi is not None:
+                sc.alpha_composite(Image.fromarray(r["frames"][fi], "RGBA"), (ox - r["ax"], oy - r["ay"]))
+            big = sc.resize((sc.width * Z, sc.height * Z), Image.NEAREST).convert("RGB")
+            gifs.append(big.quantize(colors=255, method=Image.MEDIANCUT, dither=Image.NONE)); durs.append(ms)
+            if fi in (2, 7, 12, 16):
+                sheet.append(big)
+        gifs[0].save(out / f"refill-{kind}.gif", save_all=True, append_images=gifs[1:], duration=durs, loop=0, disposal=1)
+        print("yazıldı", out / f"refill-{kind}.gif", len(gifs), "kare")
+    # tek resim: her tür 4 an (beliriş, döküm, sallama, doğrulma)
+    W_ = sum(im.width for im in sheet[:4]) + 5 * 8
+    Hh = sum(max(im.height for im in sheet[k:k + 4]) for k in (0, 4, 8)) + 4 * 8
+    im = Image.new("RGB", (W_, Hh), (236, 234, 228)); y = 8
+    for k in (0, 4, 8):
+        x = 8
+        for c in sheet[k:k + 4]:
+            im.paste(c, (x, y)); x += c.width + 8
+        y += max(c.height for c in sheet[k:k + 4]) + 8
+    im.save(out / "refill-anlar.png"); print("yazıldı", out / "refill-anlar.png", im.size)
+
 
 def export():
     """Her palet için ayrı şerit: prop_<ad>_<palet>.png; geometri/durumlar ortak: prop_<ad>.json (eki-4)."""
@@ -716,4 +950,4 @@ def export():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "ascii"
     arg = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_PALETTE
-    {"ascii": lambda: ascii_dump(arg), "preview": preview, "litter": preview_litter, "export": export}[cmd]()
+    {"ascii": lambda: ascii_dump(arg), "preview": preview, "litter": preview_litter, "refill": preview_refill, "export": export}[cmd]()

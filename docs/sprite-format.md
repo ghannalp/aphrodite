@@ -314,7 +314,8 @@ paletlerinden bağımsız).
 
 Kum kabı paletleri (ikisinde de aynı üç palet): `gri` "Açık gri", `bej` "Bej", `nane` "Nane (pastel)".
 Dosyalar: `prop_litter_box_<palet>.png`, `prop_litter_hooded_<palet>.png` (+ ortak `prop_<ad>.json`). Bu eklenince
-`prop_litter_box` kap paletleriyle (`mercan` …) değil kum kabı paletleriyle dışa aktarılır. Manifest önerisi
+`prop_litter_box` kum kabı paletleriyle de dışa aktarılır. Eski `prop_litter_box_<kap paleti>` dosyaları (uygulama
+hâlâ onları okuyor) **silinmez**; uygulama `props.litter`'a geçince yönetici onayıyla sonradan temizlenir. Manifest önerisi
 (`props.names` mama ve su kabı için kalır):
 ```json
 "props": {"names": ["prop_food_bowl", "prop_water_bowl"], "default": "mercan", "palettes": ["..."],
@@ -346,6 +347,26 @@ sağda): kare 0 zemin x = kap `ax` − 33. Uygulamada kareler sola bakış için
 
 Akış: yürüme → `stand_idle` (kaptan 92 px solda) → `litter_hooded_in` → kedi gizli: kap `wobble` 2–3 sn → kap `used`
 → `litter_hooded_out` (ters yöne) → `stand_idle`.
+
+## Hızlı dolum (ÖNERİLEN — kullanıcı onayı bekliyor, henüz app/assets'te YOK)
+Kap boşalınca kullanıcı menüden doldurur: kabın üstünde eşya belirir, yana yatar, iki sallamayla döker, doğrulur,
+kaybolur. **Yalnız eşya** (el ve kedi yok), nötr renkler (kap paletinden bağımsız, tek dosya).
+
+| Ad | Kare | `ax`, `ay` | Hedef kap | Eşya |
+|---|---|---|---|---|
+| `prop_refill_food` | 56×56 | 28, 55 | `prop_food_bowl` | kraft mama torbası, etikette mama tanesi; 2×2 taneler |
+| `prop_refill_water` | 56×56 | 28, 55 | `prop_water_bowl` | beyaz plastik sürahi (mavi kapak); içindeki su hep yatay, döktükçe azalır; su sütunu + sıçrama |
+| `prop_refill_litter` | 64×64 | 32, 63 | `prop_litter_box` (açık tip) | gri-mavi kum torbası, etikette pati izi; 1×1 kum taneleri |
+
+- `ax`/`ay` hedef kabın `ax`/`ay`'ı ile **aynı ekran noktasına** konur (zemin noktaları çakışır). Kare kabın üstüne
+  taşar; yalnız yukarı uzar.
+- 19 kare, `ms` 83 (≈ 1,6 sn): beliriş 3 (küçükten büyüğe) · yatma 3 · döküm 8 (iki sallama) · doğrulma 3 · kayboluş 2.
+- Hepsi **en üstte** çizilir (kap ve kediden sonra). JSON: tek durum `play` (`back` boş, `front` = 0…18),
+  `"state_ms": {"play": 83}`, ek alanlar `"fill_at": 10` ve `"target": [x, y]` (karede dökümün düştüğü nokta).
+- Uygulama kabı **`fill_at` karesinde** boştan doluya (kum kabında `used` → `clean`) çevirir; anim bitince kare
+  kaldırılır. Döngü değildir.
+- Kapaklı kum kabında (`hooded`) dolum için çizim yok: öneri, uygulama kabı yalnız `used` → `clean` yapar
+  (ya da kapağın tepesine dökülen ayrı bir çizim istenirse sonradan eklenir).
 
 ## Ayrılan adlar (D grubu, çizilince kesinleşir)
 - Balonlar: `balloon_<ad>` (`angry`, `heart`, `drop`, `food`, `zzz`, `exclaim`, `question`) ve baş noktası (eki-5'te).
