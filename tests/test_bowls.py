@@ -135,8 +135,12 @@ def test_bar_color_and_hover_region():
     assert v.back["food"].region.boundingRect().width() <= 32
     assert bar_color(v.props["food"]).alpha() == 255
     v.visible = True
-    v.set_active("food"); v._hover("water", True)
+    v._hover("food", True); v._hover("water", True)
     assert v.bars["food"].isVisible() and v.bars["water"].isVisible()
-    v.set_active(None); v._hover("water", False)
+    v.set_active("food")                       # kedi yerken o kabın çubuğu gizlenir (imleç üstünde olsa bile)
+    assert not v.bars["food"].isVisible() and v.bars["water"].isVisible()
+    v.set_active(None)                         # kedi gidince geri gelir
+    assert v.bars["food"].isVisible()
+    v._hover("food", False); v._hover("water", False)
     assert not v.bars["food"].isVisible() and not v.bars["water"].isVisible()
     v.hide()

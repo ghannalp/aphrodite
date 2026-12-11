@@ -223,3 +223,80 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - `6f9eca3`: acele edilen kap `_choose`'da ilk planlanır (kum ve öbür kaptan önce); mevcut öğün öbür türdense `on_refill` yine keser.
   Demoda görülen kök neden: tuvalet 0,7 olduğu için kedi önce kum kabına yürüyordu.
 - 182 test yeşil.
+
+## Adım 7 kapanışı: varlık temizliği ve performans (2026-12-11)
+- Silindi (kum kabı için kullanılmayan kap paleti PNG'leri): `prop_litter_box_{ahsap,hardal,klasik,koyu,lila,mercan,pastel}.png`.
+  Kalan: gri, bej, nane + `prop_litter_box.json`. `propwin.py` kum kabında kendi varsayılanını (`default_palette`=gri) verdiği için
+  eksik palet yedeği (props.py `load_prop`) hâlâ dosya buluyor.
+- Tamlık: manifestteki 82 animasyonun hepsinin PNG+JSON'u var; `tools/make_placeholders.py` çıktısıyla bayt bayt aynı olan
+  dosya yok (yer tutucu kalmadı); manifestte geçmeyen yetim yalnız `tray_icon(.png/_22.png)` (gerçek simge, kullanılıyor).
+- Performans (gerçek uygulama, `--demo` değil; XDG ayrı, 60 sn örnek, /proc CPU tikleri; 1 çekirdeğin yüzdesi):
+  uyuyan kedi %1,4–1,6 (ilk pencere %2,2, uykuya yatarken) · varsayılan açılış (kedi yürüyüp dinleniyor) %2,4–4,6 ·
+  `--demo` (koşu, yeme, kaplar, balonlar) %4,4–7,9. RSS 144–150 MB.
+- Profil (30 sn, varsayılan açılış, cProfile): ~20 Hz zamanlayıcı; en büyük Python kalemleri `xshape.set_input_region`
+  (298 çağrı, %39 cat tick'i), `QCursor.pos` (619 çağrı, 0,4 ms/çağrı X turu), `_apply_mask`, `_alpha_bbox`.
+  Yürürken/koşarken ~30 Hz kare akışı bütçeyi aşıyor; uyku/dinlenme hedefin (<%2) altında.
+  Öneri (davranışı değiştirmez, yapılmadı): set_input_region'ı yalnız şekil/konum değişince çağır (şu an her karede),
+  QCursor.pos'u yürürken 10 Hz'e seyrelt (av/izleme dışında).
+
+## Performans düzeltmesi (2026-12-11)
+- `xshape.set_input_region`: aynı şekil tekrar gelirse X'e gitmez (`_last`; `force=True` ile zorlanır, `window._apply_mask`
+  force yolunda kullanır). `cat._feed_cursor`: av/izleme/sürükleme yokken imleç `QCursor.pos` ~10 Hz (`CURSOR_IDLE_S`).
+- Ölçüm (önce → sonra, %1 çekirdek, 10 sn pencereler): uyku 1,4–1,6 → 1,5–1,9 (fark yok) · varsayılan: dinlenirken 1,7,
+  yürürken 5,6 (öncekinde 2,4–4,6 karışık; etkinliğe göre değişiyor, kıyas gürültülü) · demo 4,4–7,9 → 4,4–7,2.
+  Sonuç: kazanç ölçülebilir değil; asıl maliyet Python dışı (Qt çizim + X yazma, yürürken ~30 Hz kare).
+  Daha fazla kazanç için yürürken kare hızını düşürmek gerekir (görünür davranış değişikliği: kullanıcı kararı).
+
+## `--move-hz N` (2026-12-11)
+- Yürürken/koşarken zamanlayıcı ve pencere taşıma hızı CLI bayrağıyla ayarlanır: `python -m aphrodite --move-hz 20`
+  (varsayılan 0 = `MOVE_TICK_MS` = 40 ms = 25 Hz; kullanıcı 20 Hz kesik, 25 Hz akıcı buldu). `Cat.move_tick_ms`; px/sn aynı kalır (`smooth_dx` süreye yayar), yalnız adımlar
+  büyür. Dinlenme/uyku davranışına dokunulmaz. Alt sınır 10 ms.
+- Ölçüm (sürekli yürüyen kedi, 5×16 sn, %1 çekirdek): varsayılan 5,56 · 20 Hz 3,94 · 15 Hz 4,16 (20 ile 15 arası fark gürültü içinde).
+
+## Seviye çubuğu yerken gizlenir (2026-12-11)
+- `BowlViews._update_bars`: çubuk artık yalnız imleç kabın üstündeyken görünür; kedi o kapta yiyor/içiyorsa
+  (`active`: stand_to_eat/eat/eat_to_stand ve su karşılıkları) o kabın çubuğu gizlenir, kedi gidince (imleç hâlâ üstündeyse) geri gelir.
+  Eskiden `active` çubuğu GÖSTERİYORDU ve yüzü kapatıyordu. Başka hiçbir şey değişmedi. Test: `test_bar_color_and_hover_region`.
+- 25 Hz varsayılan ölçümü (sürekli yürüyen kedi, 5×16 sn): %5,18 (aynı yöntemle 30 Hz %5,56, 20 Hz %3,94, 15 Hz %4,16; ölçüm gürültüsü ~±0,7).
+
+## Durum paneli hızlı doldurunca kapanmasın (2026-12-11)
+- Koddaki hiçbir yol paneli gizlemiyor (düğmeler yalnız `feed_requested`/`litter_requested` yayar; çevrimdışı ortamda tıklama sonrası panel açık kalıyor).
+  Kapanma büyük olasılıkla pencere yöneticisi kaynaklı (spontan gizleme). `StatusPanel.hideEvent`: olay `spontaneous()` ise panel 1 sn'de en fazla
+  bir kez kendiliğinden yeniden açılır; `hide()`/tepsi ile kapatma spontan olmadığı için kalıcı. Üç tarz (A/B/C) aynı `StatusPanel` sınıfını kullanır.
+  GERÇEK ekranda doğrulanmadı: kullanıcı denemeli. Hâlâ kapanırsa `APHRODITE_AB` ile ya da stderr'e hideEvent izi basarak nedene bakılmalı.
+
+## Durum paneli sürüklenir (2026-12-11)
+- `StatusPanel`: boş yerinden sol tıkla sürüklenir (`mousePress/Move/Release`), ekrana sığdırılır (`_clamp`), bırakınca `moved` → `save()`;
+  konum `state.json` içinde `panel_pos: [x, y]` (yoksa varsayılan sağ alt: sağdan 24, alttan 140). Yüklemede ekran dışıysa `target_pos()` sığdırır.
+  `show_panel()` kayıtlı konuma açar (app'teki `show_status` onu kullanır). Test: `test_panel_drag_clamps_and_remembers_position`.
+
+## Minimal kip (2026-12-11)
+- Tepsi: "Panel: kenara gizle (minimal)" (işaretli kutu; kayıtta `panel_minimal`). Açıkken panel gizlenir, sağ ekran kenarında 6×56 px'lik
+  şerit (`_Tab`, panelin tarz rengi: retro #9be8ff / diary #b9a67f / card #a493d1, odak almaz, tüm çalışma alanlarında) kalır; y = panelin
+  kayıtlı y'si + 16. İmleç şeride değince (`enterEvent`, kutulama yok) panel kenara yapışık açılır (`WA_ShowWithoutActivating`: odak çalmaz);
+  imleç panelden çıkınca 600 ms sonra kapanır (panel `leaveEvent` → tek atımlık zamanlayıcı; fare düğmesi basılıyken/sürüklerken/imleç hâlâ
+  içindeyken kapanmaz, yeniden dener; imleç hiç girmezse 1,2 sn). Kenarda sürükleme yalnız dikey; bırakınca şerit de oradaki y'ye taşınır, `panel_pos` kaydedilir.
+  Tepsi "Durum" öğesi minimal kipte de paneli açar/kapatır. Sorgulama/boşta CPU: yalnız olay + tek atımlık zamanlayıcı (sürekli yoklama yok).
+  Spontan-gizleme korumasından (hızlı doldur) minimal kip muaf. Test: `test_minimal_mode_tab_open_hide_and_vertical_drag` (3 tarz).
+  Gerçek ekranda denenmedi.
+
+## "Hepsini doldur" + spontan-gizleme korumasının geri alınması (2026-12-11)
+- Yönetici düzeltmesi: kapanan şey durum paneli değil, TEPSİ menüsüydü (GNOME AppIndicator menüyü DBusMenu ile kabuk çiziyor, açık tutulamaz).
+  `StatusPanel.hideEvent` yeniden-açma koruması KALDIRILDI (çalışma alanı değişimi/küçültmede spontan gizlemeyi bozabilirdi). 25 Hz varsayılan kaldı.
+- Tepsi → Hızlı doldur → en üstte "Hepsini doldur" (`fill_all_requested`): mama hemen, su 0,9 sn, kum temizliği 1,8 sn sonra (her biri kendi
+  animasyon/sesiyle, `feed`/`clean_litter` yolu; koşarak gitme `on_refill` ile her zamanki gibi). Test: `test_tray_fill_all_item_is_first_in_quick_menu`.
+  Not: önceki "Panel hızlı doldurunca kapanmasın" HANDOFF notu geçersiz (panel sorunu yoktu).
+
+## Minimal kip: kapanma yoklamayla (2026-12-11)
+- Gerçek ekranda leaveEvent XWayland'de gelmiyordu → panel açık kalıyordu. `enterEvent/leaveEvent` mantığı kaldırıldı; yerine panel AÇIKKEN
+  200 ms'lik zamanlayıcı (`_hide_timer`, `_poll`): imleç (`QCursor.pos`) panelin 12 px payıyla dışında ≥600 ms ve fare düğmesi basılı/sürükleme yoksa
+  `hide()` (log: "panel: minimal kip, imleç dışarıda -> gizlendi"). İmleç hiç içeri girmediyse (tepsiden açıldı) 3 sn süre tanır.
+  Kapanınca (`hideEvent`) zamanlayıcı durur; kapalıyken sıfır maliyet. Testte imleç `_cursor_pos` ile taklit edilir.
+
+## Minimal kip: melez kapanma (2026-12-11)
+- Gerçek ekranda `QCursor.pos()` imleç XWayland penceresinin dışına çıkınca donuyor (hunt.py notu) → yalnız geometri yoklaması yetmedi.
+  `_poll` (200 ms, yalnız panel açıkken) şimdi üç yoldan kapatır, INFO log "panel: minimal kip, gizlendi (<yol>)":
+  `leave` = `QWindow` düzeyindeki Leave olayı (panel `eventFilter`, `showEvent`'te `windowHandle()`'a kurulur) + 600 ms (Enter iptal eder);
+  `frozen` = `QCursor.pos` ≥2,5 sn değişmedi (sabit duran imleç de kapatır; hareket sayacı sıfırlar);
+  `outside` = imleç panelin +12 px dışında ≥600 ms. Düğme basılı/sürükleme varken hiçbiri kapatmaz; tepsiden açılışta imlece 3 sn süre.
+  Testler: `test_minimal_closes_on_window_leave_and_enter_cancels`, `test_minimal_closes_when_cursor_frozen_but_not_while_dragging`.

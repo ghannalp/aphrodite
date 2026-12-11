@@ -2,8 +2,11 @@
 Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: boşta işlemci payı artmaz)."""
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+import logging
+import time
+
+from PySide6.QtCore import QEvent, QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
@@ -52,14 +55,64 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
     return img.copy(0, 0, img.width(), h).scaled(img.width() * scale, h * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation)
 
 
+log = logging.getLogger(__name__)
+
+TAB_W, TAB_H = 6, 56
+TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
+HIDE_DELAY_MS = 600
+FROZEN_S = 2.5     # imleç bu kadar kıpırdamazsa (XWayland dışında donmuş olabilir) panel kapanır
+HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
+
+
+class _Tab(QWidget):
+    """Minimal kipte ekranın sağ kenarında duran küçük şerit; imleç değince panel açılır. Odak almaz."""
+    entered = Signal()
+
+    def __init__(self) -> None:
+        super().__init__(None, overlay_flags(tool=True))
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.color = QColor(TAB_COLORS[DEFAULT_THEME])
+        self.setFixedSize(TAB_W, TAB_H)
+
+    def enterEvent(self, e) -> None:
+        self.entered.emit()
+        super().enterEvent(e)
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        make_sticky(int(self.winId()))
+
+    def paintEvent(self, _e) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(self.color)
+        p.drawRoundedRect(QRectF(0, 0, self.width() + 4, self.height()), 3, 3)   # sağ köşeler ekran kenarına gömülü
+
+
 class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
+    moved = Signal()                 # kullanıcı paneli sürükleyip bıraktı (konum kaydedilsin)
 
     def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
         super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.brain, self.journal, self.library = brain, journal, library
+        self.saved_pos: tuple[int, int] | None = None   # kullanıcının bıraktığı konum (None = varsayılan sağ alt)
+        self._drag: QPoint | None = None
+        self.minimal = False
+        self._tab = _Tab()
+        self._tab.entered.connect(self.open_panel)
+        self._hide_timer = QTimer(self)
+        self._hide_timer.setInterval(200)
+        self._hide_timer.timeout.connect(self._poll)
+        self._outside_since: float | None = None
+        self._seen_inside, self._opened_at = False, 0.0
+        self._leave_since: float | None = None
+        self._still_since, self._last_cursor = 0.0, None
+        self._filtered = None
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -93,6 +146,8 @@ class StatusPanel(QWidget):
             self.view.setParent(None)
             self.view.deleteLater()
         self.theme = name
+        self._tab.color = QColor(TAB_COLORS.get(name, TAB_COLORS[DEFAULT_THEME]))
+        self._tab.update()
         self.view = VIEWS[name]()
         self._lay.insertWidget(0, self.view)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
@@ -103,6 +158,125 @@ class StatusPanel(QWidget):
         if self.isVisible():
             self.view.show()
             self.update_view()
+
+    # ---- konum / sürükleme ----
+    @staticmethod
+    def _screen():
+        return QGuiApplication.primaryScreen().availableGeometry()
+
+    def _clamp(self, x: int, y: int) -> tuple[int, int]:
+        g = self._screen()
+        return (min(max(x, g.left()), g.right() - self.width() + 1), min(max(y, g.top()), g.bottom() - self.height() + 1))
+
+    def target_pos(self) -> tuple[int, int]:
+        """Panelin açılacağı yer: kayıtlı konum (ekrana sığdırılmış) ya da varsayılan (sağ alt)."""
+        g = self._screen()
+        if self.saved_pos is None:
+            return self._clamp(g.right() - self.width() - 24, g.bottom() - self.height() - 140)
+        return self._clamp(*self.saved_pos)
+
+    def show_panel(self) -> None:
+        self.adjustSize()
+        x, y = self.target_pos()
+        if self.minimal:
+            x = self._screen().right() - self.width() + 1   # kenara yapışık; yalnız dikey konum serbest
+        self.move(x, y)
+        self.show()
+        if self.minimal:
+            self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
+            self._leave_since, self._last_cursor, self._still_since = None, None, self._opened_at
+            self._hide_timer.start()
+
+    # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
+    def set_minimal(self, on: bool) -> None:
+        self.minimal = on
+        self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
+        self._hide_timer.stop()
+        if on:
+            self.hide()
+            self._place_tab()
+            self._tab.show()
+        else:
+            self._tab.hide()
+
+    def _place_tab(self) -> None:
+        g = self._screen()
+        y = self.target_pos()[1] + 16
+        self._tab.move(g.right() - TAB_W + 1, min(max(y, g.top()), g.bottom() - TAB_H + 1))
+
+    def open_panel(self) -> None:
+        if not self.isVisible():
+            self.show_panel()
+
+    def _cursor_pos(self) -> QPoint:
+        return QCursor.pos()
+
+    def eventFilter(self, obj, e) -> bool:
+        """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir."""
+        if self.minimal and obj is self._filtered:
+            if e.type() == QEvent.Leave:
+                self._leave_since = time.monotonic()
+            elif e.type() == QEvent.Enter:
+                self._leave_since = None
+        return False
+
+    def _poll(self) -> None:
+        """Minimal kipte panel açıkken 200 ms'de bir; üç yoldan biriyle kapatır (log hangisini söyler):
+        "leave" = pencere Leave olayından ≥600 ms; "frozen" = QCursor.pos ≥2,5 sn değişmedi (imleç XWayland dışına çıkınca donar);
+        "outside" = imleç panelin (+12 px) dışında ≥600 ms. Fare düğmesi basılı/sürükleme varken kapanmaz. Kapalıyken zamanlayıcı durur."""
+        if not self.minimal or not self.isVisible():
+            self._hide_timer.stop()
+            return
+        now = time.monotonic()
+        pos = self._cursor_pos()
+        if pos != self._last_cursor:
+            self._last_cursor, self._still_since = pos, now
+        busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
+        inside = self.frameGeometry().adjusted(-HIDE_MARGIN, -HIDE_MARGIN, HIDE_MARGIN, HIDE_MARGIN).contains(pos)
+        if inside:
+            self._seen_inside = True
+        grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
+        if busy or grace:
+            self._outside_since = None
+            self._still_since = now
+            if busy:
+                self._leave_since = None
+            return
+        if inside:
+            self._outside_since = None
+        elif self._outside_since is None:
+            self._outside_since = now
+        why = ""
+        if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
+            why = "leave"
+        elif now - self._still_since >= FROZEN_S:
+            why = "frozen"
+        elif self._outside_since is not None and now - self._outside_since >= HIDE_DELAY_MS / 1000:
+            why = "outside"
+        if why:
+            log.info("panel: minimal kip, gizlendi (%s)", why)
+            self.hide()
+
+    def mousePressEvent(self, e) -> None:
+        if e.button() == Qt.LeftButton:
+            self._drag = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            e.accept()
+
+    def mouseMoveEvent(self, e) -> None:
+        if self._drag is not None and e.buttons() & Qt.LeftButton:
+            p = e.globalPosition().toPoint() - self._drag
+            x, y = self._clamp(p.x(), p.y())
+            if self.minimal:
+                x = self.x()                                # kenar boyunca yalnız dikey
+            self.move(x, y)
+
+    def mouseReleaseEvent(self, e) -> None:
+        if self._drag is not None:
+            self._drag = None
+            self.saved_pos = (self.x(), self.y())
+            if self.minimal:
+                self._place_tab()
+            self.moved.emit()
 
     def set_current_anim(self, anim: str) -> None:
         self._last_anim = anim
@@ -123,6 +297,10 @@ class StatusPanel(QWidget):
         self.view.set_data(self.data())
 
     def showEvent(self, e) -> None:
+        wh = self.windowHandle()
+        if wh is not None and wh is not self._filtered:
+            wh.installEventFilter(self)
+            self._filtered = wh
         self.update_view()
         self._timer.start(1000)
         super().showEvent(e)
@@ -130,6 +308,7 @@ class StatusPanel(QWidget):
 
     def hideEvent(self, e) -> None:
         self._timer.stop()
+        self._hide_timer.stop()
         super().hideEvent(e)
 
     def paintEvent(self, _e) -> None:

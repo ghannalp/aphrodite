@@ -19,7 +19,8 @@ from .world import World
 
 log = logging.getLogger(__name__)
 
-MOVE_TICK_MS = 33   # yürürken/koşarken zemin hareketi bu aralıkla (~30 Hz; 16 ms işlemciyi %5 yapıyordu) akar; duran kedide yavaş tick
+CURSOR_IDLE_S = 0.1   # av/izleme yokken imleç örnekleme aralığı
+MOVE_TICK_MS = 40   # yürürken/koşarken zemin hareketi 25 Hz (kullanıcı onayı 2026-12-11; 30 Hz ~%5,6, 20 Hz kesik bulundu); --move-hz ile değişir; duran kedide yavaş tick
 FALL_S = 0.3   # bırakınca zemine iniş süresi
 LEAN_PX_S = 220.0   # sürükleme hızı (px/sn) bu kadar olunca bir yatma düzeyi
 FALLBACK_ANIMS = ("sit_idle", "stand_idle", "loaf_idle", "sleep")
@@ -62,6 +63,8 @@ class Cat(QObject):
         self.window.drag_started.connect(lambda: self.begin_drag(QCursor.pos().x(), QCursor.pos().y()))
         self.window.dragged.connect(lambda p: self.drag_to(p.x(), p.y()))
         self.window.dropped.connect(lambda p: self.end_drag())
+        self._cursor_at = -1.0
+        self.move_tick_ms = MOVE_TICK_MS   # --move-hz: yürürken/koşarken tick aralığı (px/s aynı, adım büyür)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setTimerType(Qt.PreciseTimer)
@@ -281,10 +284,15 @@ class Cat(QObject):
         """İmleç konumunu beyne verir (QCursor.pos yalnız XWayland üstünde güncel: eski veri av başlatmaz) ve başı çevirir."""
         if not hasattr(self.policy, "on_cursor") or "nocursor" in ab():
             return
+        trk = self.animator._track
+        # İmleç sorgusu X'e tur atar (~0,4 ms): av/izleme/sürükleme dışında ~10 Hz yeter (2 sn "durdu" tespiti için bol)
+        if (trk is None and not self.dragging and not getattr(self.policy, "passive", False)
+                and now - self._cursor_at < CURSOR_IDLE_S):
+            return
+        self._cursor_at = now
         p = QCursor.pos()
         pos = (p.x(), p.y())
         self.policy.on_cursor(now, pos)
-        trk = self.animator._track
         if trk is not None:
             self.animator.set_track_target(track_index(self.x, self.world.floor_y, pos, self.facing_left,
                                                        trk["levels"], trk["step"], trk["back"]))
@@ -323,5 +331,5 @@ class Cat(QObject):
         if self.dragging or self.lift > 0:
             wait = min(wait, 16)
         elif self.animator.moving:
-            wait = min(wait, MOVE_TICK_MS)
+            wait = min(wait, self.move_tick_ms)
         self._timer.start(max(10, min(wait, 250)))

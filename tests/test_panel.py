@@ -97,3 +97,144 @@ def test_tray_panel_theme_menu(qapp):
     t.panel_theme_changed.connect(got.append)
     t.theme_actions["card"].trigger()
     assert got == ["card"] and t.theme_actions["card"].isChecked()
+
+
+def test_panel_stays_open_on_quick_fill_and_closes_only_by_hide(qapp):
+    """Hızlı doldur düğmeleri paneli kapatmaz; programatik hide() (kullanıcının kapatması) kalıcıdır."""
+    from PySide6.QtTest import QTest
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    got = []
+    p.feed_requested.connect(got.append); p.litter_requested.connect(lambda: got.append("litter"))
+    p.show()
+    for btn in (p.btn_food, p.btn_water, p.btn_litter):
+        btn.click()
+        QTest.qWait(20)
+        assert p.isVisible()
+    assert got == ["food", "water", "litter"]
+    p.hide()
+    QTest.qWait(1300)
+    assert not p.isVisible()
+
+
+def test_panel_drag_clamps_and_remembers_position(qapp):
+    from PySide6.QtCore import QPointF, Qt, QEvent
+    from PySide6.QtGui import QMouseEvent, QGuiApplication
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib)
+    g = QGuiApplication.primaryScreen().availableGeometry()
+    p.saved_pos = (10 ** 6, -10 ** 6)                     # ekran dışı kayıt: yüklenince ekrana sığar
+    x, y = p.target_pos()
+    assert g.left() <= x <= g.right() and g.top() <= y <= g.bottom()
+    p.saved_pos = None
+    assert p.target_pos()[0] == min(max(g.right() - p.width() - 24, g.left()), g.right())
+    p.show_panel()
+    got = []
+    p.moved.connect(lambda: got.append(1))
+    c = QPointF(p.width() / 2, 5)
+    def ev(t, pos, btn, btns):
+        return QMouseEvent(t, pos, p.mapToGlobal(pos.toPoint()) if False else pos + QPointF(p.pos()), btn, btns, Qt.NoModifier)
+    p.mousePressEvent(ev(QEvent.MouseButtonPress, c, Qt.LeftButton, Qt.LeftButton))
+    p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-30, -20), Qt.NoButton, Qt.LeftButton))
+    p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-30, -20), Qt.LeftButton, Qt.NoButton))
+    assert got == [1] and p.saved_pos == (p.x(), p.y())
+
+
+def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
+    from PySide6.QtCore import QPointF, Qt, QEvent
+    from PySide6.QtGui import QGuiApplication, QMouseEvent
+    from PySide6.QtTest import QTest
+    import aphrodite.panel as pm
+    from PySide6.QtCore import QPoint
+    pm.HIDE_DELAY_MS = 30
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    for theme in ("retro", "diary", "card"):
+        p = StatusPanel(b, Journal(None, None), lib, theme)
+        g = p._screen()
+        p.set_minimal(True)
+        assert p._tab.isVisible() and not p.isVisible()
+        assert p._tab.x() + pm.TAB_W - 1 == g.right() and p._tab.color.name() == pm.TAB_COLORS[theme]
+        p._tab.entered.emit()                                  # imleç şeride değdi
+        assert p.isVisible() and p.x() + p.width() - 1 == g.right()
+        x0 = p.x()
+        c = QPointF(p.width() / 2, 5)
+        def ev(t, pos, btn, btns):
+            return QMouseEvent(t, pos, pos + QPointF(p.pos()), btn, btns, Qt.NoModifier)
+        p.mousePressEvent(ev(QEvent.MouseButtonPress, c, Qt.LeftButton, Qt.LeftButton))
+        p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-80, -20), Qt.NoButton, Qt.LeftButton))
+        assert p.x() == x0                                     # kenarda yalnız dikey
+        assert p._hide_timer.isActive()                        # yalnız açıkken çalışır
+        p._cursor_pos = lambda: p.frameGeometry().center()    # imleç panelde
+        p._poll(); p._poll()
+        assert p._seen_inside and p._outside_since is None
+        p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-80, -20), Qt.LeftButton, Qt.NoButton))
+        assert p.saved_pos == (p.x(), p.y())
+        p.move(g.right() - p.width() + 1, g.bottom() - p.height() + 1)
+        p._cursor_pos = lambda: QPoint(g.left(), g.top())      # imleç uzaklaştı
+        p._poll()                                              # sayaç başlar
+        assert p.isVisible() and p._outside_since is not None
+        p._outside_since -= 1.0                                # 600 ms geçti
+        p._poll()
+        assert not p.isVisible() and p._tab.isVisible() and not p._hide_timer.isActive()
+        p.set_minimal(False)
+        assert not p._tab.isVisible()
+        p._tab.close()
+
+
+def test_tray_fill_all_item_is_first_in_quick_menu(qapp):
+    t = Tray(False)
+    acts = t.quick_menu.actions()
+    assert acts[0].text() == "Hepsini doldur" and [a.text() for a in acts[1:]] == ["Mama", "Su", "Kum temizle"]
+    got = []
+    t.fill_all_requested.connect(lambda: got.append(1))
+    t.act_fill_all.trigger()
+    assert got == [1]
+
+
+def _minimal_open_panel(theme="retro"):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    p = StatusPanel(b, Journal(None, None), lib, theme)
+    p.set_minimal(True)
+    p.show_panel()
+    return p
+
+
+def test_minimal_closes_on_window_leave_and_enter_cancels(qapp):
+    from PySide6.QtCore import QEvent, QPoint
+    p = _minimal_open_panel()
+    assert p._filtered is not None
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c                                  # imleç panelde görünüyor (donmuş olabilir)
+    p._poll()
+    assert p._seen_inside
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._poll()
+    assert p.isVisible()                                       # 600 ms dolmadı
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))           # geri girdi: sayaç iptal
+    assert p._leave_since is None
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible() and not p._hide_timer.isActive()
+    p._tab.close()
+
+
+def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
+    from PySide6.QtCore import Qt
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._still_since -= 3.0                                      # imleç 3 sn kıpırdamadı
+    p._drag = p.frameGeometry().topLeft()                      # sürükleme sürüyor
+    p._poll()
+    assert p.isVisible()
+    p._drag = None
+    p._still_since -= 3.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
