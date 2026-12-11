@@ -1,4 +1,18 @@
-# Stüdyo oturumu — devir notu (2026-12-11)
+# Stüdyo oturumu — devir notu (2026-12-12)
+
+## ŞU AN (2026-12-12) — ADIM 10 sevme çizimleri, 1. TASLAK, ONAY BEKLİYOR (dışa aktarım YOK)
+- `main` birleştirildi (yalnız belgeler). `anims_side.js` "Adım 10 — sevme" bölümü (`PET`, `HR`):
+  `sit_to_pet` (0,8 sn, 15 fps; sit_idle kare 0 → pet_purr kare 0, birebir) → `pet_purr` (döngü 3,2 sn, 15 fps, 48 kare:
+  kafa ele doğru kalkık (head −8, neck −3), gözler yarı kapalı (`eyes` 0,45 → "half" damgası), kulaklar gevşek/geride,
+  okşama 1,6 sn'de bir kafa hafif iner-kalkar, mırlama = kare aşırı nefes +0,35 (göğüs/sırt ~1 px, 7,5 Hz), yavaş nefes,
+  kuyruk ucu salınır, döngüde bir yavaş göz kırpma) → `pet_to_sit` (tersi). `head_rub` (3,6 sn, 12 fps, mikro sit_idle →
+  sit_idle): öne uzanır (spine +7, boyun öne kayar), iki sürtme (kafa çene yukarı −14°, view 0,3 yanak hissi, gözler kapalı).
+- Ne tutmadı: tüm gövdeyi ±0,35 px titretmek kare başı 250–340 px değiştiriyordu (kıpırtı/gürültü) → yalnız nefes.
+- Ölçü: `python3 local/olcum/pet_olc.py <ad>...` (kare farkı, dikiş, sit_idle kare 0 eşitliği). Dikişler 0 px; x 24–97.
+- Önizleme: `local/onizleme/anim-{sit_to_pet,pet_purr,pet_to_sit,head_rub}.gif`, zincir `adim10-sevme-zincir.gif`.
+- Testler: `test/anims.test.mjs` IDLE'a `pet: "pet_purr"`, MICRO'ya `head_rub` eklendi; 42/42.
+- Onaydan sonra: dışa aktarım + sözleşme eki (yeni adlar), `check_assets.py` EDGES/mikrolar. Önden çizim yapılmadı.
+
 
 Dal: `claude/studyo-4b9dd0` (çalışma kopyası `/home/cihan/claude-calisma-kopyalari/Aphrodite/studyo-4b9dd0`).
 `main`'e birleştirme ve push YOK (yönetici yapar). İletişim yalnız beni başlatan yönetici oturumu

@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { anims, WALK, TURN_KEYS, LITTER } from "../js/cat/anims_side.js";
 import { mergeDuplicateFrames } from "../js/anim.js";
 
-const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch", run: "run", eat: "eat", drink: "drink" };
+const IDLE = { stand: "stand_idle", sit: "sit_idle", loaf: "loaf_idle", sleep: "sleep", curl: "sleep_curl", side: "sleep_side", walk: "walk", stalk: "stalk", crouch: "crouch", run: "run", eat: "eat", drink: "drink", pet: "pet_purr" };
 // tek seferlik mikrolar: ilgili boşta döngünün ilk karesiyle başlar ve biter
 const MICRO = { sleep_twitch: "sleep", sleep_sigh: "sleep", sit_ear_twitch: "sit_idle",
   sit_yawn: "sit_idle", sit_lick: "sit_idle", loaf_lick: "loaf_idle", stand_stretch: "stand_idle", loaf_stretch: "loaf_idle",
   stand_look_around: "stand_idle", sit_look_around: "sit_idle", loaf_look_around: "loaf_idle",
   sit_tail_swish: "sit_idle", loaf_tail_swish: "loaf_idle", stand_tail_swish: "stand_idle",
-  wall_scratch: "stand_idle", crouch_wiggle: "crouch", sit_wait_bowl: "sit_idle" };
+  wall_scratch: "stand_idle", crouch_wiggle: "crouch", sit_wait_bowl: "sit_idle", head_rub: "sit_idle" };
 
 test("walk_dx_matches_stride", () => {
   const def = anims.walk();
