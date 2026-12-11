@@ -333,3 +333,9 @@ Depo herkese açık olduğu için kullanıcıya görünen bütün metinler İngi
 - Brain: `on_pet(now_s)` (called from `on_cat_clicked` in app.py, not during showcase; heart balloon unchanged). Standing/walking/sitting/loaf/corner -> `_plan_pet`: path to sit + `sit_to_pet`, then `pet_purr` for 4-8 s, then `_choose` queues `pet_to_sit`. Repeated clicks add 2-4 s, capped at 20 s total. Sleeping -> normal slow wake chain (no instant pet). eat/drink/litter/run/hunt/ambush -> ignored. Grab cancels. Activity `pet` raises mood (needs.tick); panel says "being petted".
 - `head_rub`: while sitting with the cursor resting within 140 px for 3 s; cooldown 3-7 min, 50 % chance -> a few times an hour at most. Checked before the hunt trigger.
 - Tests: `tests/test_petting.py` (12). Total 220 passed. Idle CPU (isolated offscreen --demo, settled): ~1.0 %.
+
+## Status panel: minimize button + stay-open fix (2026-12-12)
+
+- Tray click now opens only the full panel (`show_status`: if the edge strip exists it is removed first; click again closes). Two small buttons in the panel's top-right corner (themed with `view.btn_css`): `-` minimize (panel hides, strip appears; `minimal_changed` syncs the tray checkbox + state.json) and `x` close (`close_panel`: no panel, no strip, minimal off). When the panel is slid out from the strip the first button shows `[]` = restore (strip removed, panel stays). Tray menu item "Panel: tuck into edge" still works.
+- Slide-out collapse bug: the "frozen cursor" rule (QCursor.pos unchanged 2.5 s) closed the panel while the cursor merely rested on it. Now `_hover` (window Enter/Leave, plus `underMouse()`) keeps it open, and a frozen position inside the panel's own geometry never counts; the panel closes ~0.6 s after the real Leave event (or when the cursor is outside / frozen outside).
+- Tests: 3 new + 1 adjusted in `tests/test_panel.py`; 223 total.

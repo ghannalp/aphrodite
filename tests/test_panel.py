@@ -226,8 +226,10 @@ def test_minimal_closes_on_window_leave_and_enter_cancels(qapp):
 def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
     from PySide6.QtCore import Qt
     p = _minimal_open_panel()
-    c = p.frameGeometry().center()
+    g = p._screen()
+    c = g.topLeft()                                            # imleç panelin dışında (XWayland dışında donmuş olabilir)
     p._cursor_pos = lambda: c
+    p._opened_at -= 10.0                                       # tepsiden açılış ek süresi doldu
     p._poll()
     p._still_since -= 3.0                                      # imleç 3 sn kıpırdamadı
     p._drag = p.frameGeometry().topLeft()                      # sürükleme sürüyor
@@ -238,3 +240,58 @@ def test_minimal_closes_when_cursor_frozen_but_not_while_dragging(qapp):
     p._poll()
     assert not p.isVisible()
     p._tab.close()
+
+
+def test_minimal_stays_open_while_cursor_rests_over_panel(qapp):
+    from PySide6.QtCore import QEvent
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c                                  # imleç panelin içinde, hiç kıpırdamıyor
+    p.eventFilter(p._filtered, QEvent(QEvent.Enter))
+    p._poll()
+    p._still_since -= 10.0
+    p._opened_at -= 10.0
+    p._poll()
+    assert p.isVisible()                                       # eskiden 2,5 sn sonra kapanıyordu
+    p._still_since -= 10.0
+    p.eventFilter(p._filtered, QEvent(QEvent.Leave))           # panelin üstünde değilken (içeride görünse de) kapanır
+    p._leave_since -= 1.0
+    p._poll()
+    assert not p.isVisible()
+    p._tab.close()
+
+
+def test_frozen_cursor_inside_panel_does_not_close_without_enter_event(qapp):
+    p = _minimal_open_panel()
+    c = p.frameGeometry().center()
+    p._cursor_pos = lambda: c
+    p._poll()
+    p._opened_at -= 10.0
+    p._still_since -= 10.0
+    p._poll()
+    assert p.isVisible()
+    p._tab.close()
+
+
+def test_minimize_and_close_buttons(qapp):
+    lib = load_library("app/assets")
+    b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
+    for theme in ("retro", "diary", "card"):
+        p = StatusPanel(b, Journal(None, None), lib, theme)
+        got = []
+        p.minimal_changed.connect(got.append)
+        p.show_panel()                                         # tepsi tıklaması: yalnız tam panel
+        assert p.isVisible() and not p.minimal and not p._tab.isVisible()
+        assert p.btn_min.isVisible() and p.btn_close.isVisible()
+        p.btn_min.click()                                      # küçült: panel gider, şerit gelir
+        assert p.minimal and not p.isVisible() and p._tab.isVisible() and got == [True]
+        p._tab.entered.emit()                                  # imleç şeride değdi: panel kayar
+        assert p.isVisible() and p.btn_min.text() == "[]"
+        p.btn_min.click()                                      # geri getir: şerit kalkar, panel açık kalır
+        assert not p.minimal and p.isVisible() and not p._tab.isVisible() and got == [True, False]
+        p.btn_close.click()                                    # kapat: ne panel ne şerit
+        assert not p.isVisible() and not p._tab.isVisible() and not p.minimal
+        p.show_panel(); p.set_minimal(True); p._tab.entered.emit()
+        p.btn_close.click()                                    # şeritten açıkken kapatma: şerit de kalkar
+        assert not p.minimal and not p._tab.isVisible() and not p.isVisible() and got[-1] is False
+        p._tab.close()

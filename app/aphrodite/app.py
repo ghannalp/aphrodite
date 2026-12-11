@@ -318,8 +318,12 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
 
     def show_status() -> None:
         if panel.isVisible():
-            panel.hide()
+            panel.close_panel()
             return
+        if panel.minimal:          # tepsi tıklaması yalnız tam paneli açar (şerit kalkar)
+            panel.set_minimal(False)
+            tray.act_panel_min.setChecked(False)
+            save()
         panel.show_panel()
 
     tray.feed_requested.connect(feed)
@@ -356,6 +360,13 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False, ga
         panel.set_minimal(on)
         save()
     tray.panel_minimal_changed.connect(panel_minimal)
+
+    def panel_minimal_from_panel(on: bool) -> None:
+        tray.act_panel_min.blockSignals(True)
+        tray.act_panel_min.setChecked(on)
+        tray.act_panel_min.blockSignals(False)
+        save()
+    panel.minimal_changed.connect(panel_minimal_from_panel)
     panel.feed_requested.connect(feed)
     panel.moved.connect(save)
     tray.palette_changed.connect(set_palette)

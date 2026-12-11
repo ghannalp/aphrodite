@@ -95,6 +95,7 @@ class StatusPanel(QWidget):
     feed_requested = Signal(str)     # "food" | "water"
     litter_requested = Signal()
     moved = Signal()                 # kullanıcı paneli sürükleyip bıraktı (konum kaydedilsin)
+    minimal_changed = Signal(bool)   # panelin kendi düğmesi kipi değiştirdi (tepsi onay kutusu + kayıt güncellensin)
 
     def __init__(self, brain, journal, library, theme: str = DEFAULT_THEME) -> None:
         super().__init__(None, overlay_flags(tool=True) & ~Qt.WindowDoesNotAcceptFocus)
@@ -113,6 +114,7 @@ class StatusPanel(QWidget):
         self._leave_since: float | None = None
         self._still_since, self._last_cursor = 0.0, None
         self._filtered = None
+        self._hover = False   # pencere Enter/Leave olayları: imleç panelin üstünde mi (QCursor.pos'tan bağımsız, güvenilir)
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -131,6 +133,13 @@ class StatusPanel(QWidget):
         self.btn_water.clicked.connect(lambda: self.feed_requested.emit("water"))
         self.btn_litter.clicked.connect(lambda: self.litter_requested.emit())
         lay.addLayout(self._row)
+        self.btn_min, self.btn_close = QPushButton("-"), QPushButton("x")   # başlık sağ üst: küçült/geri getir, kapat
+        self.btn_min.clicked.connect(self._on_min_clicked)
+        self.btn_close.clicked.connect(self.close_panel)
+        for b in (self.btn_min, self.btn_close):
+            b.setFixedSize(18, 15)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
         self.setFixedWidth(300)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.update_view)
@@ -152,6 +161,12 @@ class StatusPanel(QWidget):
         self._lay.insertWidget(0, self.view)
         for b in (self.btn_food, self.btn_water, self.btn_litter):
             b.setStyleSheet(self.view.btn_css)
+        for b in (self.btn_min, self.btn_close):
+            b.setStyleSheet(self.view.btn_css + "QPushButton{padding:0px;font-size:10px}")
+            b.setParent(self)
+            b.move(300 - (18 if b is self.btn_close else 40), 4)
+            b.raise_()
+            b.show()
         self._lay.activate()
         self.adjustSize()
         self.update()
@@ -185,11 +200,28 @@ class StatusPanel(QWidget):
         if self.minimal:
             self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
             self._leave_since, self._last_cursor, self._still_since = None, None, self._opened_at
+            self._hover = False
             self._hide_timer.start()
 
     # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
+    def _on_min_clicked(self) -> None:
+        """Başlıktaki küçült düğmesi: tam panel → kenar şeridi; şeritten açılmış panelde "geri getir" (şerit kalkar)."""
+        self.set_minimal(not self.minimal)
+        self.minimal_changed.emit(self.minimal)
+
+    def close_panel(self) -> None:
+        """Kapat: panel de şerit de yok (kip kapanır). Tepsi tıklaması yeniden tam paneli açar."""
+        was = self.minimal
+        self.set_minimal(False)
+        self.hide()
+        if was:
+            self.minimal_changed.emit(False)
+
     def set_minimal(self, on: bool) -> None:
         self.minimal = on
+        self.btn_min.setText("[]" if on else "-")
+        self.btn_min.setToolTip("Restore panel" if on else "Minimize to edge")
+        self.btn_close.setToolTip("Close")
         self.setAttribute(Qt.WA_ShowWithoutActivating, on)   # imleçle açılırken odak çalmaz
         self._hide_timer.stop()
         if on:
@@ -198,6 +230,8 @@ class StatusPanel(QWidget):
             self._tab.show()
         else:
             self._tab.hide()
+            if self.isVisible():                       # şeritten açılmış panel geri getirildi: kayıtlı yerine dön
+                self.move(*self.target_pos())
 
     def _place_tab(self) -> None:
         g = self._screen()
@@ -215,8 +249,10 @@ class StatusPanel(QWidget):
         """Pencere (QWindow) düzeyinde Enter/Leave: XWayland, işaretçi yüzeyden çıkınca LeaveNotify gönderir; QWidget.leaveEvent'ten güvenilir."""
         if self.minimal and obj is self._filtered:
             if e.type() == QEvent.Leave:
+                self._hover = False
                 self._leave_since = time.monotonic()
             elif e.type() == QEvent.Enter:
+                self._hover = True
                 self._leave_since = None
         return False
 
@@ -236,6 +272,9 @@ class StatusPanel(QWidget):
         if inside:
             self._seen_inside = True
         grace = now - self._opened_at <= 3.0 and not self._seen_inside   # tepsiden açılınca imlece süre tanı
+        if self._hover or self.underMouse():     # imleç panelin üstünde: açık kalır (kıpırdamasa da)
+            self._outside_since, self._still_since = None, now
+            return
         if busy or grace:
             self._outside_since = None
             self._still_since = now
@@ -249,7 +288,7 @@ class StatusPanel(QWidget):
         why = ""
         if self._leave_since is not None and now - self._leave_since >= HIDE_DELAY_MS / 1000:
             why = "leave"
-        elif now - self._still_since >= FROZEN_S:
+        elif not inside and now - self._still_since >= FROZEN_S:   # panelin içinde duran imleç "donmuş" sayılmaz
             why = "frozen"
         elif self._outside_since is not None and now - self._outside_since >= HIDE_DELAY_MS / 1000:
             why = "outside"
