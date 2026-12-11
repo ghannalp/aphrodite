@@ -199,3 +199,14 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - Testler: `tests/test_run_to_bowl.py` (10). Toplam 170 yeşil.
 - Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo` → mama kabı boş başlar, açlık ~1 dk'da kırmızıya çıkar;
   kedi kapta oturup beklerken tepsiden **Mama** (hızlı) ya da **Mama koy…** → kedi koşarak gelir, "!" balonu çıkar.
+
+## Av: "değdi ama ıska" hatası (2026-12-11)
+- Kök neden: sonuç (yakaladı/ıskaladı) atılış BAŞLAMADAN, o an örneklenen imleç konumu + tahmini konma noktasıyla
+  belirleniyordu; atılış ~yarım sn sürerken imleç azıcık kıpırdasa ya da pati aralığı (22–68 px) darsa, ekranda patinin
+  değdiği imleç "ıska" sayılıyordu.
+- Düzeltme (`brain._hunt_step`): "pounce" yalnız atılışı kuyruğa koyar; sonuç atılış BİTİNCE (kedi gerçekten konduğunda,
+  imlecin o anki yeriyle) verilir. Aralık genişletildi: `CATCH_NEAR=6`, `CATCH_FAR=76`, `CATCH_MAX_HEIGHT=120` (`hunt.py`).
+- Testler: `tests/test_hunt.py` sonuna 5 test (iki yön, atılışta kayan imleç, uzak, arkada). Toplam 175 yeşil.
+- Deneme: `cd app && ../.venv/bin/python -m aphrodite --demo`, kedi ayaktayken/otururken imleci kediden ~200 px
+  ileri götürüp 2 sn kıpırdatma; kedi sinsileyip atılır. Patinin değdiği yere imleci tutunca `pounce_caught`
+  (panel/günlükte "yakaladı") gelmeli.

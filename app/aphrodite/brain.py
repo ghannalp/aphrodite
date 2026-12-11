@@ -686,11 +686,16 @@ class Brain:
             if self._ok("crouch_wiggle") and self.rng.random() < WIGGLE_CHANCE:
                 return Action("crouch_wiggle", None)
             return None
-        # pounce: imleç hâlâ patinin altında mı
-        d = -1 if self.facing_left else 1
-        caught = (not gone and pos is not None
-                  and is_caught(pos, self.x + d * 36, self.floor_y, self.facing_left) and self._ok("pounce_caught"))
-        self._queue = [Action("pounce", None), Action("pounce_caught" if caught else "pounce_missed", None)]
+        if ph == "pounce":
+            # Sonuç atılışın BİTİŞİNDE (konma anı, imlecin o anki yeri) belirlenir: kullanıcı patinin imlece değdiğini
+            # gördüğü an. (Eskiden atılıştan önce örneklenen imleç konumuna bakılıyordu.)
+            self._queue = [Action("pounce", None)]
+            h["phase"] = "resolve"
+            return None
+        # resolve: kedi konduğu yerde (self.x gerçek konum); imleç şimdi patinin/başın altında mı
+        caught = (pos is not None and is_caught(pos, self.x, self.floor_y, self.facing_left)
+                  and self._ok("pounce_caught"))
+        self._queue = [Action("pounce_caught" if caught else "pounce_missed", None)]
         self._hunt = None
         self._pending_dwell = ("sit", self.rng.uniform(4.0, 12.0))
         self.stats["hunts"] += 1
