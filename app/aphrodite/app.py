@@ -19,7 +19,7 @@ from .idle import IdleWatcher
 from .journal import Journal
 from .panel import StatusPanel
 from .props import Bowls, Litter, litter_info, palettes
-from .propwin import BowlViews, LitterView
+from .propwin import BowlViews, LitterView, RefillViews
 from .needs import HUNGER_RISE, THIRST_RISE, Needs, catch_up, tick as needs_tick
 from .sprites import load_library
 from .tray import Tray
@@ -126,6 +126,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
                 litter=linfo, litter_type=litter.type, litter_palette=litter.palette)
     def toggle_visible(show: bool) -> None:
         if show:
+            refill.enabled = True
             views.show()
             lview.show()
             cat.resume()
@@ -134,16 +135,28 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
             apply_layers(cat.action.anim if cat.action else "")
         else:
             cat.pause()
+            refill.enabled = False
+            refill.hide()
             views.hide()
             lview.hide()
 
     tray.toggle_visible.connect(toggle_visible)
     tray.toggle_sleep.connect(brain.set_manual_sleep)
 
-    def feed(kind: str) -> None:
+    def fill_now(kind: str) -> None:
+        """Dolum anı (animasyonun `fill_at` karesi ya da animasyonsuz hâl): kap dolar / kum temizlenir."""
+        if kind == "litter":
+            litter.clean()
+            lview.refresh()
+            return
         bowls.fill(kind)
         views.refresh()
         brain.on_refill(kind)
+
+    refill = RefillViews(ASSETS, bowls, litter, world.floor_y, fill_now)
+
+    def feed(kind: str) -> None:
+        refill.play(kind)
 
     def set_palette(pid: str) -> None:
         bowls.palette = pid
@@ -157,8 +170,7 @@ def run(seconds: int = 0, state_path: Path | None = None, demo: bool = False) ->
         save()
 
     def clean_litter() -> None:
-        litter.clean()
-        lview.refresh()
+        refill.play("litter")
 
     def show_status() -> None:
         if panel.isVisible():

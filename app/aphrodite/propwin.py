@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QRegion, QTransform
 from PySide6.QtWidgets import QWidget
 
-from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop
+from .props import KINDS, LITTER_NAME, PROP_NAME, Bowls, Litter, Prop, litter_info, load_prop, refill_names
 from .sprites import mask_from_frame
 from .xshape import set_input_region
 
@@ -287,3 +287,66 @@ class LitterView:
     def _tick(self) -> None:
         self._frame += 1
         self.refresh()
+
+
+class RefillViews:
+    """Hızlı dolum: kabın üstünde torba/sürahi animasyonu (en üstte). `fill_at` karesinde `on_fill(tür)` çağrılır.
+    Çizim yoksa / kapaklı kum kabı / pencereler gizliyse dolum hemen yapılır."""
+
+    def __init__(self, assets_dir, bowls: Bowls, litter: Litter, floor_y: int, on_fill) -> None:
+        self.bowls, self.litter, self.floor_y, self.on_fill = bowls, litter, floor_y, on_fill
+        self.props: dict[str, Prop | None] = {k: load_prop(assets_dir, n, None) for k, n in refill_names(assets_dir).items()}
+        self.win = {k: _Layer() for k in self.props}
+        self.idx: dict[str, int] = {}
+        self.timer: dict[str, QTimer] = {}
+        for k in self.props:
+            t = self.timer[k] = QTimer()
+            t.setSingleShot(True)
+            t.timeout.connect(lambda k=k: self._step(k))
+        self.enabled = True
+
+    def busy(self, kind: str) -> bool:
+        return kind in self.idx
+
+    def _target_x(self, kind: str) -> int:
+        return self.litter.x if kind == "litter" else self.bowls.bowl_x(kind)
+
+    def play(self, kind: str) -> None:
+        prop = self.props.get(kind)
+        if self.busy(kind):
+            return
+        if prop is None or not self.enabled or (kind == "litter" and self.litter.type == "hooded"):
+            self.on_fill(kind)
+            return
+        self.idx[kind] = 0
+        self._step(kind, first=True)
+
+    def _step(self, kind: str, first: bool = False) -> None:
+        prop = self.props[kind]
+        frames = prop.states["play"]["front"].frames
+        i = self.idx.get(kind, 0) if first else self.idx[kind] + 1
+        if i >= len(frames):
+            self.win[kind].hide()
+            self.idx.pop(kind, None)
+            return
+        self.idx[kind] = i
+        w = self.win[kind]
+        w.setGeometry(self._target_x(kind) - prop.ax, self.floor_y - 1 - prop.ay, prop.fw, prop.fh)
+        w.set_image(frames[i])
+        if not w.isVisible():
+            w.show()
+        w.raise_()
+        if i == prop.fill_at:
+            self.on_fill(kind)
+        self.timer[kind].start(prop.states["play"]["front"].ms)
+
+    def hide(self) -> None:
+        for k, w in self.win.items():
+            w.hide()
+            if k in self.timer:
+                self.timer[k].stop()
+            if k in self.idx:      # yarıda kalan dolum yine de tamamlanır
+                prop = self.props[k]
+                if self.idx[k] < (prop.fill_at or 0):
+                    self.on_fill(k)
+                self.idx.pop(k)
