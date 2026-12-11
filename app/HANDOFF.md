@@ -286,3 +286,9 @@ Kullanıcı hepsini denedi ve onayladı. Stüdyo (7906938) ve bu dal `main`'e bi
 - Tepsi → Hızlı doldur → en üstte "Hepsini doldur" (`fill_all_requested`): mama hemen, su 0,9 sn, kum temizliği 1,8 sn sonra (her biri kendi
   animasyon/sesiyle, `feed`/`clean_litter` yolu; koşarak gitme `on_refill` ile her zamanki gibi). Test: `test_tray_fill_all_item_is_first_in_quick_menu`.
   Not: önceki "Panel hızlı doldurunca kapanmasın" HANDOFF notu geçersiz (panel sorunu yoktu).
+
+## Minimal kip: kapanma yoklamayla (2026-12-11)
+- Gerçek ekranda leaveEvent XWayland'de gelmiyordu → panel açık kalıyordu. `enterEvent/leaveEvent` mantığı kaldırıldı; yerine panel AÇIKKEN
+  200 ms'lik zamanlayıcı (`_hide_timer`, `_poll`): imleç (`QCursor.pos`) panelin 12 px payıyla dışında ≥600 ms ve fare düğmesi basılı/sürükleme yoksa
+  `hide()` (log: "panel: minimal kip, imleç dışarıda -> gizlendi"). İmleç hiç içeri girmediyse (tepsiden açıldı) 3 sn süre tanır.
+  Kapanınca (`hideEvent`) zamanlayıcı durur; kapalıyken sıfır maliyet. Testte imleç `_cursor_pos` ile taklit edilir.

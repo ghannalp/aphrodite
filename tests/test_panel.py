@@ -147,6 +147,7 @@ def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
     from PySide6.QtGui import QGuiApplication, QMouseEvent
     from PySide6.QtTest import QTest
     import aphrodite.panel as pm
+    from PySide6.QtCore import QPoint
     pm.HIDE_DELAY_MS = 30
     lib = load_library("app/assets")
     b = Brain(random.Random(1), Needs(), bounds=(100, 900), available=set(lib))
@@ -165,15 +166,19 @@ def test_minimal_mode_tab_open_hide_and_vertical_drag(qapp):
         p.mousePressEvent(ev(QEvent.MouseButtonPress, c, Qt.LeftButton, Qt.LeftButton))
         p.mouseMoveEvent(ev(QEvent.MouseMove, c + QPointF(-80, -20), Qt.NoButton, Qt.LeftButton))
         assert p.x() == x0                                     # kenarda yalnız dikey
-        p._hide_timer.start(1)
-        QTest.qWait(80)
-        assert p.isVisible()                                   # sürükleme sürerken kapanmaz
+        assert p._hide_timer.isActive()                        # yalnız açıkken çalışır
+        p._cursor_pos = lambda: p.frameGeometry().center()    # imleç panelde
+        p._poll(); p._poll()
+        assert p._seen_inside and p._outside_since is None
         p.mouseReleaseEvent(ev(QEvent.MouseButtonRelease, c + QPointF(-80, -20), Qt.LeftButton, Qt.NoButton))
         assert p.saved_pos == (p.x(), p.y())
-        p.move(g.right() - p.width() + 1, g.bottom() - p.height() + 1)   # imleç (0,0) panelde değil
-        p._hide_timer.start(1)
-        QTest.qWait(150)
-        assert not p.isVisible() and p._tab.isVisible()
+        p.move(g.right() - p.width() + 1, g.bottom() - p.height() + 1)
+        p._cursor_pos = lambda: QPoint(g.left(), g.top())      # imleç uzaklaştı
+        p._poll()                                              # sayaç başlar
+        assert p.isVisible() and p._outside_since is not None
+        p._outside_since -= 1.0                                # 600 ms geçti
+        p._poll()
+        assert not p.isVisible() and p._tab.isVisible() and not p._hide_timer.isActive()
         p.set_minimal(False)
         assert not p._tab.isVisible()
         p._tab.close()

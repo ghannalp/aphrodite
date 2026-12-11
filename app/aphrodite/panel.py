@@ -2,6 +2,9 @@
 Yalnızca açıkken saniyede bir güncellenir (kapalıyken zamanlayıcı durur: boşta işlemci payı artmaz)."""
 from __future__ import annotations
 
+import logging
+import time
+
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QCursor, QGuiApplication, QImage, QPainter, QPen
 from PySide6.QtGui import QPixmap
@@ -52,9 +55,12 @@ def face_image(library, band: str, scale: int = 2) -> QImage | None:
     return img.copy(0, 0, img.width(), h).scaled(img.width() * scale, h * scale, Qt.IgnoreAspectRatio, Qt.FastTransformation)
 
 
+log = logging.getLogger(__name__)
+
 TAB_W, TAB_H = 6, 56
 TAB_COLORS = {"retro": "#9be8ff", "diary": "#b9a67f", "card": "#a493d1"}   # sekme panelin tarzına uyar
 HIDE_DELAY_MS = 600
+HIDE_MARGIN = 12   # imleç panelin bu kadar dışına taşabilir
 
 
 class _Tab(QWidget):
@@ -99,8 +105,10 @@ class StatusPanel(QWidget):
         self._tab = _Tab()
         self._tab.entered.connect(self.open_panel)
         self._hide_timer = QTimer(self)
-        self._hide_timer.setSingleShot(True)
-        self._hide_timer.timeout.connect(self._maybe_hide)
+        self._hide_timer.setInterval(200)
+        self._hide_timer.timeout.connect(self._poll)
+        self._outside_since: float | None = None
+        self._seen_inside, self._opened_at = False, 0.0
         self._last_anim = ""
         self._band = ""
         self._face: QPixmap | None = None
@@ -171,7 +179,8 @@ class StatusPanel(QWidget):
         self.move(x, y)
         self.show()
         if self.minimal:
-            self._hide_timer.start(HIDE_DELAY_MS * 2)       # imleç hiç girmezse de kapanır
+            self._outside_since, self._seen_inside, self._opened_at = None, False, time.monotonic()
+            self._hide_timer.start()
 
     # ---- minimal kip: sağ kenarda şerit, imleçle açılır ----
     def set_minimal(self, on: bool) -> None:
@@ -194,22 +203,26 @@ class StatusPanel(QWidget):
         if not self.isVisible():
             self.show_panel()
 
-    def enterEvent(self, e) -> None:
-        self._hide_timer.stop()
-        super().enterEvent(e)
+    def _cursor_pos(self) -> QPoint:
+        return QCursor.pos()
 
-    def leaveEvent(self, e) -> None:
-        if self.minimal:
-            self._hide_timer.start(HIDE_DELAY_MS)
-        super().leaveEvent(e)
-
-    def _maybe_hide(self) -> None:
+    def _poll(self) -> None:
+        """Minimal kipte panel açıkken ~5 Hz: imleç panelin (+kenar payı) dışında ≥600 ms ve fare düğmesi basılı değilse kapat.
+        (XWayland'de Qt.Tool/odaksız pencerede leaveEvent güvenilmez; yalnız panel açıkken çalışır, kapanınca durur.)"""
         if not self.minimal or not self.isVisible():
+            self._hide_timer.stop()
             return
         busy = self._drag is not None or QGuiApplication.mouseButtons() != Qt.NoButton
-        if busy or self.frameGeometry().contains(QCursor.pos()):
-            self._hide_timer.start(HIDE_DELAY_MS)           # tıklama/sürükleme sürerken ya da imleç içindeyken kapanmaz
-        else:
+        inside = self.frameGeometry().adjusted(-HIDE_MARGIN, -HIDE_MARGIN, HIDE_MARGIN, HIDE_MARGIN).contains(self._cursor_pos())
+        now = time.monotonic()
+        if inside:
+            self._seen_inside = True
+        if busy or inside or not (self._seen_inside or now - self._opened_at > 3.0):   # tepsiden açılınca imlece süre tanı
+            self._outside_since = None
+        elif self._outside_since is None:
+            self._outside_since = now
+        elif now - self._outside_since >= HIDE_DELAY_MS / 1000:
+            log.info("panel: minimal kip, imleç dışarıda -> gizlendi")
             self.hide()
 
     def mousePressEvent(self, e) -> None:
@@ -259,6 +272,7 @@ class StatusPanel(QWidget):
 
     def hideEvent(self, e) -> None:
         self._timer.stop()
+        self._hide_timer.stop()
         super().hideEvent(e)
 
     def paintEvent(self, _e) -> None:
